@@ -1,15 +1,19 @@
 # Wrapt
 
-Die selbst gehostete Remote-Development-Workbench für den privaten Arbeitsplatz im Browser.
-Wrapt verbindet Projekte, Terminals, Editoren, Coding-Agenten, Previews, Dateien,
-Automatisierungen und Systemdiagnose in einer Oberfläche.
+**Die selbst gehostete Remote-Development-Workbench für deinen privaten Arbeitsplatz im Browser.**
+
+Remote-Development verteilt sich schnell auf Terminalfenster, Editor-Tabs, Coding-Agenten, Previews und Dateimanager. Wrapt bringt diese Werkzeuge in eine gemeinsame, private Oberfläche auf deinem eigenen Rechner oder Server.
+
+- **Alles an einem Ort:** Projekte, persistente Terminals, Editoren, Coding-Agenten, Previews, Dateien, Notizen und Automatisierungen.
+- **Sitzungen bleiben erhalten:** tmux-basierte Terminals und projektgebundene Workflows überstehen Reloads und Gerätewechsel.
+- **Privat by design:** Standardmäßig Loopback-only; Remote-Zugriff läuft über Tailscale statt über eine öffentliche Freigabe.
+- **Erweiterbar:** Lokale Plugin-Plattform, Hermes Agent und mehrere Coding-Agenten lassen sich direkt in die Workbench integrieren.
 
 **Aktuelle Version 2.22.2 · MIT · Node.js 22+ · pnpm 10 · [Changelog](CHANGELOG.md)**
 
 ![Wrapt-Dashboard mit anonymisiertem Beispielserver](docs-webseite/assets/01-dashboard.png)
 
-Wrapt läuft standardmäßig auf `127.0.0.1:3010`. Für den Remote-Zugriff ist Tailscale
-vorgesehen; öffentliche Freigaben per Funnel gehören bewusst nicht zum Betriebsmodell.
+Wrapt läuft standardmäßig auf `127.0.0.1:3010`. Für den Remote-Zugriff ist Tailscale vorgesehen; öffentliche Freigaben per Funnel gehören bewusst nicht zum Betriebsmodell.
 
 ## Was Wrapt bietet
 
