@@ -96,7 +96,7 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
   return (
     <div className="standalone-tool-page">
       <div className="standalone-tool-content">
-        <ToolPanel panel={panel} project={project} codeServerMode={codeServerMode} codeServerState={codeServerState(services.data?.services)} isFocused standalone actionPlacement={type === "t3-code" || type === "code-server" || type === "opencode" ? "topbar" : "overlay"} />
+        <ToolPanel panel={panel} project={project} codeServerMode={codeServerMode} codeServerState={codeServerState(services.data?.services)} isFocused standalone actionPlacement="overlay" />
       </div>
     </div>
   );

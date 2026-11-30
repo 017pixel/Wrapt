@@ -7,4 +7,3 @@
 .editor-frame-skeleton i { display: block; height: 12px; border-radius: var(--radius-sm); background: var(--color-ink-700); }
 .editor-frame-skeleton i:nth-child(2) { width: 72%; }
 .editor-frame-skeleton i:nth-child(3) { width: 88%; }
-.editor-frame-notice { position: absolute; bottom: 8px; left: 8px; right: 8px; width: fit-content; max-width: calc(100% - 16px); padding: 12px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-ink-850); color: var(--color-muted); font-size: 12px; pointer-events: none; }

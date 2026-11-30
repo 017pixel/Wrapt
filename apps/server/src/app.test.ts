@@ -46,7 +46,7 @@ describe("Wrapt API", () => {
     expect(app.hasRoute({ method: "GET", url: "/opencode/*" })).toBe(settings.opencodeWebEnabled);
     const capabilities = await app.inject({ method: "GET", url: "/api/v1/system/capabilities", headers: authenticatedHeaders });
     expect(capabilities.statusCode).toBe(200);
-    expect(capabilities.json()).toEqual({ opencodeWeb: settings.opencodeWebEnabled });
+    expect(capabilities.json()).toEqual({ opencodeWeb: settings.opencodeWebEnabled, hermes: settings.hermes.enabled });
   });
 
   it("sendet kein Wildcard-CORS für Health und beantwortet GET-Preflights", async () => {

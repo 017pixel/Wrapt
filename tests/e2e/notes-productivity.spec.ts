@@ -11,7 +11,7 @@ test(`Quick Note bleibt neben einem Werkzeug bedienbar, verschiebbar und skalier
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${workbenchUrl}/settings`);
-  await page.getByRole("button", { name: "Quick Note öffnen", exact: true }).waitFor();
+  await expect(page.locator(".app-shell")).toBeVisible();
   await page.route("**/t3/notes-shortcut-fixture", (route) => route.fulfill({ contentType: "text/html", body: `<html><head>${shortcutBridgeScript}</head><body><textarea aria-label="Agent-Nachricht"></textarea></body></html>` }));
   await page.evaluate(() => {
     const frame = document.createElement("iframe");
@@ -139,7 +139,7 @@ test("zeigt [[-Vorschläge und Slash-Menüs im richtigen Editor", async ({ page 
   // Vom Dashboard aus öffnen: Auf der Notizseite würde derselbe Datensatz
   // gleichzeitig im Haupteditor und in der Quick Note liegen.
   await page.goto(`${workbenchUrl}/`);
-  await page.getByRole("button", { name: "Quick Note öffnen", exact: true }).click();
+  await page.keyboard.press("Control+N");
   const quick = page.getByRole("dialog", { name: "Quick Note", exact: true });
   const editor = quick.locator(".note-editor-content");
   await editor.click();
@@ -208,7 +208,7 @@ test("ZIP-Rundlauf erhält Hierarchie, Eigenschaften, Links und Anhänge", async
 test("öffnet die Quick Note auch aus der Aufgabenansicht im vollständigen Editor", async ({ page }) => {
   await page.goto(`${workbenchUrl}/notizen`);
   await page.locator(".notes-sidebar").getByRole("button", { name: "Aufgaben", exact: true }).click();
-  await page.getByRole("button", { name: "Quick Note öffnen", exact: true }).click();
+  await page.keyboard.press("Control+N");
   const quick = page.getByRole("dialog", { name: "Quick Note", exact: true });
   await quick.locator(".note-editor-content").fill("Gedanke aus der Aufgabenansicht");
   await quick.getByRole("button", { name: "Im Notizen-Werkzeug öffnen" }).click();

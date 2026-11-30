@@ -2,6 +2,33 @@
 
 Alle relevanten Änderungen werden in kurzen Stichpunkten dokumentiert.
 
+## [3.5.0] - 2026-11-27
+
+### Erstellt
+- Die obere App-Leiste ist entfernt.
+- Hermes ist optional und lässt sich in den Einstellungen vollständig aktivieren oder deaktivieren.
+- Die sechs Systemkarten zeigen Status, Trendpfeile und Mini-Verläufe. Der Messverlauf liegt direkt darunter und liefert beim Hover oder mit den Pfeiltasten genaue Werte zum jeweiligen Zeitpunkt.
+- Der Messverlauf hat zusätzlich eine Temperaturansicht. Die Nutzungsübersicht zeigt den Token-Verlauf der letzten 30 Tage.
+
+### Verändert
+- Dashboard-Bereiche sind in den Einstellungen übersichtlicher und lassen sich per Ziehgriff oder Tastatur sortieren.
+- Das Dashboard nutzt breite, luftige Bereiche. Serverdetails, laufende Arbeit, Dienste und Nutzung laufen nicht mehr in engen Spalten nebeneinander.
+- Veraltete Daten und Verbindungsfehler erscheinen einmal zentral mit einer ruhigen Erklärung und einem Wiederholen-Knopf.
+- Wrapt- und Diensteangaben sind ohne Doppellungen. Laufende Ports und Terminals haben größere Zeilen und klarere Statusangaben.
+- Befehle und technische Diagnose bleiben am unteren Ende der Seite.
+
+### Behoben
+- Netzwerkraten werden auch dann erfasst, wenn das System keine direkte Sekundenrate liefert. Dafür werden die echten Byte-Zähler verglichen.
+- Tabellen und lange Prozessnamen bleiben in ihren Bereichen. Kleine Displays stapeln die Inhalte ohne horizontales Überlaufen.
+- Diagramme sind per Tastatur bedienbar und berücksichtigen reduzierte Bewegung.
+
+### Gelöscht
+- „Zuletzt aktiv“ ist standardmäßig ausgeblendet. Die Links „Ansicht anpassen“ und „Diagnose“ sind aus dem Dashboard-Kopf entfernt.
+- Breadcrumbs, Quick-Note-Knopf und globale Projektauswahl sind aus der oberen Leiste entfernt. Die Hinweiszeile im Editor entfällt ebenfalls.
+- Die schwebenden Drei-Punkte-Knöpfe sind aus den eigenständigen Werkzeugansichten entfernt.
+
+---
+
 ## [3.4.0] - 2026-11-26
 
 ### Erstellt

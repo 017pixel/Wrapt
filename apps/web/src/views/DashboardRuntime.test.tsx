@@ -153,6 +153,7 @@ describe("RuntimePanel", () => {
         port({ port: 3001 }),
         port({ port: 3002 }),
         port({ port: 3003 }),
+        port({ port: 3004 }),
       ])),
     });
 
@@ -170,7 +171,7 @@ describe("RuntimePanel", () => {
   });
 
   it("kürzt Gruppen mit korrektem Singular", () => {
-    const projects = ["alpha", "beta", "delta", "gamma"];
+    const projects = ["alpha", "beta", "delta", "gamma", "omega"];
     renderPanel({
       ports: query<LocalPortsResponse>(portsResponse(
         projects.map((id, index) => port({
@@ -182,13 +183,13 @@ describe("RuntimePanel", () => {
       projects: query<ProjectsResponse>(projectsResponse(projects.map((id) => project(id, id.charAt(0).toUpperCase() + id.slice(1))))),
     });
 
-    expect(screen.queryByText("Gamma")).toBeNull();
+    expect(screen.queryByText("Omega")).toBeNull();
     const button = screen.getByRole("button", { name: "1 weiterer Bereich anzeigen" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(button);
 
-    expect(screen.getByText("Gamma")).toBeTruthy();
+    expect(screen.getByText("Omega")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Weniger anzeigen" })).toBeTruthy();
   });
 

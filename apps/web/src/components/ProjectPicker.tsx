@@ -13,7 +13,7 @@ interface ProjectPickerProps {
   compact?: boolean;
   label?: string;
   allowEmptyValue?: boolean;
-  projectsRoot?: string;
+  projectsRoot?: string | undefined;
   onOpenPath?: (path: string) => Promise<void>;
 }
 

@@ -1,7 +1,6 @@
 import { CodePluginSurface } from "../extensions/code-surface";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createPortal } from "react-dom";
 import { ExternalLinkIcon, WarningIcon } from "./icons";
 import type { Panel, Project, ServiceMode } from "@wrapt/contracts";
 import { useLayoutStore } from "../stores/layout";
@@ -54,7 +53,7 @@ interface ToolPanelProps {
   minimal?: boolean;
   terminalRuntimeId?: string | null;
   onHermesPathChange?: (path: string) => void;
-  actionPlacement?: "overlay" | "topbar" | "hidden";
+  actionPlacement?: "overlay" | "hidden";
 }
 
 export function ToolPanel({ panel, project, isFocused, codeServerMode = "external", codeServerState, onFocus, standalone = false, externalMaximized, onMaximizedChange, onReload, onClose, minimal = false, terminalRuntimeId = null, onHermesPathChange, actionPlacement = "overlay" }: ToolPanelProps) {
@@ -72,7 +71,6 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
   });
   const [standaloneMaximized, setStandaloneMaximized] = useState(false);
   const [standaloneReloadKey, setStandaloneReloadKey] = useState(0);
-  const [topbarTarget, setTopbarTarget] = useState<HTMLElement | null>(null);
   const isMaximized = externalMaximized ?? (standalone ? standaloneMaximized : maximizedPanelId === panel.id);
   const [deviceId, setDeviceId] = useState<DevicePresetId>("responsive");
   const [orientation, setOrientation] = useState<DeviceOrientation>("portrait");
@@ -164,11 +162,6 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
     frame.addEventListener("contextmenu", suppressBrowserMenu, { passive: false });
     return () => frame.removeEventListener("contextmenu", suppressBrowserMenu);
   }, [effectiveReloadKey, panel.type, panelSource]);
-
-  useEffect(() => {
-    if (actionPlacement !== "topbar" || !routeActive) { setTopbarTarget(null); return; }
-    setTopbarTarget(document.getElementById("topbar-tool-actions"));
-  }, [actionPlacement, routeActive]);
 
   useEffect(() => {
     if (!isMaximized) return;
@@ -266,9 +259,7 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
         onContextMenu={openPanelMenu}
       /> : null}
 
-      {panelActions ? actionPlacement === "topbar"
-        ? routeActive && topbarTarget ? createPortal(panelActions, topbarTarget) : null
-        : panelActions : null}
+      {panelActions}
 
       {showAvailabilityWarning ? (
         <div className="flex items-center gap-2 border-b border-warn/20 bg-warn-soft/50 px-3 py-1.5 text-[12px] text-warn">

@@ -124,7 +124,7 @@ export const wraptConfigSchema = z.object({
   // wrapt.local.json; ohne Wert wird der Wrapt-Plugins-Skill verwendet.
   plugins: pluginSettingsSchema,
   hermes: z.object({
-    enabled: z.boolean().default(true),
+    enabled: z.boolean().default(false),
     host: z.string().min(1).default("127.0.0.1"),
     port: z.number().int().positive().default(9119),
     proxyPrefix: z.string().startsWith("/").max(64).default("/hermes"),

@@ -78,6 +78,7 @@ export const sharedConfigSettingKeys = [
   "t3Channel",
   "usageMonitoring",
   "codexResetHistory",
+  "hermes",
 ] as const;
 
 export const sharedConfigSettingKeySchema = z.enum(sharedConfigSettingKeys);

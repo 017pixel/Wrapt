@@ -7,6 +7,7 @@ import {
 } from "@wrapt/extension-contracts";
 import { loadRouteWithRecovery } from "../lib/routeModules";
 import { HERMES_V2_PATH, HERMES_V2_STANDALONE_PATH } from "../lib/hermesV2Routes";
+import { hasHostCapability } from "../lib/hostCapabilities";
 import {
   pageRouteRegistry,
   type PageRouteOwnerBatch,
@@ -100,10 +101,15 @@ export function registerHermesV2Builtins(ownerId: ExtensionId = HERMES_V2_OWNER_
   pageRouteRegistry.replaceOwner(ownerId, hermesV2Batch);
 }
 
+export function syncHermesV2Builtins(): void {
+  if (hasHostCapability("hermes")) registerHermesV2Builtins();
+  else pageRouteRegistry.removeOwner(HERMES_V2_OWNER_ID);
+}
+
 let bootstrapped = false;
 
 export function bootstrapHermesV2Builtins(): void {
   if (bootstrapped) return;
-  registerHermesV2Builtins();
+  syncHermesV2Builtins();
   bootstrapped = true;
 }

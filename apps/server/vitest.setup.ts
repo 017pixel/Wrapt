@@ -15,6 +15,9 @@ for (const name of ["wrapt.example.json", "projects.example.json", "services.exa
   copyFileSync(join(repositoryRoot, `config/${name}`), join(testConfigDirectory, name));
 }
 process.env.CONFIG_DIR = testConfigDirectory;
+// Hermes-Integrationstests laufen mit aktiviertem Feature, ohne echte Dienste zu
+// starten. Der produktive Default bleibt aus; der Deaktivierungspfad hat eigene Tests.
+process.env.HERMES_ENABLED = "true";
 process.env.DATA_DIR = join(base, "data");
 process.env.DATABASE_PATH = join(base, "wrapt.sqlite");
 process.env.FILE_GALLERY_DIR = join(base, "file-gallery");

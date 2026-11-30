@@ -32,6 +32,7 @@ import { codexResetHistoryService } from "../services/codexResetHistoryService.j
 import { bootId, readRestartStatus, RestartError, triggerRestart, webBuildId } from "./restart.js";
 import { getUpdateStatus, triggerUpdate, UpdateError } from "./update.js";
 import { AppError } from "../utils/errors.js";
+import { hermesRuntime } from "../hermes/runtime.js";
 
 export async function registerSystemRoutes(app: FastifyInstance, services: RouteServices) {
   app.get("/health", async () => {
@@ -62,6 +63,7 @@ export async function registerSystemRoutes(app: FastifyInstance, services: Route
   // denselben Stand, um Navigationseinträge und Routen nicht tot anzuzeigen.
   app.get("/system/capabilities", async () => hostCapabilitiesSchema.parse({
     opencodeWeb: settings.opencodeWebEnabled,
+    hermes: hermesRuntime.isEnabled(),
   }));
   app.get("/system/appearance", async () => appearanceResponseSchema.parse({ theme: readAppearanceTheme(settings.configDirectory), source: "project" }));
   app.put("/system/appearance", async (request) => {

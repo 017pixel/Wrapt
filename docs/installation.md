@@ -286,6 +286,11 @@ User-Units. API-Schlüssel und Sessions verbleiben bei Hermes. Das Skript
 unterstützt sowohl das klassische venv-Layout als auch das pm-Layout neuerer
 Hermes-Versionen.
 
+Hermes bleibt standardmäßig deaktiviert. Der Installationslauf startet keine
+Hermes-Dienste, solange `hermes.enabled` nicht `true` ist. Aktivieren lässt sich
+Hermes später in Einstellungen → System. Ohne Aktivierung läuft kein Dashboard,
+Gateway oder Update-Timer.
+
 Prüfung:
 
 ```bash

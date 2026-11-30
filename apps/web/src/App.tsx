@@ -1,8 +1,7 @@
 import { QuickNoteHost } from "./components/notes/quick-note/QuickNoteHost";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BrowserRouter, Navigate, Routes, useLocation } from "react-router";
 import { PwaInstallProvider } from "./lib/usePwaInstall";
-import { pageRouteRegistry } from "./extensions/pageRouteRegistry";
 import { routeHostElements, RouteFallback } from "./extensions/routeHost";
 import { subscribeAppPreferencesStorage } from "./stores/appPreferences";
 import { EditorOpenBridge } from "./components/EditorOpenBridge";
@@ -17,6 +16,27 @@ import { SettingsSync } from "./components/SettingsSync";
 import { ContextMenuProvider } from "./components/context-menu/ContextMenuProvider";
 import { RoutePrefetchHost } from "./components/RoutePrefetchHost";
 import { WorkspaceSwitchLanding } from "./components/workspaces/WorkspaceSwitchLanding";
+import { getHostCapabilities, subscribeHostCapabilities } from "./lib/hostCapabilities";
+import { registerLegacyNavigation } from "./extensions/legacyNavigation";
+import { registerLegacyPageRoutes } from "./extensions/legacyPageRoutes";
+import { syncHermesV2Builtins } from "./extensions/hermesV2Builtins";
+import { navigationRegistry } from "./extensions/navigationRegistry";
+import { pageRouteRegistry } from "./extensions/pageRouteRegistry";
+
+function HostCapabilitiesSync() {
+  const capabilities = useSyncExternalStore(subscribeHostCapabilities, getHostCapabilities);
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (!initialized.current) {
+      initialized.current = true;
+      return;
+    }
+    registerLegacyPageRoutes(pageRouteRegistry);
+    registerLegacyNavigation(navigationRegistry);
+    syncHermesV2Builtins();
+  }, [capabilities]);
+  return null;
+}
 
 /**
  * Der statische Router ist durch den Route Host ersetzt: Pages und Routes
@@ -42,6 +62,7 @@ export function App() {
       <BrowserRouter basename={basename}>
         {/* Global, außerhalb der Routen: gilt auch auf Standalone-Werkzeugseiten. */}
         <ContextMenuProvider>
+          <HostCapabilitiesSync />
           <WorkbenchShortcuts />
           <QuickNoteHost />
           <EditorOpenBridge />

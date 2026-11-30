@@ -4,10 +4,12 @@ import { Link, MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HomeRedirect } from "../../App";
 import { bootstrapBuiltinContributions } from "../../extensions/builtinContributions";
+import { applyHostCapabilities } from "../../lib/hostCapabilities";
 import { useAppPreferences } from "../../stores/appPreferences";
 import { useSidebarPreferences } from "../../stores/sidebarPreferences";
 import { WorkspaceSwitchLanding } from "./WorkspaceSwitchLanding";
 
+applyHostCapabilities({ opencodeWeb: false, hermes: true });
 bootstrapBuiltinContributions();
 const fragment = "#wraptWorkspaces=%5B%5D";
 

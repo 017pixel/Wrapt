@@ -47,6 +47,15 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
     aliases: ["GitHub", "Pull", "neueste Version", "Update installieren", "Upgrade", "origin", "GitHub-Stand", "lokale Änderungen", "KI-Prompt", "Agent", "Prompt kopieren"],
   },
   {
+    id: "hermes",
+    title: "Hermes Agent",
+    description: "Hermes optional aktivieren oder vollständig deaktivieren",
+    category: "System",
+    tab: "system",
+    anchor: "settings-hermes",
+    aliases: ["Hermes", "Agent", "optional", "Dienste stoppen", "Update-Timer", "Chat"],
+  },
+  {
     id: "design",
     title: "Design",
     description: "Themes, Vorlagen und eigene Farben verwalten",

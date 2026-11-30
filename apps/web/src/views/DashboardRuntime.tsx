@@ -33,7 +33,8 @@ const terminalStatusLabels: Record<TerminalSession["status"], string> = {
 };
 
 /** Ein Bereich zeigt höchstens so viele Ports und Sessions, bevor er kürzt. */
-const RUNTIME_ROW_LIMIT = 3;
+const RUNTIME_ROW_LIMIT = 4;
+const RUNTIME_GROUP_LIMIT = 4;
 
 function countLabel(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -72,12 +73,12 @@ function RuntimeGroup({
             <Link
               to="/previews"
               className="dash-runtime-row-link"
-              aria-label={`Offener Port ${port.port}, ${port.protocol}, ${port.process ?? "Lokaler Dienst"}, PID ${port.pid ?? "unbekannt"} in Previews öffnen`}
+              aria-label={`Offener Port ${port.port}, ${port.protocol}, ${port.process ?? "Lokaler Dienst"}${port.pid ? `, PID ${port.pid}` : ""} in Previews öffnen`}
               onClick={() => onOpenPort(port)}
             >
               <span className="dash-runtime-main">
                 <strong className="font-mono">:{port.port}</strong>
-                <small className="font-mono">{port.process ?? "Lokaler Dienst"} · PID {port.pid ?? "?"}</small>
+                <small className="font-mono">{[port.process ?? "Lokaler Dienst", port.pid ? `PID ${port.pid}` : null].filter(Boolean).join(" · ")}</small>
               </span>
               <span className="dash-runtime-row-state">{port.protocol}</span>
               <ChevronRightIcon className="h-3.5 w-3.5" />
@@ -89,11 +90,11 @@ function RuntimeGroup({
             <Link
               to={`/terminal?session=${encodeURIComponent(session.id)}`}
               className="dash-runtime-row-link"
-              aria-label={`${terminalKindLabels[session.kind]} im Terminal öffnen, Status ${terminalStatusLabels[session.status]}, ${formatDashboardPath(session.cwd)}, PID ${session.pid || "unbekannt"}, ${session.connectedClients} verbunden`}
+              aria-label={`${terminalKindLabels[session.kind]} im Terminal öffnen, Status ${terminalStatusLabels[session.status]}, ${formatDashboardPath(session.cwd)}${session.pid ? `, PID ${session.pid}` : ""}, ${session.connectedClients} verbunden`}
             >
               <span className="dash-runtime-main">
                 <strong>{terminalKindLabels[session.kind]}</strong>
-                <small className="font-mono">{formatDashboardPath(session.cwd)} · PID {session.pid || "?"} · {session.connectedClients} verbunden</small>
+                <small className="font-mono">{[formatDashboardPath(session.cwd), session.pid ? `PID ${session.pid}` : null, `${session.connectedClients} verbunden`].filter(Boolean).join(" · ")}</small>
               </span>
               <span className="dash-runtime-row-state">{terminalStatusLabels[session.status]}</span>
               <ChevronRightIcon className="h-3.5 w-3.5" />
@@ -146,7 +147,7 @@ export function RuntimePanel({
     ),
     [ports.data, sessions.data, projects.data],
   );
-  const visibleGroups = expanded ? groups : groups.slice(0, 3);
+  const visibleGroups = expanded ? groups : groups.slice(0, RUNTIME_GROUP_LIMIT);
   const portCount = groups.reduce((total, group) => total + group.ports.length, 0);
   const sessionCount = groups.reduce((total, group) => total + group.sessions.length, 0);
   const loadedCounts = [
@@ -165,7 +166,7 @@ export function RuntimePanel({
       : sessions.data
         ? "Keine Terminal-Sessions."
         : null;
-  const hiddenGroups = groups.length - 3;
+  const hiddenGroups = Math.max(0, groups.length - RUNTIME_GROUP_LIMIT);
 
   return (
     <Panel

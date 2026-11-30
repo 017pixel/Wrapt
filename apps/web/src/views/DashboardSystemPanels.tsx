@@ -1,6 +1,5 @@
 import type { ServerSummary, ServerMetrics, ReadinessResponse, OperationalMetricsResponse } from "@wrapt/contracts";
-import { Link } from "react-router";
-import { InfoIcon, ServerIcon } from "../components/icons";
+import { ServerIcon } from "../components/icons";
 import { formatBytes } from "../lib/format";
 import { decimal, formatDateTime, realDisks } from "./dashboardMetrics";
 import { formatServerUptime, formatTailscaleState } from "./DashboardServerFormatting";
@@ -89,11 +88,6 @@ export function deriveSystemState(
           : options.pending ? "Wird geprüft" : "Betriebsbereit";
 
   return { tone, label, detail: problems.join(" · ") };
-}
-
-function revealDiagnostics() {
-  const details = document.getElementById("dashboard-diagnostics")?.querySelector("details");
-  if (details) details.open = true;
 }
 
 function formatRate(value: number | null | undefined): string {
@@ -197,39 +191,26 @@ function ServerTopProcesses({ metrics, pending }: { metrics: ServerMetrics | und
 
 export function DashboardHeader({
   summary,
-  state,
   metrics,
-  diagnosticsVisible,
-  summaryStale,
-  metricsStale,
 }: {
   summary: Query<ServerSummary>;
-  state: DashboardSystemState;
   metrics: Query<ServerMetrics>;
-  diagnosticsVisible: boolean;
-  summaryStale: boolean;
-  metricsStale: boolean;
 }) {
   const host = summary.data;
   const summaryPending = summary.isPending && !host;
   const metricsPending = metrics.isPending && !metrics.data;
   const lastMeasurement = metrics.data?.lastUpdated ?? null;
   const measurementPending = metricsPending || (!metrics.data && summaryPending);
-  const stale = summaryStale || metricsStale;
 
   return (
-    <header className={`dash-head is-${state.tone}`} aria-busy={summaryPending || metricsPending || undefined}>
+    <header className="dash-head" aria-busy={summaryPending || metricsPending || undefined}>
       <div className="dash-head-main">
-        <div className="dash-head-title-row">
-          <h1>Dashboard</h1>
-          <span className={`dash-head-state is-${state.tone}`} aria-live="polite">{state.label}</span>
-        </div>
+        <h1>Dashboard</h1>
         <p className="dash-head-detail dash-head-server">
           {summaryPending
             ? <span className="dash-skeleton-line" aria-hidden />
             : host?.serverName ?? "Server"}
         </p>
-        {state.detail ? <p className="dash-head-detail dash-head-problems">{state.detail}</p> : null}
       </div>
       <div className="dash-head-side">
         <div className="dash-head-measurement">
@@ -241,12 +222,7 @@ export function DashboardHeader({
           ) : (
             <span>Nicht verfügbar</span>
           )}
-          {stale && lastMeasurement ? <span className="dash-head-stale">Daten veraltet</span> : null}
         </div>
-        <nav className="dash-head-links" aria-label="Dashboard-Aktionen">
-          <Link className="dash-link" to="/settings#einstellungen:navigation">Ansicht anpassen</Link>
-          {diagnosticsVisible ? <a className="dash-link" href="#dashboard-diagnostics" onClick={revealDiagnostics}>Diagnose</a> : null}
-        </nav>
       </div>
     </header>
   );
@@ -255,13 +231,13 @@ export function DashboardHeader({
 export function ServerDiagnosticsPanel({
   summary,
   metrics,
-  summaryStale,
-  metricsStale,
+  showError = true,
 }: {
   summary: Query<ServerSummary>;
   metrics: Query<ServerMetrics>;
   summaryStale: boolean;
   metricsStale: boolean;
+  showError?: boolean;
 }) {
   const host = summary.data;
   const data = metrics.data;
@@ -270,9 +246,6 @@ export function ServerDiagnosticsPanel({
   const metricsPending = metrics.isPending && !data;
   const factsPending = summaryPending || metricsPending;
   const unavailable = "Nicht verfügbar";
-  const staleSources = [summaryStale ? "Serverdaten" : null, metricsStale ? "Messwerte" : null]
-    .filter((source): source is string => source !== null)
-    .join(" und ");
 
   const facts = [
     { label: "Betriebssystem", value: host?.operatingSystem.distro || unavailable, mono: false },
@@ -294,7 +267,7 @@ export function ServerDiagnosticsPanel({
       className="dash-server-panel"
     >
       <div className="dash-server-body">
-        {summary.isError || metrics.isError || staleSources ? (
+        {showError && (summary.isError || metrics.isError) ? (
           <div className="dash-server-notices">
             {summary.isError ? (
               <PanelError
@@ -310,19 +283,13 @@ export function ServerDiagnosticsPanel({
                 onRetry={() => void metrics.refetch()}
               />
             ) : null}
-            {staleSources ? (
-              <div className="dash-notice is-warn" role="status">
-                <InfoIcon className="h-4 w-4 shrink-0" />
-                <span>Gespeicherte Werte: {staleSources}. Eine neue Messung ist nicht verfügbar.</span>
-              </div>
-            ) : null}
           </div>
         ) : null}
 
         {factsPending ? (
           <PanelSkeleton label="Serverdaten laden" rows={6} />
         ) : (
-          <Facts min="132px" items={facts} />
+          <Facts min="160px" items={facts} />
         )}
 
         <ServerPerformance metrics={data} pending={metricsPending} />

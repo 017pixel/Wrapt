@@ -72,16 +72,15 @@ export class HermesAcpManager {
   private connectionCount = 0;
   private closing = false;
   private intentionalStop = false;
-
   constructor(
     private readonly options: {
       maxSessions?: number;
       requestTimeoutSeconds?: number;
       approvalTimeoutSeconds?: number;
       maxResponseBytes?: number;
+      isEnabled?: () => boolean;
     } = {},
   ) {}
-
   subscribe(listener: ManagerListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -301,6 +300,7 @@ export class HermesAcpManager {
   }
 
   private async ensureProcess(): Promise<void> {
+    if (this.options.isEnabled?.() === false) throw new HermesClientError("HERMES_DISABLED", "Hermes ist deaktiviert.", 503, false);
     if (this.child && !this.startup) return;
     if (this.startup) return this.startup;
     this.closing = false;

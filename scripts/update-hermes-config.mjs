@@ -18,7 +18,7 @@ const hermes = base.hermes && typeof base.hermes === "object" ? base.hermes : {}
 delete hermes.defaultSurface;
 base.hermes = {
   ...hermes,
-  enabled: true,
+  enabled: hermes.enabled ?? false,
   host: hermes.host ?? "127.0.0.1",
   port: hermes.port ?? 9119,
   proxyPrefix: hermes.proxyPrefix ?? "/hermes",

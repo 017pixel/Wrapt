@@ -215,7 +215,7 @@ const child = spawn(process.execPath, ["apps/server/dist/index.js"], {
     OPENCODE_SHARED_HOME: join(dataDirectory, "shared-opencode"),
     WRAPT_PROFILES_ROOT: join(dataDirectory, "profiles"),
     HERMES_HOME: join(dataDirectory, "hermes"),
-    HERMES_ENABLED: "false",
+    HERMES_ENABLED: "true",
     CLAUDE_CLI_PATH: "/bin/false",
     CODEX_CLI_PATH: "/bin/false",
     OPENCODE_CLI_PATH: "/bin/false",

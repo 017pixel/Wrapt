@@ -20,7 +20,6 @@
   .dash-mobile-summary.is-warn .dash-mobile-summary-main div > span { color: var(--color-warn); }
   .dash-mobile-summary.is-bad .dash-mobile-summary-main div > span { color: var(--color-bad); }
   .dash-mobile-summary-meta { flex: none; color: var(--color-muted); font: var(--text-2xs) var(--font-mono); text-align: right; }
-  .page-frame.dash > .dash-head { display: none; }
 }
 
 @media (max-width: 430px) {

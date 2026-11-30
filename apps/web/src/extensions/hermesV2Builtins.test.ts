@@ -9,7 +9,8 @@ import {
   HERMES_V2_STANDALONE_PATH,
 } from "../lib/hermesV2Routes";
 import { pageRouteRegistry } from "./pageRouteRegistry";
-import { registerHermesV2Builtins } from "./hermesV2Builtins";
+import { registerHermesV2Builtins, syncHermesV2Builtins } from "./hermesV2Builtins";
+import { applyHostCapabilities } from "../lib/hostCapabilities";
 
 const OWNER_ID = "wrapt.hermes-v2";
 const COLLISION_OWNER_ID = "wrapt.hermes-v2-kollision-test";
@@ -86,6 +87,15 @@ describe("hermesV2Builtins", () => {
       "HermesV2Route",
       "HermesV2StandaloneRoute",
     ]);
+  });
+
+  it("registriert und entfernt die V2-Fläche mit dem Hermes-Hostschalter", () => {
+    applyHostCapabilities({ opencodeWeb: false, hermes: false });
+    syncHermesV2Builtins();
+    expect(pageRouteRegistry.getSnapshot().routes.some((route) => route.ownerId === OWNER_ID)).toBe(false);
+    applyHostCapabilities({ opencodeWeb: false, hermes: true });
+    syncHermesV2Builtins();
+    expect(pageRouteRegistry.matchRoute(HERMES_V2_PATH)?.route.ownerId).toBe(OWNER_ID);
   });
 
   it("weist Kollisionen mit fremden Routen explizit ab", () => {

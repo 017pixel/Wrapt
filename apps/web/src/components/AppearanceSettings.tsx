@@ -53,7 +53,7 @@ const colorGroups: readonly ColorGroup[] = [
     id: "surfaces",
     label: "Flächen",
     description: "Grundfläche und einzelne UI-Bereiche",
-    keys: ["background", "surface", "surfaceRaised", "surfaceOverlay", "sidebar", "topbar", "bottomBar"],
+    keys: ["background", "surface", "surfaceRaised", "surfaceOverlay", "sidebar", "bottomBar"],
   },
   {
     id: "text",

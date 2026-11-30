@@ -11,6 +11,7 @@ import { injectShortcutBridge } from "../services/shortcutBridge.js";
 import { routeBridgeScript } from "./route-bridge.js";
 import { hermesAuthority } from "./token.js";
 import { bridgeWebSockets, type WebSocketBridgeObserver } from "../utils/websocketBridge.js";
+import { hermesRuntime } from "./runtime.js";
 
 const prefix = settings.hermes.proxyPrefix;
 const authority = hermesAuthority();
@@ -239,6 +240,9 @@ function hermesRateKey(request: FastifyRequest): string {
 }
 
 function proxyHttp(request: FastifyRequest, reply: FastifyReply) {
+  if (!hermesRuntime.isEnabled()) {
+    return reply.status(503).type("application/json").send({ error: "HERMES_DISABLED" });
+  }
   if (!hermesRateBudget.tryConsume(hermesRateKey(request))) {
     return reply.status(429).send({ error: "HERMES_RATE_LIMITED" });
   }
@@ -297,6 +301,10 @@ export function bridgeHermesWebSockets(source: WebSocket, target: WebSocket, obs
 }
 
 function proxyWebSocket(source: WebSocket, request: FastifyRequest, observer?: WebSocketBridgeObserver) {
+  if (!hermesRuntime.isEnabled()) {
+    source.close(1008, "HERMES_DISABLED");
+    return;
+  }
   if (!isSameOriginRequest(request)) {
     source.close(1008, "FORBIDDEN");
     return;

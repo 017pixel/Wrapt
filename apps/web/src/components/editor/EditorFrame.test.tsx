@@ -9,16 +9,14 @@ afterEach(() => { cleanup(); vi.useRealTimers(); useEditorRuntime.setState({ rea
 describe("Editor-Lebenszyklus", () => {
   it("erhält iframe und Eingaben beim Verbindungsverlust und beim Wiederverbinden", () => {
     useEditorRuntime.getState().setReady("/projekt", true);
-    const { rerender } = render(<EditorFrame source="/editor/?folder=projekt" folder="/projekt" />);
+    render(<EditorFrame source="/editor/?folder=projekt" folder="/projekt" />);
     const frame = screen.getByTitle("Editor");
     fireEvent.load(frame);
-    expect(screen.queryByText(/wird verbunden/)).toBeNull();
     act(() => useEditorRuntime.getState().setReady("/projekt", false));
-    expect(screen.getByText(/Eingaben bleiben/)).not.toBeNull();
     act(() => useEditorRuntime.getState().setReady("/projekt", true));
-    rerender(<EditorFrame source="/editor/?folder=projekt" folder="/projekt" />);
     expect(screen.getByTitle("Editor")).toBe(frame);
     expect(screen.queryByText(/Eingaben bleiben/)).toBeNull();
+    expect(screen.queryByText(/wird verbunden/)).toBeNull();
   });
 
   it("bietet nach Timeout einen manuellen Retry statt automatischer Reloads", () => {
@@ -41,7 +39,9 @@ describe("Editor-Lebenszyklus", () => {
     expect(JSON.parse(url.searchParams.get("payload")!)[0][1]).toContain("datei%20%23.ts");
     fireEvent.load(frame);
     act(() => vi.advanceTimersByTime(editorTiming.runtimeGraceMs));
-    expect(screen.getByText(/Editor bleibt bedienbar/)).not.toBeNull();
+    expect(screen.queryByText(/Editor bleibt bedienbar/)).toBeNull();
+    expect(screen.queryByText(/Wrapt-Integration/)).toBeNull();
+    expect(document.querySelector(".editor-frame-notice")).toBeNull();
     expect(screen.getByTitle("Editor")).toBe(frame);
   });
 });

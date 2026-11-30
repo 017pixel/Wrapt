@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { settings } from "../config/settings.js";
 import { systemService } from "../services/systemService.js";
 import type { AppDependencies } from "./dependencies.js";
+import { hermesRuntime } from "../hermes/runtime.js";
 
 export interface LifecycleState {
   previewLogRotation: NodeJS.Timeout | null;
@@ -22,7 +23,11 @@ export async function startBackgroundServices(app: FastifyInstance, deps: AppDep
     deps.liveUsage.start();
     deps.analytics.start();
     deps.usageTimeline.start();
-    deps.hermesResultSync.start();
+    if (hermesRuntime.isEnabled()) deps.hermesResultSync.start();
+    else {
+      try { await hermesRuntime.ensureDisabledAtBoot(); }
+      catch (error) { app.log.warn({ err: error }, "Hermes-Dienste konnten beim Deaktivieren nicht bereinigt werden"); }
+    }
     deps.t3StatusSync.start();
     deps.terminalStatusSync.start();
     await deps.agentSessionSync.start();

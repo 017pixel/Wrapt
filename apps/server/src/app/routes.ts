@@ -1,6 +1,6 @@
 import { constants as fsConstants } from "node:fs";
 import { access } from "node:fs/promises";
-import { operationalMetricsSchema, readinessResponseSchema } from "@wrapt/contracts";
+import { hermesSettingsResponseSchema, operationalMetricsSchema, readinessResponseSchema } from "@wrapt/contracts";
 import multipart from "@fastify/multipart";
 import type { FastifyInstance } from "fastify";
 import { registerApiRoutes } from "../api/routes.js";
@@ -12,11 +12,14 @@ import { registerHermesRoutes } from "../hermes/routes.js";
 import { hermesAuthority } from "../hermes/token.js";
 import { readHermesUpdateState } from "../hermes/status-service.js";
 import { registerHermesV2Routes } from "../hermes/v2/routes.js";
+import { hermesRuntime } from "../hermes/runtime.js";
 import { registerNotificationRoutes } from "../notifications/routes.js";
 import { registerPluginRoutes } from "../plugins/routes.js";
 import { registerCodePluginRoutes } from "../plugins/code-routes.js";
 import { registerPreviewRoutes } from "../previews/routes.js";
 import { registerUiSettingsRoutes } from "../settings/routes.js";
+import { notifySharedConfigChanged } from "../settings/events.js";
+import { requireWorkbenchAdmin } from "../security/workbench-identity.js";
 import { registerEditorOpenRoutes } from "../services/editorOpen.js";
 import { createCommandService } from "../services/commandService.js";
 import { createServiceStatusService } from "../services/serviceStatusService.js";
@@ -110,6 +113,20 @@ export async function registerApplicationRoutes(app: FastifyInstance, deps: AppD
     diagnosticRetentionDays: settings.previews.diagnosticRetentionDays,
     devServers: deps.previewDevServers,
   });
+  app.get("/api/v1/system/hermes", async () => hermesSettingsResponseSchema.parse({ enabled: hermesRuntime.isEnabled() }));
+  app.put("/api/v1/system/hermes", async (request) => {
+    requireWorkbenchAdmin(request, deps.identityOptions);
+    const { enabled } = hermesSettingsResponseSchema.parse(request.body);
+    await hermesRuntime.setEnabled(enabled);
+    if (enabled) deps.hermesResultSync.start();
+    else {
+      await deps.hermesResultSync.stop();
+      await deps.hermesManager.close();
+    }
+    deps.hermesStatus.invalidate();
+    notifySharedConfigChanged("hermes");
+    return hermesSettingsResponseSchema.parse({ enabled: hermesRuntime.isEnabled() });
+  });
   const resolveHermesProjectCwd = async (projectId: string | null) => {
     if (projectId === null) return settings.terminalDefaultCwd;
     const { project } = await deps.projects.get(projectId);
@@ -128,7 +145,7 @@ export async function registerApplicationRoutes(app: FastifyInstance, deps: AppD
   await app.register(registerHermesV2Routes, {
     prefix: "/api/v1",
     authority: hermesAuthority(),
-    enabled: () => settings.hermes.enabled,
+    enabled: () => hermesRuntime.isEnabled(),
     identity: deps.identityOptions,
     dashboard: deps.hermesClient,
     allowedRoots: settings.terminalAllowedRoots,

@@ -85,6 +85,33 @@ export async function performServiceAction(
   return { target: parsed.target, action: parsed.action, state: await serviceState(parsed.target, platform) };
 }
 
+export async function applyHermesServiceState(
+  enabled: boolean,
+  platform: NodeJS.Platform = process.platform,
+): Promise<void> {
+  if (!supportsSystemd(platform)) {
+    if (enabled) requireSystemd(platform);
+    return;
+  }
+  const updateTimer = settings.hermes.updateServiceUnit.endsWith(".service")
+    ? settings.hermes.updateServiceUnit.replace(/\.service$/, ".timer")
+    : `${settings.hermes.updateServiceUnit}.timer`;
+  const retryTimer = settings.hermes.updateServiceUnit.endsWith(".service")
+    ? settings.hermes.updateServiceUnit.replace(/\.service$/, "-retry.timer")
+    : `${settings.hermes.updateServiceUnit}-retry.timer`;
+  if (!enabled) {
+    // Deaktivieren ist bewusst best effort: Auch ohne installierte Hermes-Units
+    // muss der Schalter jederzeit auf Aus gestellt werden können.
+    for (const unit of [unitFor.dashboard, unitFor.gateway, settings.hermes.updateServiceUnit, updateTimer, retryTimer]) {
+      await systemctl(["disable", "--now", unit], platform).catch(() => undefined);
+    }
+    return;
+  }
+  for (const unit of [unitFor.dashboard, unitFor.gateway, updateTimer, retryTimer]) {
+    await systemctl(["enable", "--now", unit], platform);
+  }
+}
+
 export async function startUpdateService(force = false, platform: NodeJS.Platform = process.platform): Promise<void> {
   requireSystemd(platform);
   if (force) {

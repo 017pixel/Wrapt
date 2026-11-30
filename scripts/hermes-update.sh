@@ -11,6 +11,9 @@ config_value() {
   node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); let v=c; for (const k of process.argv[2].split(".")) v=v?.[k]; if (v !== undefined && v !== null) process.stdout.write(String(v));' "$config_file" "$key"
 }
 
+configured_enabled="${HERMES_ENABLED:-$(config_value hermes.enabled 2>/dev/null || true)}"
+if [[ "$configured_enabled" != true ]]; then exit 0; fi
+
 data_dir="$(config_value paths.dataDir)"
 hermes_home="${HERMES_HOME:-$(config_value hermes.homeDirectory 2>/dev/null || true)}"
 hermes_home="${hermes_home:-$HOME/.hermes}"

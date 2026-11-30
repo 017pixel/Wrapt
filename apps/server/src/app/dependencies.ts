@@ -20,6 +20,7 @@ import { HermesAcpManager } from "../hermes/acp/Manager.js";
 import { HermesSessionService } from "../hermes/session-service.js";
 import { HermesStatusService } from "../hermes/status-service.js";
 import { HermesResultSync } from "../hermes/result-sync.js";
+import { hermesRuntime } from "../hermes/runtime.js";
 import { NotificationDatabase } from "../notifications/database.js";
 import { NotificationPushService } from "../notifications/push.js";
 import { OperationalAuditDatabase } from "../observability/audit.js";
@@ -217,6 +218,7 @@ export async function createAppDependencies(app: FastifyInstance) {
   const hermesManager = new HermesAcpManager({
     maxSessions: settings.hermes.acpMaxSessions,
     requestTimeoutSeconds: settings.hermes.requestTimeoutSeconds,
+    isEnabled: () => hermesRuntime.isEnabled(),
   });
   const hermesSessions = new HermesSessionService(hermesClient, hermesManager, () => projects.listReferences());
   const hermesStatus = new HermesStatusService(hermesClient, hermesManager);

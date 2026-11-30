@@ -16,27 +16,6 @@ async function expectGlass(surface: Locator, pseudo?: string) {
   expect(background).toContain(" / 0.4)");
 }
 
-test("Werkzeugaktionen und Projektwahl zeichnen Glas über einem eingebetteten Editor", async ({ page }) => {
-  await page.route(/\/editor\//, (route) => route.fulfill({
-    contentType: "text/html",
-    body: "<!doctype html><html lang='de'><body><p>Isolierter Editor</p></body></html>",
-  }));
-  await page.goto("/wrapt/code-editor");
-  const trigger = page.getByRole("button", { name: "Werkzeugaktionen", exact: true });
-  await trigger.click();
-  await expectGlass(page.getByRole("menu", { name: "Werkzeugaktionen", exact: true }));
-  await page.keyboard.press("Escape");
-  await expect(trigger).toBeFocused();
-  await page.locator(".project-picker-trigger").click();
-  const picker = page.locator(".project-picker-popover");
-  await expectGlass(picker);
-  await expect(picker.locator(".project-picker-search input")).toBeFocused();
-  const background = await picker.locator(".project-picker-search").evaluate((element) => getComputedStyle(element).backgroundColor);
-  expect(background).toContain(" / 0.2)");
-  await page.keyboard.press("Escape");
-  await expect(picker).not.toBeVisible();
-});
-
 test("Notizenaktionen und Suchfilter bekommen dasselbe Material, auch innerhalb der Palette", async ({ page }) => {
   await page.goto("/wrapt/notizen");
   await page.locator(".notes-sidebar-new").click();

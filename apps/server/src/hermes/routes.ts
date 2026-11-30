@@ -18,11 +18,12 @@ import type { HermesSessionService } from "./session-service.js";
 import { readHermesUpdateState } from "./status-service.js";
 import type { HermesStatusService } from "./status-service.js";
 import { performServiceAction, startUpdateService } from "./service-control.js";
+import { hermesRuntime } from "./runtime.js";
 
 const execFileAsync = promisify(execFile);
 
 function ensureEnabled() {
-  if (!settings.hermes.enabled) throw new AppError(503, "HERMES_DISABLED", "Hermes ist in der Workbench-Konfiguration deaktiviert.");
+  if (!hermesRuntime.isEnabled()) throw new AppError(503, "HERMES_DISABLED", "Hermes ist in der Workbench deaktiviert.");
 }
 
 function errorCode(error: unknown): HermesErrorCode {
@@ -73,7 +74,7 @@ export async function registerHermesRoutes(app: FastifyInstance, options: {
   status: HermesStatusService;
   resolveProjectCwd: (projectId: string | null) => Promise<string>;
 }) {
-  app.get("/hermes/status", async () => { ensureEnabled(); return options.status.get(); });
+  app.get("/hermes/status", async () => options.status.get());
   app.get("/hermes/sessions", async (request) => { ensureEnabled(); const query = queryParams(request); return options.sessions.listSessions({ limit: query.limit, offset: query.offset, ...(query.q ? { query: query.q } : {}), ...(query.source ? { source: query.source as HermesSessionSource } : {}) }); });
   app.get("/hermes/sessions/:id", async (request) => { ensureEnabled(); const id = z.object({ id: z.string().min(1).max(200) }).parse(request.params).id; return options.sessions.getSession(id); });
   app.get("/hermes/sessions/:id/messages", async (request) => { ensureEnabled(); const id = z.object({ id: z.string().min(1).max(200) }).parse(request.params).id; return options.sessions.getMessages(id); });
@@ -98,7 +99,7 @@ export async function registerHermesRoutes(app: FastifyInstance, options: {
 
   app.get("/hermes/chat", { websocket: true }, (socket, request) => {
     try {
-      if (!settings.hermes.enabled) throw new AppError(503, "HERMES_DISABLED", "Hermes ist deaktiviert.");
+      if (!hermesRuntime.isEnabled()) throw new AppError(503, "HERMES_DISABLED", "Hermes ist deaktiviert.");
       if (!isSameOriginRequest(request)) throw new AppError(403, "WRAPT_CROSS_ORIGIN", "Der Hermes-Chat ist nur vom Wrapt-Origin erreichbar.");
       websocketIdentity(request, options.identity);
     } catch (error) {
@@ -119,6 +120,7 @@ export async function registerHermesRoutes(app: FastifyInstance, options: {
     // noch laufenden `session.attach` überholen.
     const handleMessage = createOrderedMessageHandler(async (raw: unknown) => {
         try {
+          if (!hermesRuntime.isEnabled()) throw new HermesClientError("HERMES_DISABLED", "Hermes ist deaktiviert.", 503, false);
           const value = typeof raw === "string" || Buffer.isBuffer(raw) ? JSON.parse(raw.toString()) as unknown : null;
           const message = hermesClientMessageSchema.parse(value);
           switch (message.type) {

@@ -1,11 +1,12 @@
 import { SettingsShortcuts } from "./SettingsShortcuts";
 import { useMemo } from "react";
 import type { DashboardConfig } from "@wrapt/contracts";
-import { ChevronDownIcon, EyeIcon } from "../../components/icons";
+import { EyeIcon } from "../../components/icons";
 import { Card } from "../../components/Card";
 import { useNavigationRegistry } from "../../extensions/useNavigationRegistry";
 import { useDashboardPreferences, useDashboardSections } from "../../stores/dashboardPreferences";
 import { allPageRoutes, useSidebarPreferences } from "../../stores/sidebarPreferences";
+import { useDashboardSectionDrag } from "./useDashboardSectionDrag";
 
 export function SettingsNavigation({ config }: { config: DashboardConfig | undefined }) {
   return (
@@ -38,7 +39,7 @@ export function SettingsNavigation({ config }: { config: DashboardConfig | undef
 
 function DashboardSectionToggles({ config }: { config: DashboardConfig | undefined }) {
   const toggleSection = useDashboardPreferences((state) => state.toggleSection);
-  const moveSection = useDashboardPreferences((state) => state.moveSection);
+  const moveSectionBefore = useDashboardPreferences((state) => state.moveSectionBefore);
   const hiddenSections = useDashboardPreferences((state) => state.hiddenSections);
   const sectionOrder = useDashboardPreferences((state) => state.sectionOrder);
   const sections = useDashboardSections();
@@ -50,57 +51,81 @@ function DashboardSectionToggles({ config }: { config: DashboardConfig | undefin
     }),
     ...sections.filter((entry) => !sectionOrder.includes(entry.section)),
   ];
+  const drag = useDashboardSectionDrag({
+    sections: orderedSections.map((entry) => entry.section),
+    moveBefore: moveSectionBefore,
+  });
+
   return (
     <div className="dashboard-settings-toggle-list">
-      {orderedSections.map(({ section, label, description }, index) => {
-        const allowed = config?.sections[section] ?? true;
-        const enabled = allowed && !hiddenSections.has(section);
-        return (
-          <div key={section} className="dashboard-settings-row">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={enabled}
-              aria-label={label}
-              className="settings-toggle-row dashboard-settings-toggle-row"
-              disabled={!allowed}
-              onClick={() => toggleSection(section)}
-              title={!allowed ? "Dieser Bereich ist in der zentralen Config deaktiviert" : undefined}
+      <p id="dashboard-order-help" className="settings-section-note">
+        Bereiche ziehen oder mit Alt + ↑/↓ verschieben.
+      </p>
+      <div className="dashboard-settings-rows" role="list" aria-label="Dashboard-Bereiche">
+        {orderedSections.map(({ section, label, description }) => {
+          const allowed = config?.sections[section] ?? true;
+          const enabled = allowed && !hiddenSections.has(section);
+          const dropPosition = drag.target?.section === section
+            ? drag.target.after ? "after" : "before"
+            : undefined;
+          return (
+            <div
+              key={section}
+              role="listitem"
+              className="dashboard-settings-row"
+              data-dashboard-section={section}
+              data-dragging={drag.dragging === section ? "true" : undefined}
+              data-drop-position={dropPosition}
             >
-              <span className="dashboard-settings-toggle-copy">
-                <strong>{label}</strong>
-                <small>{description}{!allowed ? " · in Config deaktiviert" : ""}</small>
-              </span>
-              <span
-                className={`settings-toggle-switch ${enabled ? "is-on" : ""} ${!allowed ? "is-locked" : ""}`}
-                aria-hidden="true"
-              >
-                <span className="settings-toggle-thumb" />
-              </span>
-            </button>
-            <div className="dashboard-settings-order">
               <button
                 type="button"
-                className="dashboard-settings-move is-up"
-                aria-label={`${label} nach oben verschieben`}
-                disabled={index === 0}
-                onClick={() => moveSection(section, "up")}
+                className="dashboard-settings-drag"
+                draggable={false}
+                aria-label={`${label} ziehen, um die Reihenfolge zu ändern`}
+                aria-describedby="dashboard-order-help"
+                aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                title={`${label} ziehen oder Alt + ↑/↓`}
+                onPointerDown={(event) => drag.onPointerDown(event, section)}
+                onPointerMove={drag.onPointerMove}
+                onPointerUp={drag.onPointerUp}
+                onPointerCancel={drag.onPointerCancel}
+                onLostPointerCapture={drag.onLostPointerCapture}
+                onKeyDown={(event) => drag.onKeyDown(event, section)}
               >
-                <ChevronDownIcon className="h-4 w-4" />
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="9" cy="6" r="1.25" />
+                  <circle cx="15" cy="6" r="1.25" />
+                  <circle cx="9" cy="12" r="1.25" />
+                  <circle cx="15" cy="12" r="1.25" />
+                  <circle cx="9" cy="18" r="1.25" />
+                  <circle cx="15" cy="18" r="1.25" />
+                </svg>
               </button>
               <button
                 type="button"
-                className="dashboard-settings-move"
-                aria-label={`${label} nach unten verschieben`}
-                disabled={index === orderedSections.length - 1}
-                onClick={() => moveSection(section, "down")}
+                role="switch"
+                aria-checked={enabled}
+                aria-label={label}
+                className="settings-toggle-row dashboard-settings-toggle-row"
+                disabled={!allowed}
+                onClick={() => toggleSection(section)}
+                title={!allowed ? "Dieser Bereich ist in der zentralen Config deaktiviert" : undefined}
               >
-                <ChevronDownIcon className="h-4 w-4" />
+                <span className="dashboard-settings-toggle-copy">
+                  <strong>{label}</strong>
+                  <small>{description}{!allowed ? " · in Config deaktiviert" : ""}</small>
+                </span>
+                <span
+                  className={`settings-toggle-switch ${enabled ? "is-on" : ""} ${!allowed ? "is-locked" : ""}`}
+                  aria-hidden="true"
+                >
+                  <span className="settings-toggle-thumb" />
+                </span>
               </button>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

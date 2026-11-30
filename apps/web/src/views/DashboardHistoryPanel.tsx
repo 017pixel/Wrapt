@@ -1,65 +1,28 @@
 import { useState } from "react";
-import type { ServerMetricHistorySample, ServerMetrics } from "@wrapt/contracts";
+import type { ServerMetrics } from "@wrapt/contracts";
 import { TrendChart, type ChartSeries } from "../components/charts";
+import { TrendChartHover } from "../components/TrendChartHover";
 import { ActivityIcon } from "../components/icons";
 import { Panel, PanelError, PanelSkeleton, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
-import { formatByteRate } from "./DashboardVitals";
+import { dashboardHistory, type DashboardHistoryPoint } from "./dashboardHistory";
 import { decimal } from "./dashboardMetrics";
+import { formatByteRate } from "./DashboardVitals";
 
-type HistoryTab = "compute" | "network" | "disk";
+type HistoryTab = "compute" | "network" | "disk" | "temperature";
 
 const HISTORY_TABS: { id: HistoryTab; label: string }[] = [
   { id: "compute", label: "CPU / RAM" },
   { id: "network", label: "Netzwerk" },
   { id: "disk", label: "Disk-I/O" },
+  { id: "temperature", label: "Temperatur" },
 ];
-
-interface HistoryPoint {
-  timestamp: number;
-  cpuPercent: number;
-  memoryPercent: number;
-  received: number | null;
-  transmitted: number | null;
-  diskRead: number | null;
-  diskWrite: number | null;
-}
-
-interface ChartBounds {
-  min: number;
-  max: number;
-}
 
 interface HistoryChartModel {
   series: ChartSeries[];
-  points: HistoryPoint[];
-  bounds?: ChartBounds;
+  points: DashboardHistoryPoint[];
+  bounds?: { min: number; max: number };
   scaleHint?: string;
-}
-
-function finiteOrNull(value: number | null | undefined): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-/**
- * Messpunkte in Renderreihenfolge. Ungültige Zeitstempel fallen weg; die
- * Zeitachse zeigt danach ausschließlich echte Messzeitpunkte.
- */
-function parseHistory(history: readonly ServerMetricHistorySample[]): HistoryPoint[] {
-  return history
-    .flatMap((sample): HistoryPoint[] => {
-      const timestamp = Date.parse(sample.timestamp);
-      if (!Number.isFinite(timestamp)) return [];
-      return [{
-        timestamp,
-        cpuPercent: sample.cpuPercent,
-        memoryPercent: sample.memoryPercent,
-        received: finiteOrNull(sample.networkReceivedBytesPerSecond),
-        transmitted: finiteOrNull(sample.networkTransmittedBytesPerSecond),
-        diskRead: finiteOrNull(sample.diskReadBytesPerSecond),
-        diskWrite: finiteOrNull(sample.diskWriteBytesPerSecond),
-      }];
-    })
-    .sort((left, right) => left.timestamp - right.timestamp);
+  emptyHint: string;
 }
 
 function formatRateReadout(value: number | null | undefined): string {
@@ -67,7 +30,7 @@ function formatRateReadout(value: number | null | undefined): string {
   return rate === null ? "Nicht verfügbar" : `${rate.value} ${rate.unit}`;
 }
 
-function computeModel(points: HistoryPoint[]): HistoryChartModel {
+function computeModel(points: DashboardHistoryPoint[]): HistoryChartModel {
   const last = points.at(-1);
   return {
     points,
@@ -79,6 +42,7 @@ function computeModel(points: HistoryPoint[]): HistoryChartModel {
         timestamps: points.map((point) => point.timestamp),
         tone: "accent",
         readout: last ? `${decimal.format(last.cpuPercent)} %` : "",
+        formatValue: (value) => `${decimal.format(value)} %`,
       },
       {
         id: "memory",
@@ -87,10 +51,12 @@ function computeModel(points: HistoryPoint[]): HistoryChartModel {
         timestamps: points.map((point) => point.timestamp),
         tone: "ok",
         readout: last ? `${decimal.format(last.memoryPercent)} %` : "",
+        formatValue: (value) => `${decimal.format(value)} %`,
       },
     ],
     bounds: { min: 0, max: 100 },
     scaleHint: "0–100 %",
+    emptyHint: "Keine CPU- oder Speicherwerte vorhanden",
   };
 }
 
@@ -99,33 +65,29 @@ interface RateSpec {
   secondary: "transmitted" | "diskWrite";
   primaryLabel: string;
   secondaryLabel: string;
+  emptyHint: string;
 }
 
-const RATE_SPECS: Record<Exclude<HistoryTab, "compute">, RateSpec> = {
+const RATE_SPECS: Record<"network" | "disk", RateSpec> = {
   network: {
     primary: "received",
     secondary: "transmitted",
     primaryLabel: "Empfangen",
     secondaryLabel: "Senden",
+    emptyHint: "Für Netzwerk wurden noch keine Raten gespeichert",
   },
   disk: {
     primary: "diskRead",
     secondary: "diskWrite",
     primaryLabel: "Lesen",
     secondaryLabel: "Schreiben",
+    emptyHint: "Für Festplatten wurden noch keine Raten gespeichert",
   },
 };
 
-/**
- * Ratenreihen teilen sich die Zeitachse. Jede Richtung zeichnet nur ihre
- * eigenen Messpunkte. Ein fehlender Gegenwert lässt den echten Wert einer
- * Richtung nicht verschwinden; Nullen werden nicht erfunden.
- */
-function rateModel(points: HistoryPoint[], spec: RateSpec): HistoryChartModel {
-  const selected = points.filter((point) =>
-    point[spec.primary] !== null || point[spec.secondary] !== null,
-  );
-
+/** Jede Richtung zeichnet nur echte Messpunkte auf einer gemeinsamen Zeitachse. */
+function rateModel(points: DashboardHistoryPoint[], spec: RateSpec): HistoryChartModel {
+  const selected = points.filter((point) => point[spec.primary] !== null || point[spec.secondary] !== null);
   const series: ChartSeries[] = [];
   const primaryPoints = selected.filter((point) => point[spec.primary] !== null);
   const primaryValues = primaryPoints.map((point) => point[spec.primary] as number);
@@ -137,6 +99,7 @@ function rateModel(points: HistoryPoint[], spec: RateSpec): HistoryChartModel {
       timestamps: primaryPoints.map((point) => point.timestamp),
       tone: "accent",
       readout: formatRateReadout(primaryValues.at(-1)),
+      formatValue: formatRateReadout,
     });
   }
   const secondaryPoints = selected.filter((point) => point[spec.secondary] !== null);
@@ -149,21 +112,45 @@ function rateModel(points: HistoryPoint[], spec: RateSpec): HistoryChartModel {
       timestamps: secondaryPoints.map((point) => point.timestamp),
       tone: "ok",
       readout: formatRateReadout(secondaryValues.at(-1)),
+      formatValue: formatRateReadout,
     });
   }
-
-  if (!series.length) return { series, points: selected };
+  if (!series.length) return { series, points: selected, emptyHint: spec.emptyHint };
   const peak = Math.max(...series.flatMap((item) => [...item.values]));
   return {
     series,
     points: selected,
     bounds: { min: 0, max: peak > 0 ? peak * 1.1 : 1 },
     scaleHint: `Spitze ${formatRateReadout(peak)}`,
+    emptyHint: spec.emptyHint,
   };
 }
 
-function buildModel(points: HistoryPoint[], tab: HistoryTab): HistoryChartModel {
-  return tab === "compute" ? computeModel(points) : rateModel(points, RATE_SPECS[tab]);
+function temperatureModel(points: DashboardHistoryPoint[]): HistoryChartModel {
+  const selected = points.filter((point) => point.temperatureCelsius !== null);
+  const values = selected.map((point) => point.temperatureCelsius as number);
+  const last = values.at(-1);
+  return {
+    points: selected,
+    series: values.length ? [{
+      id: "temperature",
+      label: "Temperatur",
+      values,
+      timestamps: selected.map((point) => point.timestamp),
+      tone: "warn",
+      readout: last === undefined ? "" : `${decimal.format(last)} °C`,
+      formatValue: (value) => `${decimal.format(value)} °C`,
+    }] : [],
+    bounds: { min: 0, max: Math.max(100, ...values.map((value) => value + 10)) },
+    scaleHint: "°C",
+    emptyHint: "Für Temperatur wurden noch keine Sensorwerte gespeichert",
+  };
+}
+
+function buildModel(points: DashboardHistoryPoint[], tab: HistoryTab): HistoryChartModel {
+  if (tab === "compute") return computeModel(points);
+  if (tab === "temperature") return temperatureModel(points);
+  return rateModel(points, RATE_SPECS[tab]);
 }
 
 function axisLabel(timestamp: number, span: number): string {
@@ -178,7 +165,7 @@ function axisLabel(timestamp: number, span: number): string {
   return date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 }
 
-function axisLabels(points: HistoryPoint[]): string[] {
+function axisLabels(points: DashboardHistoryPoint[]): string[] {
   const start = points.at(0);
   const end = points.at(-1);
   if (!start || !end) return [];
@@ -190,15 +177,15 @@ function axisLabels(points: HistoryPoint[]): string[] {
 
 export function DashboardHistoryPanel({
   metrics,
-  stale,
+  showError = true,
 }: {
   metrics: Query<ServerMetrics>;
   stale: boolean;
+  showError?: boolean;
 }) {
   const [tab, setTab] = useState<HistoryTab>("compute");
   const data = metrics.data;
-  const historySource = data?.historyExtended?.length ? data.historyExtended : data?.history;
-  const history = historySource ? parseHistory(historySource) : [];
+  const history = dashboardHistory(data);
   const pending = metrics.isPending && !data;
   const model = history.length ? buildModel(history, tab) : null;
 
@@ -209,19 +196,10 @@ export function DashboardHistoryPanel({
       icon={<ActivityIcon className="h-4 w-4" />}
       name="history"
       className="dash-history-panel"
-      meta={data ? (
-        <>
-          <span className="dash-meta-time">{history.length} {history.length === 1 ? "Punkt" : "Punkte"}</span>
-          {stale ? <span className="dash-head-stale">veraltet</span> : null}
-        </>
-      ) : null}
+      meta={data ? <span className="dash-meta-time">{history.length} {history.length === 1 ? "Punkt" : "Punkte"}</span> : null}
     >
-      {metrics.isError ? (
-        <PanelError
-          message={queryMessage(metrics.error, "Messverlauf nicht verfügbar")}
-          error={metrics.error}
-          onRetry={() => void metrics.refetch()}
-        />
+      {showError && metrics.isError ? (
+        <PanelError message={queryMessage(metrics.error, "Messverlauf nicht verfügbar")} error={metrics.error} onRetry={() => void metrics.refetch()} />
       ) : null}
 
       {pending ? (
@@ -236,29 +214,32 @@ export function DashboardHistoryPanel({
         </div>
       ) : (
         <div className="dash-history-body">
-          <div className="dash-history-toolbar" role="group" aria-label="Messgröße">
-            {HISTORY_TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="dash-history-tab"
-                aria-pressed={tab === item.id}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className="dash-history-toolbar">
+            <div className="dash-history-tabs" role="group" aria-label="Messgröße">
+              {HISTORY_TABS.map((item) => (
+                <button key={item.id} type="button" className="dash-history-tab" aria-pressed={tab === item.id} onClick={() => setTab(item.id)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <span className="dash-history-hint">Hover oder Pfeiltasten für Details</span>
           </div>
           {model && model.points.length ? (
             <TrendChart
               series={model.series}
               axisLabels={axisLabels(model.points)}
-              emptyHint="Keine Werte für diesen Zeitraum"
+              emptyHint={model.emptyHint}
+              height={248}
               {...(model.bounds ? { bounds: model.bounds } : {})}
               {...(model.scaleHint ? { scaleHint: model.scaleHint } : {})}
-            />
+            >
+              <TrendChartHover series={model.series} />
+            </TrendChart>
           ) : (
-            <p className="dash-history-note">Keine Werte für diesen Zeitraum.</p>
+            <div className="dash-history-empty" role="status">
+              <p>{model?.emptyHint ?? "Keine Werte für diesen Zeitraum."}</p>
+              <small>Die Anzeige füllt sich automatisch mit den nächsten Messungen.</small>
+            </div>
           )}
         </div>
       )}

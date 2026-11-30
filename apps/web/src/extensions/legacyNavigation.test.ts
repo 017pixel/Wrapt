@@ -61,7 +61,7 @@ function buildIsolatedRegistry(): { registry: NavigationRegistry; routes: PageRo
 }
 
 describe("legacyNavigation", () => {
-  beforeEach(() => applyHostCapabilities({ opencodeWeb: true }));
+  beforeEach(() => applyHostCapabilities({ opencodeWeb: true, hermes: true }));
 
   it("registriert genau einen Built-in pro bisheriger Navigationsfläche", () => {
     expect(legacyNavigationOwners).toHaveLength(15);
@@ -138,11 +138,20 @@ describe("legacyNavigation", () => {
   });
 
   it("registriert OpenCode Web ohne Serverfreigabe weder Navigation noch Route", () => {
-    applyHostCapabilities({ opencodeWeb: false });
+    applyHostCapabilities({ opencodeWeb: false, hermes: true });
     const { registry, routes } = buildIsolatedRegistry();
     registerLegacyNavigation(registry);
 
     expect(registry.getSnapshot().items.some((item) => item.ownerId === "wrapt.opencode")).toBe(false);
     expect(routes.matchRoute("/opencode")).toBeUndefined();
+  });
+
+  it("lässt Hermes ohne Serverfreigabe vollständig weg", () => {
+    applyHostCapabilities({ opencodeWeb: true, hermes: false });
+    const { registry, routes } = buildIsolatedRegistry();
+    registerLegacyNavigation(registry);
+
+    expect(registry.getSnapshot().items.some((item) => item.ownerId === "wrapt.hermes")).toBe(false);
+    expect(routes.matchRoute("/hermes-agent")).toBeUndefined();
   });
 });

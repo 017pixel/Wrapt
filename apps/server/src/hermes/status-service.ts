@@ -9,6 +9,7 @@ import type { HermesDashboardClient } from "./client.js";
 import type { HermesAcpManager } from "./acp/Manager.js";
 import { serviceState } from "./service-control.js";
 import { createAsyncCache, type AsyncCache } from "../utils/cache.js";
+import { hermesRuntime } from "./runtime.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -94,7 +95,7 @@ export class HermesStatusService {
 
   async get(): Promise<HermesStatus> {
     const checkedAt = new Date().toISOString();
-    if (!settings.hermes.enabled) return hermesStatusSchema.parse({
+    if (!hermesRuntime.isEnabled()) return hermesStatusSchema.parse({
       enabled: false, installed: false, reachable: false, version: null, commit: null, provider: null, model: null,
       dashboard: { state: "inactive", reachable: false, url: `${settings.hermes.proxyPrefix}/` },
       gateway: { state: "unknown", telegramConnected: null, lastError: null },

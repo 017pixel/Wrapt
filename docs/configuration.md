@@ -60,14 +60,16 @@ Forwarded-Header.
 
 ## Hermes Agent
 
-Hermes wird nicht in den Wrapt-Checkout verschoben. `hermes-agent` bleibt das Git-Repository,
-das `hermes update` aktualisiert; `homeDirectory` bleibt die Quelle für Sessions, Telegram, Cron,
-Memory, Skills und Provider-Konfiguration. Der Wrapt-Adapter speichert keine Hermes-Credentials.
+Hermes ist optional und standardmäßig aus. Einstellungen → System schaltet es jederzeit aktiv oder aus.
+Beim Deaktivieren stoppen Dienste und Timer; Proxy, Chat, Navigation und V2-Routen sind gesperrt. Sessions bleiben erhalten.
+
+Hermes bleibt im eigenen Checkout; `hermes update` aktualisiert ihn. `homeDirectory` enthält Sessions, Telegram,
+Cron, Memory, Skills und Provider-Konfiguration. Der Wrapt-Adapter speichert keine Hermes-Credentials.
 
 ```json
 {
   "hermes": {
-    "enabled": true,
+    "enabled": false,
     "host": "127.0.0.1",
     "port": 9119,
     "proxyPrefix": "/hermes",
@@ -101,7 +103,7 @@ zusätzlicher Runtimeprozess. V2 verwendet den vorhandenen `/api/ws`-Gateway.
 Folgende Env-Variablen können die nicht-sensiblen Defaults überschreiben:
 
 ```dotenv
-HERMES_ENABLED=true
+HERMES_ENABLED=false
 HERMES_HOST=127.0.0.1
 HERMES_PORT=9119
 HERMES_PROXY_PREFIX=/hermes

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { DashboardSection } from "@wrapt/contracts";
 import { defaultDashboardArtworkId, getDashboardArtwork } from "../lib/dashboardArtwork";
 import {
   allDashboardSections,
@@ -50,6 +51,19 @@ describe("Dashboard-Präferenzen", () => {
     expect(new Set(migrated.sectionOrder)).toEqual(new Set(allDashboardSections));
   });
 
+  it("aktiviert für Version 3 das neue Layout und blendet Zuletzt aktiv aus", () => {
+    const migrated = migrateDashboardPreferences({
+      hiddenSections: ["server"],
+      sectionOrder: ["usage", "server"],
+      artworkEnabled: true,
+      artworkId: "hero-arbeitsbereich",
+    }, 3);
+
+    expect(migrated.hiddenSections).toEqual(["server", "quickActions"]);
+    expect(migrated.sectionOrder).toEqual(defaultDashboardSectionOrder);
+    expect(migrated.artworkEnabled).toBe(true);
+  });
+
   it("verwendet bei einer unbekannten Motiv-ID das Doku-Startmotiv", () => {
     expect(getDashboardArtwork("unbekannt").id).toBe(defaultDashboardArtworkId);
   });
@@ -59,20 +73,39 @@ describe("Reihenfolge der Dashboard-Bereiche", () => {
   it("verschiebt einen Bereich schrittweise nach oben und unten", () => {
     const moveSection = useDashboardPreferences.getState().moveSection;
 
-    moveSection("server", "down");
-    expect(useDashboardPreferences.getState().sectionOrder.slice(0, 2)).toEqual(["runtime", "server"]);
+    moveSection("metrics", "down");
+    expect(useDashboardPreferences.getState().sectionOrder.slice(0, 2)).toEqual(["server", "metrics"]);
 
-    moveSection("server", "up");
+    moveSection("metrics", "up");
     expect(useDashboardPreferences.getState().sectionOrder).toEqual(defaultDashboardSectionOrder);
   });
 
   it("lässt Bereiche an den Rändern stehen", () => {
     const moveSection = useDashboardPreferences.getState().moveSection;
 
-    moveSection("server", "up");
+    moveSection("metrics", "up");
     expect(useDashboardPreferences.getState().sectionOrder).toEqual(defaultDashboardSectionOrder);
 
     moveSection("commands", "down");
+    expect(useDashboardPreferences.getState().sectionOrder).toEqual(defaultDashboardSectionOrder);
+  });
+
+  it("fügt einen Bereich vor oder nach einem Ziel ein", () => {
+    const moveSectionBefore = useDashboardPreferences.getState().moveSectionBefore;
+
+    moveSectionBefore("metrics", "server", true);
+    expect(useDashboardPreferences.getState().sectionOrder.slice(0, 3)).toEqual(["server", "metrics", "runtime"]);
+
+    moveSectionBefore("metrics", "server");
+    expect(useDashboardPreferences.getState().sectionOrder).toEqual(defaultDashboardSectionOrder);
+  });
+
+  it("ignoriert unbekannte Ziele und gleiche Bereiche", () => {
+    const moveSectionBefore = useDashboardPreferences.getState().moveSectionBefore;
+
+    moveSectionBefore("metrics", "metrics");
+    moveSectionBefore("unbekannt" as DashboardSection, "server");
+
     expect(useDashboardPreferences.getState().sectionOrder).toEqual(defaultDashboardSectionOrder);
   });
 });

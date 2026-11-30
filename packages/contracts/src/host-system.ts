@@ -41,6 +41,7 @@ export const healthResponseSchema = z.object({
 // Ein fehlendes Feld gilt bewusst als "nicht verfügbar".
 export const hostCapabilitiesSchema = z.object({
   opencodeWeb: z.boolean().default(false),
+  hermes: z.boolean().default(false),
 });
 
 export const dashboardSectionSchema = z.enum([
@@ -200,6 +201,8 @@ export const serverMetricHistorySampleSchema = z.object({
   diskReadBytesPerSecond: z.number().nonnegative().nullable().optional(),
   diskWriteBytesPerSecond: z.number().nonnegative().nullable().optional(),
   temperatureCelsius: z.number().nullable().optional(),
+  diskUsedPercent: z.number().min(0).max(100).nullable().optional(),
+  loadAverage: z.tuple([z.number(), z.number(), z.number()]).optional(),
 });
 
 export const serverMetricsSchema = z.object({

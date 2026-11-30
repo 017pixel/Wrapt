@@ -23,6 +23,7 @@ export interface DashboardWraptPanelProps {
   services: Query<ServicesResponse>;
   operationalMetrics: Query<OperationalMetricsResponse>;
   notifications: Query<NotificationListResponse>;
+  showServices?: boolean;
 }
 
 interface OverviewEntry {
@@ -111,6 +112,7 @@ export function DashboardWraptPanel({
   services,
   operationalMetrics,
   notifications,
+  showServices = true,
 }: DashboardWraptPanelProps) {
   const update = updateStatus.data;
   const updateStale = update
@@ -139,7 +141,7 @@ export function DashboardWraptPanel({
     { label: "Update", query: updateStatus },
     { label: "T3 Code", query: t3Channel },
     { label: "Hermes", query: hermesStatus },
-    { label: "Dienste", query: services },
+    ...(showServices ? [{ label: "Dienste", query: services }] : []),
     { label: "Betrieb", query: operationalMetrics },
     { label: "Ereignisse", query: notifications },
   ].filter(({ query }) => query.isError);
@@ -161,20 +163,12 @@ export function DashboardWraptPanel({
       label: "Update",
       value: update ? updateStatusLabel(update) : queryFallback(updateStatus),
       detail: update
-        ? `${updateStale ? "Veraltet · " : ""}Zuletzt geprüft ${formatDateTime(update.checkedAt)}`
+        ? [
+          `Geprüft ${formatDateTime(update.checkedAt)}`,
+          update.dirty ? `${dirtyCount} ${dirtyCount === 1 ? "lokale Änderung" : "lokale Änderungen"}` : null,
+        ].filter(Boolean).join(" · ")
         : queryFallback(updateStatus),
       tone: updateTone(update) === undefined && updateStale ? "warn" : updateTone(update),
-      to: "/settings#einstellungen:system",
-    },
-    {
-      label: "Lokale Änderungen",
-      value: update
-        ? (update.dirty ? `${dirtyCount} ${dirtyCount === 1 ? "Änderung" : "Änderungen"}` : "Keine lokalen Änderungen")
-        : queryFallback(updateStatus),
-      detail: update?.dirty
-        ? "Vor einem Update prüfen"
-        : update ? "Bereit für das nächste Update" : queryFallback(updateStatus),
-      tone: update?.dirty ? "warn" : undefined,
       to: "/settings#einstellungen:system",
     },
     {
@@ -205,20 +199,6 @@ export function DashboardWraptPanel({
         : queryFallback(hermesStatus),
       tone: hermesSummary.tone,
       to: "/hermes-agent",
-    },
-    {
-      label: "Dienste",
-      value: serviceData
-        ? (serviceData.services.length ? `${activeServices} von ${serviceData.services.length} aktiv` : "Keine Dienste")
-        : queryFallback(services),
-      detail: serviceData
-        ? (!serviceData.services.length
-          ? "Keine Dienste konfiguriert"
-          : otherServices.length
-            ? otherServices.slice(0, 2).map((service) => `${service.name}: ${serviceStateLabels[service.state]}`).join(" · ")
-            : "Keine Störungen gemeldet")
-        : queryFallback(services),
-      tone: serviceData?.services.some((service) => service.state === "error") ? "bad" : undefined,
     },
     {
       label: "Letzter Build",
@@ -252,6 +232,23 @@ export function DashboardWraptPanel({
     },
   ];
 
+  if (showServices) {
+    entries.splice(4, 0, {
+      label: "Dienste",
+      value: serviceData
+        ? (serviceData.services.length ? `${activeServices} von ${serviceData.services.length} aktiv` : "Keine Dienste")
+        : queryFallback(services),
+      detail: serviceData
+        ? (!serviceData.services.length
+          ? "Keine Dienste konfiguriert"
+          : otherServices.length
+            ? otherServices.slice(0, 2).map((service) => `${service.name}: ${serviceStateLabels[service.state]}`).join(" · ")
+            : "Keine Störungen gemeldet")
+        : queryFallback(services),
+      tone: serviceData?.services.some((service) => service.state === "error") ? "bad" : undefined,
+    });
+  }
+
   return (
     <Panel
       title="Wrapt im Überblick"
@@ -263,7 +260,7 @@ export function DashboardWraptPanel({
         <div className="dash-notice is-warn" role="status">
           <WarningIcon className="h-4 w-4 shrink-0" />
           <span>
-            Letzte Prüfung fehlgeschlagen: {failedQueries.map(({ label }) => label).join(", ")}.
+            Einige Angaben sind nicht aktuell: {failedQueries.map(({ label }) => label).join(", ")}.
             {hasStaleValues ? " Angezeigt werden die zuletzt geladenen Werte." : ""}
           </span>
           <button type="button" className="quiet-button min-h-11 shrink-0 px-4" onClick={retryFailedQueries}>

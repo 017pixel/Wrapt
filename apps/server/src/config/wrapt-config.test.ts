@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadWraptConfig, persistCodexResetHistorySettings, persistUsageMonitoring, readCodexResetHistorySettings, readUsageMonitoring, wraptConfigSchema, type WraptConfig } from "./wrapt-config.js";
+import { persistHermesEnabled, readHermesEnabled } from "./hermes-config.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
@@ -70,7 +71,7 @@ describe("Workbench-Preview-Konfiguration", () => {
     delete config.hermes;
     delete config.opencodeWeb;
     const parsed = wraptConfigSchema.parse(config);
-    expect(parsed.hermes).toMatchObject({ enabled: true, host: "127.0.0.1", port: 9119, proxyPrefix: "/hermes" });
+    expect(parsed.hermes).toMatchObject({ enabled: false, host: "127.0.0.1", port: 9119, proxyPrefix: "/hermes" });
     expect(parsed.opencodeWeb).toMatchObject({ enabled: false, host: "127.0.0.1", port: 3774, serviceUnit: "opencode-web.service" });
   });
 
@@ -161,6 +162,15 @@ describe("Limitüberwachung in der Config", () => {
     const directory = createConfigDirectory(baseConfig());
     persistUsageMonitoring(directory, { codex: false, opencode: true, claude: true });
     expect(readUsageMonitoring(directory)).toEqual({ codex: false, opencode: true, claude: true });
+    expect(loadWraptConfig(directory).paths.projectsRoot).toBe(exampleConfig().paths.projectsRoot);
+  });
+
+  it("schreibt den optionalen Hermes-Schalter ohne übrige Config zu verlieren", () => {
+    const directory = createConfigDirectory(baseConfig());
+    persistHermesEnabled(directory, true);
+    expect(readHermesEnabled(directory)).toBe(true);
+    persistHermesEnabled(directory, false);
+    expect(readHermesEnabled(directory)).toBe(false);
     expect(loadWraptConfig(directory).paths.projectsRoot).toBe(exampleConfig().paths.projectsRoot);
   });
 

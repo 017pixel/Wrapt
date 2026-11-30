@@ -97,14 +97,14 @@ describe("DashboardWraptPanel", () => {
   it("meldet fehlgeschlagene Aktualisierungen mit vorhandenen Altdaten", () => {
     renderPanel({ updateStatus: query(update, { isError: true }) });
 
-    expect(screen.getByText(/Letzte Prüfung fehlgeschlagen: Update/)).toBeTruthy();
+    expect(screen.getByText(/Einige Angaben sind nicht aktuell: Update/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Erneut versuchen/ })).toBeTruthy();
   });
 
   it("zeigt keinen Fehlerhinweis, wenn alle Quellen aktuell sind", () => {
     renderPanel();
 
-    expect(screen.queryByText(/Letzte Prüfung fehlgeschlagen/)).toBeNull();
+    expect(screen.queryByText(/Einige Angaben sind nicht aktuell/)).toBeNull();
   });
 
   it("entfernt den App-Basename aus Benachrichtigungslinks", () => {
@@ -127,7 +127,7 @@ describe("DashboardWraptPanel", () => {
       notifications: query<NotificationListResponse>(undefined, { isError: true, isPending: false }),
     });
 
-    expect(screen.getByText(/Letzte Prüfung fehlgeschlagen: Ereignisse/)).toBeTruthy();
+    expect(screen.getByText(/Einige Angaben sind nicht aktuell: Ereignisse/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Erneut versuchen/ })).toBeTruthy();
     const row = screen.getByText("Ungelesene Ereignisse").closest("li");
     expect(row?.textContent).toContain("Nicht verfügbar");
@@ -139,5 +139,12 @@ describe("DashboardWraptPanel", () => {
     const row = screen.getByText("Dienste").closest("li");
     expect(row?.querySelector("a")).toBeNull();
     expect(row?.querySelector("svg")).toBeNull();
+  });
+
+  it("lässt Dienste weg, wenn sie als eigener Bereich sichtbar sind", () => {
+    renderPanel({ showServices: false });
+
+    expect(screen.queryByText("Dienste")).toBeNull();
+    expect(screen.queryByText("Lokale Änderungen")).toBeNull();
   });
 });

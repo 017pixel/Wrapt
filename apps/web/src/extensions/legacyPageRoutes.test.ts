@@ -40,7 +40,7 @@ function createRegistry(): PageRouteRegistry {
 }
 
 describe("Legacy Page-/Route-Built-ins", () => {
-  beforeEach(() => applyHostCapabilities({ opencodeWeb: true }));
+  beforeEach(() => applyHostCapabilities({ opencodeWeb: true, hermes: true }));
 
   it("registriert 15 Owner, 20 Pages und 20 Routes", () => {
     const registry = createRegistry();
@@ -53,11 +53,20 @@ describe("Legacy Page-/Route-Built-ins", () => {
   });
 
   it("lässt OpenCode Web ohne Serverfreigabe aus den Routen", () => {
-    applyHostCapabilities({ opencodeWeb: false });
+    applyHostCapabilities({ opencodeWeb: false, hermes: true });
     const registry = createRegistry();
 
     expect(registry.matchRoute("/opencode")).toBeUndefined();
     expect(registry.getSnapshot().routes).toHaveLength(19);
+  });
+
+  it("lässt Hermes ohne Serverfreigabe aus Routen und Pages", () => {
+    applyHostCapabilities({ opencodeWeb: true, hermes: false });
+    const registry = createRegistry();
+
+    expect(registry.matchRoute("/hermes-agent")).toBeUndefined();
+    expect(registry.getSnapshot().routes).toHaveLength(19);
+    expect(registry.getSnapshot().pages).toHaveLength(19);
   });
 
   it("bildet alle öffentlichen URL-Muster ohne Host-Wildcard ab", () => {

@@ -69,6 +69,7 @@ echo "Hermes erkannt: $(printf '%s\n' "$version_output" | head -1)"
 
 node "$repo_root/scripts/update-hermes-config.mjs" "$config_dir" "$cli" "$home_directory" "$checkout" "$python_path"
 data_directory="$(node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(c.paths.dataDir);' "$local_config_file")"
+hermes_enabled="$(node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(String(c.hermes?.enabled === true));' "$local_config_file")"
 node "$repo_root/scripts/build-hermes-tui.mjs" --checkout "$checkout" --out "$data_directory/hermes/tui"
 mkdir -p "$home_directory/dashboard-themes" "$user_unit_directory" "$backup_directory"
 install -m 0644 "$repo_root/deploy/hermes/dashboard-themes/wrapt.yaml" "$home_directory/dashboard-themes/wrapt.yaml"
@@ -174,8 +175,14 @@ for unit in "${units[@]}"; do
   installed+=("$unit")
 done
 systemctl --user daemon-reload
+if [[ "$hermes_enabled" != true ]]; then
+  systemctl --user disable --now hermes-dashboard.service hermes-gateway.service hermes-update.service hermes-update.timer hermes-update-retry.timer >/dev/null 2>&1 || true
+  trap - ERR
+  echo "Hermes ist integriert, aber deaktiviert. Aktiviere es bei Bedarf in Einstellungen → System."
+  exit 0
+fi
 systemctl --user enable --now hermes-dashboard.service hermes-update.timer hermes-update-retry.timer
-systemctl --user enable hermes-gateway.service >/dev/null 2>&1 || true
+systemctl --user enable --now hermes-gateway.service >/dev/null 2>&1 || true
 
 dashboard_token=""
 for _ in {1..60}; do

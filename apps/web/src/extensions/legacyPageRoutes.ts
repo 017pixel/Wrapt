@@ -230,7 +230,7 @@ export const legacyPageRouteOwners: readonly LegacyPageRouteOwner[] =
         pageRuntime: lazyPageRuntime("hermes", "HermesRoute", loadHermes),
         routeRuntime: routeRuntime("/hermes-agent"),
       },
-    ]),
+    ], "hermes"),
     owner("wrapt.code-server", [
       {
         page: {
@@ -337,7 +337,10 @@ export { pagePreferenceAliases as legacyPageAliases } from "./pagePreferenceAlia
 export function registerLegacyPageRoutes(registry: PageRouteRegistry): void {
   for (const routeOwner of legacyPageRouteOwners) {
     // Optionale Werkzeuge bekommen ohne Serverfreigabe weder Page noch Route.
-    if (routeOwner.requiresCapability !== undefined && !hasHostCapability(routeOwner.requiresCapability)) continue;
+    if (routeOwner.requiresCapability !== undefined && !hasHostCapability(routeOwner.requiresCapability)) {
+      registry.removeOwner(routeOwner.ownerId);
+      continue;
+    }
     registerPageOwners(registry, [routeOwner]);
   }
 }

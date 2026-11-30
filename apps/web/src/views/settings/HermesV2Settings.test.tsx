@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useAppPreferences } from "../../stores/appPreferences";
 import { HermesV2Settings } from "./HermesV2Settings";
+import { applyHostCapabilities } from "../../lib/hostCapabilities";
 
 function renderSettings() {
   return render(
@@ -17,6 +18,7 @@ describe("HermesV2Settings", () => {
   beforeEach(() => {
     window.localStorage.clear();
     useAppPreferences.setState({ hermesV2Enabled: false });
+    applyHostCapabilities({ opencodeWeb: false, hermes: true });
   });
 
   afterEach(cleanup);

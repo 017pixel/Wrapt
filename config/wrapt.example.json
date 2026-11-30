@@ -152,7 +152,7 @@
   },
   "plugins": {},
   "hermes": {
-    "enabled": true,
+    "enabled": false,
     "host": "127.0.0.1",
     "port": 9119,
     "proxyPrefix": "/hermes",

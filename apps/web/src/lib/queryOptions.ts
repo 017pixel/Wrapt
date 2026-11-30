@@ -21,6 +21,8 @@ export const wraptQueries = {
     queryOptions({ queryKey: ["system", "codex-reset-history", "settings"], queryFn: ({ signal }) => apiClient.codexResetHistorySettings(signal), staleTime: 15_000 }),
   health: (refetchInterval = 5_000) =>
     queryOptions({ queryKey: ["health"], queryFn: ({ signal }) => apiClient.health(signal), refetchInterval: queryPollingInterval(refetchInterval) }),
+  hermesSettings: () =>
+    queryOptions({ queryKey: ["system", "hermes"], queryFn: ({ signal }) => apiClient.hermesSettings(signal), staleTime: 15_000 }),
   readiness: (refetchInterval = 30_000) =>
     queryOptions({ queryKey: ["health", "readiness"], queryFn: ({ signal }) => apiClient.readiness(signal), refetchInterval: queryPollingInterval(refetchInterval) }),
   operationalMetrics: (refetchInterval = 5_000) =>

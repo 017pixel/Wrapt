@@ -5,6 +5,7 @@ import {
   codexResetHistorySettingsResponseSchema,
   contextMenuConfigResponseSchema,
   healthResponseSchema,
+  hermesSettingsResponseSchema,
   localPortsResponseSchema,
   mascotConfigResponseSchema,
   operationalMetricsSchema,
@@ -29,6 +30,8 @@ import { mutate, request } from "./transport.js";
 
 export const systemApi = {
   health: (signal?: AbortSignal) => request("/health", healthResponseSchema, signal),
+  hermesSettings: (signal?: AbortSignal) => request("/system/hermes", hermesSettingsResponseSchema, signal),
+  saveHermesSettings: (settings: { enabled: boolean }) => mutate("/system/hermes", "PUT", hermesSettingsResponseSchema, settings),
   dashboardConfig: (signal?: AbortSignal) => request("/system/dashboard-config", dashboardConfigSchema, signal),
   appearance: (signal?: AbortSignal) => request("/system/appearance", appearanceResponseSchema, signal),
   saveAppearance: (theme: AppearanceTheme) => mutate("/system/appearance", "PUT", appearanceResponseSchema, theme),

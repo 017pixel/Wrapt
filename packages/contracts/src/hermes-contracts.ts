@@ -9,6 +9,12 @@ export const hermesSessionSourceSchema = z.enum(["web", "cli", "telegram", "cron
 
 export const hermesSessionStatusSchema = z.enum(["idle", "running", "failed", "unknown"]);
 
+export const hermesSettingsResponseSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type HermesSettingsResponse = z.infer<typeof hermesSettingsResponseSchema>;
+
 export const hermesStatusSchema = z.object({
   enabled: z.boolean(),
   installed: z.boolean(),

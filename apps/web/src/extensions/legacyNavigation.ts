@@ -100,6 +100,7 @@ const legacyNavigationDefinitions: readonly LegacyNavigationDefinition[] =
       order: 20,
       visibleByDefault: true,
       legacyVisibilityKey: "hermes-agent",
+      requiresCapability: "hermes",
     },
     {
       ownerId: "wrapt.code-server",
@@ -260,7 +261,10 @@ export const legacyNavigationOwners: readonly LegacyNavigationOwner[] =
 export function registerLegacyNavigation(registry: NavigationRegistry): void {
   for (const builtIn of legacyNavigationOwners) {
     // Optionale Werkzeuge erscheinen nur, wenn der Server sie freigeschaltet hat.
-    if (builtIn.requiresCapability !== undefined && !hasHostCapability(builtIn.requiresCapability)) continue;
+    if (builtIn.requiresCapability !== undefined && !hasHostCapability(builtIn.requiresCapability)) {
+      registry.removeOwner(builtIn.ownerId);
+      continue;
+    }
     registry.replaceOwner(builtIn.ownerId, builtIn.registrations);
   }
 }

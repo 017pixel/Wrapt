@@ -23,13 +23,13 @@ export const allDashboardSections: DashboardSection[] = [
 
 /** Startreihenfolge entspricht der bisherigen Dashboard-Anordnung. */
 export const defaultDashboardSectionOrder: DashboardSection[] = [
+  "metrics",
   "server",
   "runtime",
   "wrapt",
-  "quickActions",
   "services",
   "usage",
-  "metrics",
+  "quickActions",
   "diagnostics",
   "commands",
 ];
@@ -80,13 +80,14 @@ interface DashboardPreferencesState {
   artworkId: DashboardArtworkId;
   toggleSection: (section: DashboardSection) => void;
   moveSection: (section: DashboardSection, direction: DashboardSectionMoveDirection) => void;
+  moveSectionBefore: (section: DashboardSection, target: DashboardSection, after?: boolean) => void;
   setArtworkEnabled: (enabled: boolean) => void;
   setArtworkId: (artworkId: DashboardArtworkId) => void;
   isVisible: (section: DashboardSection) => boolean;
 }
 
 const STORAGE_KEY = "wrapt.dashboard-preferences.v1";
-const PERSIST_VERSION = 3;
+const PERSIST_VERSION = 4;
 
 function isDashboardSection(value: unknown): value is DashboardSection {
   return typeof value === "string" && allDashboardSections.includes(value as DashboardSection);
@@ -124,9 +125,10 @@ export function migrateDashboardPreferences(persisted: unknown, version = 0) {
     artworkId?: unknown;
   } | undefined;
   const keepArtwork = version >= 2;
+  const useNewLayout = version === 3;
   return {
-    hiddenSections: [...validSections(raw?.hiddenSections)],
-    sectionOrder: validSectionOrder(raw?.sectionOrder),
+    hiddenSections: [...new Set([...validSections(raw?.hiddenSections), ...(useNewLayout ? ["quickActions" as const] : [])])],
+    sectionOrder: useNewLayout ? [...defaultDashboardSectionOrder] : validSectionOrder(raw?.sectionOrder),
     artworkEnabled: keepArtwork && raw?.artworkEnabled === true,
     artworkId: keepArtwork && isDashboardArtworkId(raw?.artworkId) ? raw.artworkId : defaultDashboardArtworkId,
   };
@@ -135,7 +137,7 @@ export function migrateDashboardPreferences(persisted: unknown, version = 0) {
 export const useDashboardPreferences = create<DashboardPreferencesState>()(
   persist(
     (set, get) => ({
-      hiddenSections: new Set<DashboardSection>(),
+      hiddenSections: new Set<DashboardSection>(["quickActions"]),
       sectionOrder: [...defaultDashboardSectionOrder],
       artworkEnabled: false,
       artworkId: defaultDashboardArtworkId,
@@ -155,6 +157,17 @@ export const useDashboardPreferences = create<DashboardPreferencesState>()(
         const sectionOrder = [...state.sectionOrder];
         sectionOrder[index] = neighbor;
         sectionOrder[target] = current;
+        return { sectionOrder };
+      }),
+      moveSectionBefore: (section, target, after = false) => set((state) => {
+        if (section === target) return {};
+        const ordered = validSectionOrder(state.sectionOrder);
+        if (!ordered.includes(section) || !ordered.includes(target)) return {};
+        const sectionOrder = ordered.filter((entry) => entry !== section);
+        const targetIndex = sectionOrder.indexOf(target);
+        if (targetIndex < 0) return {};
+        sectionOrder.splice(targetIndex + Number(after), 0, section);
+        if (sectionOrder.every((entry, index) => entry === state.sectionOrder[index]) && sectionOrder.length === state.sectionOrder.length) return {};
         return { sectionOrder };
       }),
       setArtworkEnabled: (artworkEnabled) => set({ artworkEnabled }),

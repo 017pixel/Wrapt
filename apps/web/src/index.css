@@ -11,7 +11,6 @@
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@fontsource/jetbrains-mono/600.css";
 @import "@fontsource/jetbrains-mono/700.css";
-@import "./components/plugins/plugin-topbar.css";
 @import "./components/mascot/mascot.css";
 @import "./components/notes/index.css";
 @import "./views/dashboard-panels.css";
@@ -124,7 +123,7 @@
   --focus-ring-color: var(--color-accent);
   --focus-ring-offset: 2px;
 
-  /* 8. Glas-Auflagen wie in T3 (Topbar, Overlays, schwebende Leisten) */
+  /* 8. Glas-Auflagen wie in T3 (Overlays und schwebende Leisten) */
   --glass-blur: 16px;
   --glass-saturation: 1.08;
   --glass-tint: color-mix(in srgb, #0a0a0a 80%, transparent);
@@ -342,16 +341,7 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   #main-content:focus { outline: none; }
 
   .app-shell[data-shell-mode="desktop"] .mobile-nav-trigger { display: none; }
-  .app-shell[data-shell-mode="compact"] .shell-desktop-only, .app-shell[data-shell-mode="tablet"] .shell-desktop-only { display: none; }
-
   .app-shell[data-shell-mode="compact"] .content-column, .app-shell[data-shell-mode="tablet"] .content-column { width: 100%; }
-
-  .app-shell[data-shell-mode="compact"] .topbar, .app-shell[data-shell-mode="tablet"] .topbar {
-    height: 56px;
-    min-height: 56px;
-    gap: 8px;
-    padding: 4px 8px;
-  }
 
   .app-shell[data-shell-mode="compact"] .mobile-nav-trigger, .app-shell[data-shell-mode="tablet"] .mobile-nav-trigger {
     width: 48px;
@@ -359,9 +349,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
     border-radius: var(--radius-sm);
   }
 
-  .app-shell[data-shell-mode="compact"] .page-crumb, .app-shell[data-shell-mode="tablet"] .page-crumb { min-width: 0; flex: 1; }
-  .app-shell[data-shell-mode="compact"] .breadcrumb, .app-shell[data-shell-mode="tablet"] .breadcrumb { max-width: 100%; font-size: 14px; }
-  .app-shell[data-shell-mode="compact"] .topbar-project-picker, .app-shell[data-shell-mode="tablet"] .topbar-project-picker { max-width: min(52vw, 360px); }
   .app-shell[data-shell-mode="compact"] .project-picker-trigger, .app-shell[data-shell-mode="tablet"] .project-picker-trigger { min-height: 44px; }
 
   .app-shell[data-input-mode="touch"] button, .app-shell[data-input-mode="touch"] summary, .app-shell[data-input-mode="touch"] [role="button"] { min-height: 44px; }
@@ -424,7 +411,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .app-shell[data-shell-mode="tablet"] .page-frame { max-width: 1120px; padding: 36px clamp(28px, 5vw, 56px) 64px; }
   .app-shell[data-shell-mode="tablet"] .page-heading { margin-bottom: 30px; }
 
-  .app-shell[data-short-height="true"] .topbar { height: 48px; min-height: 48px; padding-block: 0; }
   .app-shell[data-short-height="true"] .mobile-nav-trigger { width: 44px; height: 44px; }
   .app-shell[data-short-height="true"] .mobile-navigation-header { min-height: 82px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
   .app-shell[data-short-height="true"] .mobile-navigation-header p:not(.mobile-navigation-kicker), .app-shell[data-short-height="true"] .mobile-navigation-kicker { display: none; }
@@ -446,7 +432,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .app-shell { height: var(--app-viewport-height, 100dvh); min-height: 0; }
   .app-shell[data-shell-mode="desktop"] .mobile-nav-trigger { display: none; }
   .app-shell[data-shell-mode="compact"] .mobile-nav-trigger, .app-shell[data-shell-mode="tablet"] .mobile-nav-trigger { display: inline-flex; width: 48px; height: 48px; }
-  .app-shell[data-shell-mode="compact"] .shell-desktop-only, .app-shell[data-shell-mode="tablet"] .shell-desktop-only { display: none; }
 
   .mobile-navigation-page { top: var(--visual-viewport-offset, 0px); height: var(--app-viewport-height, 100dvh); overflow: hidden; }
   .mobile-navigation-header { min-height: 132px; flex: none; align-items: center; padding: calc(20px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 18px max(20px, env(safe-area-inset-left)); }
@@ -461,7 +446,10 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .query-skeleton .query-skeleton-title { width: 36%; height: 16px; background: var(--color-ink-700); }
   .query-skeleton .query-skeleton-short { width: 68%; }
   @keyframes skeleton-pulse { from { opacity: .48; } to { opacity: .9; } }
-  .query-error { min-height: 88px; display: flex; align-items: center; gap: 16px; border: 1px solid var(--color-bad); border-radius: var(--radius-md); background: var(--color-bad-soft); padding: 14px; color: var(--color-bad); }
+  .query-error { min-height: 88px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-ink-850); padding: 16px; color: var(--color-text); }
+  .query-error > div { min-width: 0; flex: 1; display: grid; gap: 4px; }
+  .query-error strong { font-size: 13px; font-weight: 600; }
+  .query-error span { color: var(--color-muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
   .query-error > div { min-width: 0; display: grid; flex: 1; gap: 3px; }
   .query-error strong { font-size: 13px; }
   .query-error span { overflow-wrap: anywhere; color: var(--color-muted); font-size: 12px; }
@@ -510,7 +498,7 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
 
 
   /* Auf dem Handy zählt jede Zeile: schmale Ränder, kompakter Kopf und kein
-     erklärender Fließtext. Den Seitentitel trägt die Topbar ohnehin schon. */
+     erklärender Fließtext. */
   .app-shell[data-shell-mode="compact"] .page-frame { padding: 14px 14px calc(32px + env(safe-area-inset-bottom)); }
   .app-shell[data-shell-mode="compact"] .page-heading { margin-bottom: 14px; }
   .app-shell[data-shell-mode="compact"] .page-heading h1 { overflow-wrap: anywhere; font-size: 21px; }
@@ -546,7 +534,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .app-shell[data-shell-mode="tablet"][data-orientation="landscape"] .workbench-group-tab { height: 42px; }
   .app-shell[data-shell-mode="tablet"][data-orientation="landscape"] .terminal-split-handle { display: block; }
 
-  .app-shell[data-short-height="true"] .topbar { height: 48px; min-height: 48px; }
   .app-shell[data-short-height="true"] .mobile-navigation-header { min-height: 76px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
   .app-shell[data-short-height="true"] .mobile-navigation-header p { display: none; }
   .app-shell[data-short-height="true"] .mobile-navigation-list { padding-top: 5px; }
@@ -655,13 +642,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .sidebar-footer .sidebar-kicker { margin-top: 10px; }
 
   .content-column { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-  .app-shell[data-terminal-focus="true"] { position: fixed; inset: 0; width: 100%; height: var(--app-viewport-height, 100dvh); overflow: hidden; background: var(--color-ink-950); }
-  .app-shell[data-terminal-focus="true"] .sidebar-shell, .app-shell[data-terminal-focus="true"] .topbar, .app-shell[data-terminal-focus="true"] .status-bar, .app-shell[data-terminal-focus="true"] .mobile-navigation-page { display: none !important; }
-  .app-shell[data-terminal-focus="true"] .content-column { width: 100%; }
-  .app-shell[data-terminal-focus="true"] .terminal-area-toolbar { padding-right: calc(52px + env(safe-area-inset-right)); }
-  .terminal-focus-exit { position: fixed; z-index: 180; top: max(4px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-ink-900); color: var(--color-muted); box-shadow: var(--shadow-raised); }
-  .terminal-focus-exit:hover, .terminal-focus-exit:focus-visible { border-color: var(--color-ink-600); background: var(--color-ink-850); color: var(--color-text); outline: 0; }
-  .terminal-focus-exit:active { transform: scale(.97); }
   /* Glas-Chrome wie in T3: getönte Leisten, aber ohne Weichzeichner. Die
      Theme-Farben sind deckend, der Filter war unsichtbar und kostete über
      animierten iframes nur Frames. */
@@ -674,21 +654,10 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .status-limits > span:not(.status-bar-divider) { min-width: 0; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .status-limits:hover { background: var(--color-ink-800); color: var(--color-text); }
   .status-limits strong { color: var(--color-text); font-weight: 600; }
-  .topbar { position: relative; z-index: 40; display: flex; height: 48px; flex: none; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--color-line); background: var(--wrapt-surface-topbar); }
-  .topbar-right-actions { min-width: 0; display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
-  .topbar-right-actions > .project-picker, .topbar-right-actions > .topbar-tool-actions, .topbar-right-actions > .tool-actions-menu.is-topbar { margin-left: 0; }
-  .topbar-tool-actions { min-width: 0; display: flex; flex: none; align-items: center; justify-content: flex-end; }
-  .topbar-project-picker select { min-height: 36px; max-width: 52vw; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-ink-850); padding: 5px 28px 5px 8px; color: var(--color-text); font-size: 13px; }
-  .page-crumb { display: flex; min-width: 0; align-items: center; gap: 6px; }
-  .page-crumb-root { flex: none; color: var(--color-faint); font-size: 13px; transition: color var(--duration-base) var(--ease-standard); }
-  .page-crumb-root:hover { color: var(--color-text); }
-  .page-crumb-server { flex: 0 1 auto; min-width: 0; max-width: 180px; overflow: hidden; color: var(--color-faint); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-  .page-crumb-separator { width: 13px; height: 13px; flex: none; color: var(--color-faint); opacity: .7; stroke-width: 1.5; }
-  .breadcrumb { min-width: 0; color: var(--color-text); font-family: var(--font-mono); font-size: 13px; font-weight: 500; letter-spacing: 0; }
   .mobile-nav-trigger { display: inline-flex; width: 40px; height: 40px; flex: none; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-muted); transition: background var(--duration-base) var(--ease-standard), color var(--duration-base) var(--ease-standard); }
   .mobile-nav-trigger:hover, .mobile-nav-trigger:active { background: var(--color-ink-800); color: var(--color-text); }
-  /* Routen ohne Shell-Topbar behalten auf Touch-Geräten einen schwebenden
-     Einstieg in die Navigation. */
+  /* Auf Touch-Geräten bleibt die Navigation über einen schwebenden Knopf
+     erreichbar, ohne eine zusätzliche Leiste über dem Inhalt. */
   .mobile-nav-trigger.is-floating { position: fixed; z-index: 180; top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); border: 1px solid var(--color-line); background: var(--color-ink-900); box-shadow: var(--shadow-raised); }
   .mobile-navigation-page { position: fixed; inset: 0; z-index: 250; isolation: isolate; display: flex; flex-direction: column; overflow: auto; background: var(--wrapt-surface-sidebar); }
   .mobile-navigation-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: calc(32px + env(safe-area-inset-top)) 20px 28px; border-bottom: 1px solid var(--color-line); }
@@ -763,21 +732,13 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .tool-surface:hover .panel-island, .tool-surface:focus-within .panel-island, .tool-surface-maximized .panel-island { opacity: 1; pointer-events: auto; }
   /* Werkzeuge mit eigener, immer sichtbarer Toolbar direkt am oberen Rand
      bekommen die schwebende Aktionsleiste darunter, statt sie zu überdecken. */
-  .topbar-tool-actions .panel-island.is-topbar { position: static; inset: auto; min-height: 40px; max-width: none; border-color: var(--color-line); background: var(--color-ink-900); padding: 2px; box-shadow: none; opacity: 1; pointer-events: auto; backdrop-filter: none; }
-  .topbar-tool-actions .panel-island.is-topbar .icon-button { width: 34px; min-height: 34px; }
-  .topbar-tool-actions .panel-island.is-topbar .icon-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-  .topbar-tool-actions .panel-island.is-topbar.is-flat-toolbar { gap: 2px; border: 0; border-radius: 0; background: transparent; padding: 0; }
-  .topbar-tool-actions .panel-island.is-topbar.is-flat-toolbar .icon-button { border-color: transparent; background: transparent; }
-  .topbar-tool-actions .panel-island.is-topbar.is-flat-toolbar .icon-button:hover { background: var(--color-ink-800); color: var(--color-text); }
   .tool-actions-menu { position: absolute; z-index: 31; top: 6px; right: 8px; }
-  .tool-actions-menu.is-topbar { position: relative; top: auto; right: auto; z-index: 1; }
   .tool-actions-trigger { width: 44px; min-height: 44px; }
   .tool-actions-popover { position: absolute; z-index: 120; top: calc(100% + 6px); right: 0; display: grid; width: min(232px, calc(100vw - 24px)); gap: 2px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-ink-900); padding: var(--space-1); animation: subtle-fade var(--duration-fast) var(--ease-standard); }
   .tool-actions-popover button, .tool-actions-popover a { display: flex; min-height: 44px; align-items: center; gap: 9px; border-radius: var(--radius-sm); padding: 0 10px; color: var(--color-muted); font-size: var(--text-xs); text-align: left; text-decoration: none; }
   .tool-actions-popover button:hover, .tool-actions-popover a:hover { background: var(--color-ink-800); color: var(--color-text); }
   .tool-actions-popover button:focus-visible, .tool-actions-popover a:focus-visible { background: var(--color-ink-800); color: var(--color-text); outline: 2px solid var(--focus-ring-color); outline-offset: -2px; }
   .tool-actions-popover button:active:not(:disabled), .tool-actions-popover a:active { transform: scale(.97); }
-  .topbar-tool-actions .tool-actions-trigger { width: 44px; min-height: 44px; }
   .panel-device-picker-wrapper { position: relative; }
   .panel-device-picker { display: flex; height: 32px; min-width: 0; max-width: 180px; align-items: center; gap: 5px; border: 0; border-radius: var(--radius-sm); background: transparent; padding: 0 8px; color: var(--color-muted); font-size: 12px; cursor: pointer; }
   .panel-device-picker:hover { background: var(--color-ink-800); color: var(--color-text); }
@@ -1104,7 +1065,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
 
   @media (max-width: 1180px) {
     body { font-size: 16px; }
-    .topbar { min-height: calc(67px + env(safe-area-inset-top)); gap: 8px; padding: env(safe-area-inset-top) 12px; }
     .page-frame { padding: 32px 20px 56px; }
     .page-heading { margin-bottom: 28px; }
     .page-heading h1 { font-size: 26px; }
@@ -1124,7 +1084,7 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
     .tool-surface[data-panel-type="code-server"] > header { height: 38px; }
     .panel-island { position: fixed; top: auto; right: auto; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; min-height: 52px; max-width: calc(100vw - 24px); padding: 4px 6px; opacity: 1; pointer-events: auto; transform: translateX(-50%); }
     .panel-island .icon-button { width: 44px; min-height: 44px; flex: none; }
-    .tool-actions-menu:not(.is-topbar) { top: 8px; right: 8px; }
+    .tool-actions-menu { top: 8px; right: 8px; }
     .tool-actions-menu .tool-actions-trigger { width: 44px; min-height: 44px; }
     .tool-actions-popover button, .tool-actions-popover a { min-height: 44px; }
     .panel-device-picker { min-height: 44px; flex: 1 1 150px; padding-left: 10px; font-size: 13px; }
@@ -1250,18 +1210,17 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .standalone-tool-toolbar select { max-width: 280px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-ink-850); padding: 5px 28px 5px 8px; color: var(--color-text); font-size: 12px; }
   .standalone-tool-toolbar > span { color: var(--color-faint); font-size: 11px; }
   /* Vollflächiges Muster für einzelne Werkzeugseiten (Previews,
-     Code-Server, T3 Code): kein Innenabstand, keine Karte, der Inhalt
-     beginnt direkt unter der Topbar. Die Bedienelemente liegen als Overlay
-     auf der Fläche oder in der Topbar. */
+     Code-Server, T3 Code): kein Innenabstand und keine Karte. Die Bedienelemente
+     liegen als Overlay direkt auf der Fläche. */
   .standalone-tool-content { min-height: 0; flex: 1; padding: 0; }
   .tool-surface-standalone { border: 0; border-radius: 0; background: transparent; }
 
   /* --- Anwendungsfläche -----------------------------------------------------
      Vollflächiges Muster für eigene Werkzeuge (Dateien, KI-Skills). Anders als
      `.page-frame` gibt es hier keine zentrierte Lesespalte und keine
-     Seitenüberschrift: Den Titel trägt bereits die Topbar. Aufbau von oben nach
-     unten: Werkzeugleiste, Inhalt über die volle Resthöhe, optionale
-     Statusleiste. Die inneren Bausteine bleiben bei den Werkzeugen selbst. */
+     Seitenüberschrift: Aufbau von oben nach unten: Werkzeugleiste, Inhalt über
+     die volle Resthöhe, optionale Statusleiste. Die inneren Bausteine bleiben
+     bei den Werkzeugen selbst. */
   .app-surface { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; background: var(--color-ink-950); color: var(--color-text); }
   .app-surface-body { position: relative; display: flex; min-width: 0; min-height: 0; flex: 1; overflow: hidden; }
   .app-surface-foot {
@@ -1752,9 +1711,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   }
 
   @media (max-width: 1180px) {
-    .topbar { height: calc(56px + env(safe-area-inset-top)); min-height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0; }
-    .page-crumb { flex: 1; }
-    .breadcrumb { max-width: 92px; font-size: 13px; }
     .project-picker-trigger { min-height: 44px; max-width: min(210px, 52vw); border-radius: var(--radius-sm); padding-inline: 8px; }
     .project-picker-label { display: none; }
     .project-picker-value { font-size: 12px; }
@@ -1762,13 +1718,8 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
     .project-picker-popover-head button { width: 44px; height: 44px; }
     .project-picker-search { min-height: 44px; }
     .project-picker-option { min-height: 56px; }
-    .topbar-tool-actions { margin-left: auto; }
-    .topbar-tool-actions .panel-island.is-topbar { position: static; inset: auto; min-height: 48px; max-width: none; padding: 2px; transform: none; }
-    .topbar-tool-actions .panel-island.is-topbar .icon-button { width: 44px; min-height: 44px; }
-    .topbar-tool-actions .tool-actions-trigger, .topbar > .tool-actions-menu.is-topbar .tool-actions-trigger { width: 44px; min-height: 44px; }
-
     .panel-island { position: absolute; top: 6px; right: 8px; bottom: auto; left: auto; min-height: 44px; max-width: calc(100% - 16px); padding: 2px 4px; opacity: 1; pointer-events: auto; transform: none; }
-    .tool-actions-menu:not(.is-topbar) { top: 6px; right: 8px; }
+    .tool-actions-menu { top: 6px; right: 8px; }
     .tool-surface > header { display: none; }
     .device-preview-stage { padding-bottom: 0; }
 
@@ -1828,9 +1779,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .app-shell[data-shell-mode] { height: var(--app-viewport-height, 100dvh); min-height: 0; }
   .app-shell[data-shell-mode="desktop"] .mobile-nav-trigger { display: none; }
   .app-shell[data-shell-mode="compact"] .mobile-nav-trigger, .app-shell[data-shell-mode="tablet"] .mobile-nav-trigger { display: inline-flex; width: 48px; height: 48px; }
-  .app-shell[data-shell-mode="compact"] .shell-desktop-only, .app-shell[data-shell-mode="tablet"] .shell-desktop-only { display: none; }
-  .app-shell[data-shell-mode="compact"] .topbar, .app-shell[data-shell-mode="tablet"] .topbar { height: 56px; min-height: 56px; padding: 4px 8px; }
-  .app-shell[data-shell-mode="compact"] .page-crumb, .app-shell[data-shell-mode="tablet"] .page-crumb { min-width: 0; flex: 1; }
 
   .app-shell .mobile-navigation-page { top: var(--visual-viewport-offset, 0px); height: var(--app-viewport-height, 100dvh); overflow: hidden; }
   .app-shell .mobile-navigation-header { min-height: 132px; flex: none; align-items: center; padding: calc(20px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 18px max(20px, env(safe-area-inset-left)); }
@@ -1849,8 +1797,8 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .app-shell[data-shell-mode="tablet"] .projects-page .document-section > .border-t { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 
 
-  /* Der mobile Drawer muss über der Topbar liegen; `container-type` am
-     Terminalbereich erzeugt sonst einen eigenen Stacking Context unter z40. */
+  /* Der mobile Drawer muss über den Werkzeugflächen liegen; `container-type` am
+     Terminalbereich erzeugt sonst einen eigenen Stacking Context. */
   .app-shell[data-terminal-shell="true"] > .content-column > main { position: relative; z-index: 45; }
   .app-shell[data-terminal-shell="true"] .terminal-sidebar.is-drawer { z-index: 80; }
   .app-shell[data-shell-mode="compact"] .terminal-keybar-keys > button, .app-shell[data-shell-mode="tablet"] .terminal-keybar-keys > button { min-width: 44px; height: 44px; flex: none; }
@@ -1877,7 +1825,6 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
   .app-shell[data-shell-mode="tablet"][data-orientation="landscape"] .terminal-split-handle { display: block; }
   .app-shell[data-shell-mode="tablet"][data-orientation="landscape"] .terminal-session-pane { min-width: 0; }
   .app-shell[data-shell-mode="tablet"][data-orientation="landscape"] .terminal-keybar-actions > button, .app-shell[data-shell-mode="tablet"][data-orientation="landscape"] .terminal-keybar-actions .terminal-session-picker > summary { min-height: 44px; }
-  .app-shell[data-short-height="true"] .topbar { height: 48px; min-height: 48px; }
   .app-shell[data-short-height="true"] .mobile-navigation-header { min-height: 76px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
   .app-shell[data-short-height="true"] .mobile-navigation-header p { display: none; }
   .settings-update-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; border: 1px solid var(--color-accent-line); border-radius: var(--radius-sm); background: var(--color-accent-soft); padding: 12px; }
@@ -2835,9 +2782,9 @@ button:hover .app-icon, a:hover .app-icon, [aria-current="page"] .app-icon, .is-
 .file-manager-empty p { font-size: 12.5px; max-width: 300px; }
 .file-manager-empty-actions { display: flex; gap: 8px; margin-top: 4px; }
 
-/* Drawer und Backdrop liegen im Body-Portal und müssen über der Topbar
-   (z 40) liegen, aber unter Dialogen (220) und Quick Look (250), damit
-   aus dem Drawer geöffnete Dialoge sichtbar darüber liegen. */
+/* Drawer und Backdrop liegen im Body-Portal über den Werkzeugflächen, aber
+   unter Dialogen (220) und Quick Look (250), damit aus dem Drawer geöffnete
+   Dialoge sichtbar darüber liegen. */
 .file-manager-drawer-backdrop {
   position: fixed;
   inset: 0;

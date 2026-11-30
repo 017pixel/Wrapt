@@ -1,5 +1,18 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type * as NodeFsPromises from "node:fs/promises";
 import { deriveHistorySampling } from "./systemService.js";
+
+const procNetwork = vi.hoisted(() => ({ content: "" }));
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof NodeFsPromises>();
+  return {
+    ...actual,
+    readFile: async (path: string | URL, options?: unknown) => String(path) === "/proc/net/dev"
+      ? procNetwork.content
+      : actual.readFile(path, options as never),
+  };
+});
 
 const counters = { temperature: 0, disks: 0, network: 0, diskIo: 0, processes: 0, cpu: 0 };
 const failures = { cpu: false, network: false, diskIo: false, processes: false, temperature: false, disks: false };
@@ -11,9 +24,15 @@ const sampleProcesses = [
   { pid: 105, name: "epsilon", command: "epsilon", cpu: 1, memRss: 50 },
   { pid: 106, name: "zeta", command: "zeta", cpu: 0, memRss: 10 },
 ];
-const sampleNetwork = [
-  { iface: "eth0", rx_sec: 1024, tx_sec: 2048 },
-  { iface: "wlan0", rx_sec: null, tx_sec: 512 },
+const sampleNetwork: Array<{
+  iface: string;
+  rx_sec: number | null | undefined;
+  tx_sec: number | null | undefined;
+  rx_bytes?: number;
+  tx_bytes?: number;
+}> = [
+  { iface: "eth0", rx_sec: 1024, tx_sec: 2048, rx_bytes: 1_000, tx_bytes: 2_000 },
+  { iface: "wlan0", rx_sec: null, tx_sec: 512, rx_bytes: 500, tx_bytes: 1_000 },
 ];
 
 vi.mock("systeminformation", () => ({
@@ -60,6 +79,7 @@ beforeEach(() => {
   vi.resetModules();
   for (const key of Object.keys(counters) as Array<keyof typeof counters>) counters[key] = 0;
   for (const key of Object.keys(failures) as Array<keyof typeof failures>) failures[key] = false;
+  procNetwork.content = "";
 });
 afterEach(() => vi.useRealTimers());
 
@@ -141,6 +161,43 @@ it("liefert Kerne, Temperaturen, Netzwerk, Disk-I/O und die fünf stärksten Pro
   const next = await systemService.getMetrics();
   expect(next.history).toHaveLength(2);
   systemService.stopMetricsHistory();
+});
+
+it("leitet Netzwerkraten aus den Zählern ab, wenn rx_sec fehlt", async () => {
+  const original = sampleNetwork.map((entry) => ({ ...entry }));
+  sampleNetwork[0] = { iface: "eth0", rx_sec: undefined, tx_sec: undefined, rx_bytes: 1_000, tx_bytes: 2_000 };
+  try {
+    const systemService = await loadService();
+    expect((await systemService.getMetrics()).network?.receivedBytesPerSecond).toBeNull();
+
+    sampleNetwork[0] = { iface: "eth0", rx_sec: undefined, tx_sec: undefined, rx_bytes: 6_000, tx_bytes: 12_000 };
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await systemService.getMetrics()).network).toMatchObject({
+      receivedBytesPerSecond: 1_000,
+      transmittedBytesPerSecond: 2_512,
+    });
+  } finally {
+    sampleNetwork.splice(0, sampleNetwork.length, ...original);
+  }
+});
+
+it("nutzt die Linux-Kernelzähler, wenn systeminformation ausfällt", async () => {
+  failures.network = true;
+  procNetwork.content = "Inter-| Receive | Transmit\n face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n  eth0: 1000 0 0 0 0 0 0 0 2000 0 0 0 0 0 0 0\n";
+  const systemService = await loadService();
+  expect((await systemService.getMetrics()).network?.interfaces[0]).toEqual({
+    name: "eth0",
+    receivedBytesPerSecond: null,
+    transmittedBytesPerSecond: null,
+  });
+
+  procNetwork.content = "Inter-| Receive | Transmit\n face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n  eth0: 6000 0 0 0 0 0 0 0 12000 0 0 0 0 0 0 0\n";
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect((await systemService.getMetrics()).network).toMatchObject({
+    receivedBytesPerSecond: 1_000,
+    transmittedBytesPerSecond: 2_000,
+    interfaces: [{ name: "eth0" }],
+  });
 });
 
 it("liefert bei fehlenden Messwerten null beziehungsweise leere Listen", async () => {

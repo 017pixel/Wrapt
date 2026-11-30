@@ -3,15 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import type { DashboardSection, LocalPort } from "@wrapt/contracts";
 import { InfoIcon, NetworkIcon } from "../components/icons";
-import { formatRelativeTime } from "../lib/format";
 import { wraptQueries } from "../lib/queryOptions";
 import { getDashboardArtwork } from "../lib/dashboardArtwork";
 import { allDashboardSections, isDashboardSectionVisible, useDashboardPreferences } from "../stores/dashboardPreferences";
 import { useLayoutStore } from "../stores/layout";
 import { useRouteActivity } from "../lib/routeActivity";
 import { ContentDialog } from "../components/ModalDialog";
-import { DashboardMobileSummary } from "./DashboardMobileSummary";
 import { DashboardHeader, deriveSystemState, ServerDiagnosticsPanel } from "./DashboardSystemPanels";
+import { DashboardStatus } from "./DashboardStatus";
 import { VitalsBand } from "./DashboardVitals";
 import { DashboardHistoryPanel } from "./DashboardHistoryPanel";
 import { isDashboardDataStale } from "./DashboardDataState";
@@ -55,9 +54,9 @@ export function Dashboard() {
 
   // Der Kopf braucht Server- und Dienstzustand unabhängig von der Sichtbarkeit
   // einzelner Dashboard-Kacheln.
-  const summary = useQuery({ ...wraptQueries.serverSummary(refresh?.summaryMilliseconds), enabled: routeActive });
-  const readiness = useQuery({ ...wraptQueries.readiness(refresh?.summaryMilliseconds), retry: false, enabled: routeActive });
-  const metrics = useQuery({ ...wraptQueries.serverMetrics(refresh?.metricsMilliseconds), enabled: routeActive });
+  const summary = useQuery({ ...wraptQueries.serverSummary(refresh?.summaryMilliseconds), refetchOnWindowFocus: true, enabled: routeActive });
+  const readiness = useQuery({ ...wraptQueries.readiness(refresh?.summaryMilliseconds), retry: false, refetchOnWindowFocus: true, enabled: routeActive });
+  const metrics = useQuery({ ...wraptQueries.serverMetrics(refresh?.metricsMilliseconds), refetchOnWindowFocus: true, enabled: routeActive });
   const diagnostics = useQuery({ ...wraptQueries.operationalMetrics(refresh?.operationalMetricsMilliseconds), enabled: routeActive });
   const services = useQuery({ ...wraptQueries.services(refresh?.servicesMilliseconds), enabled: routeActive && (servicesVisible || wraptVisible) });
   const projects = useQuery({ ...wraptQueries.projects(), enabled: routeActive && (runtimeVisible || projectActivityVisible) });
@@ -106,12 +105,9 @@ export function Dashboard() {
     navigate("/previews");
   };
   const visibleCount = allDashboardSections.filter(visible).length;
-  const serverName = summary.data?.serverName ?? (summary.isPending ? "Servername wird geladen" : "Server");
-  const liveLabel = metrics.data
-    ? metricsStale
-      ? `Veraltet · ${formatRelativeTime(metrics.data.lastUpdated)}`
-      : `Aktualisiert ${formatRelativeTime(metrics.data.lastUpdated)}`
-    : metrics.isError ? "Messwerte nicht verfügbar" : "Verbindung wird geprüft";
+  const retryCoreData = () => {
+    void Promise.all([summary, readiness, metrics, diagnostics].map((query) => query.refetch()));
+  };
 
   return (
     <div
@@ -119,15 +115,14 @@ export function Dashboard() {
       style={artworkEnabled ? { "--dashboard-artwork-image": `url("${artwork.background}")` } as CSSProperties : undefined}
     >
       <div className="page-frame dash">
-        <DashboardHeader
-          summary={summary}
+        <DashboardHeader summary={summary} metrics={metrics} />
+        <DashboardStatus
           state={systemState}
-          metrics={metrics}
-          diagnosticsVisible={diagnosticsVisible}
-          summaryStale={summaryStale}
-          metricsStale={metricsStale}
+          staleSources={staleSources}
+          unavailableSources={unavailableSources}
+          refreshing={summary.isFetching || readiness.isFetching || metrics.isFetching || diagnostics.isFetching}
+          onRetry={retryCoreData}
         />
-        <DashboardMobileSummary state={systemState} serverName={serverName} liveLabel={liveLabel} />
         {configQuery.isError ? (
           <div className="dash-notice is-warn" role="status">
             <InfoIcon className="h-4 w-4 shrink-0" />
@@ -139,11 +134,12 @@ export function Dashboard() {
           metrics={metrics}
           showMetrics={metricsVisible}
           metricsStale={metricsStale}
+          showError={false}
         />
 
         <div className="dash-bento">
           <CodePluginSurface surface="dashboard" builtins={[
-            { id: "wrapt.dashboard.section.server", surface: "dashboard", title: "Server", order: orderFor("server"), children: serverVisible ? <ServerDiagnosticsPanel summary={summary} metrics={metrics} summaryStale={summaryStale} metricsStale={metricsStale} /> : null },
+            { id: "wrapt.dashboard.section.server", surface: "dashboard", title: "Server", order: orderFor("server"), children: serverVisible ? <ServerDiagnosticsPanel summary={summary} metrics={metrics} summaryStale={summaryStale} metricsStale={metricsStale} showError={false} /> : null },
             { id: "wrapt.dashboard.section.runtime", surface: "dashboard", title: "Laufende Arbeit", order: orderFor("runtime"), children: runtimeVisible ? <RuntimePanel ports={ports} sessions={sessions} projects={projects} onOpenPort={openPort} /> : null },
             { id: "wrapt.dashboard.section.wrapt", surface: "dashboard", title: "Wrapt", order: orderFor("wrapt"), children: wraptVisible ? (
               <DashboardWraptPanel
@@ -154,12 +150,13 @@ export function Dashboard() {
                 services={services}
                 operationalMetrics={diagnostics}
                 notifications={notifications}
+                showServices={!servicesVisible}
               />
             ) : null },
             { id: "wrapt.dashboard.section.projects", surface: "dashboard", title: "Zuletzt aktiv", order: orderFor("quickActions"), children: projectActivityVisible ? <DashboardRecentProjects projects={projects} /> : null },
             { id: "wrapt.dashboard.section.services", surface: "dashboard", title: "Dienste", order: orderFor("services"), children: servicesVisible ? <ServicesPanel services={services} /> : null },
             { id: "wrapt.dashboard.section.usage", surface: "dashboard", title: "Nutzung", order: orderFor("usage"), children: usageVisible ? <UsagePanel usage={usage} /> : null },
-            { id: "wrapt.dashboard.section.history", surface: "dashboard", title: "Messverlauf", order: orderFor("metrics"), children: metricsVisible ? <DashboardHistoryPanel metrics={metrics} stale={metricsStale} /> : null },
+            { id: "wrapt.dashboard.section.history", surface: "dashboard", title: "Messverlauf", order: orderFor("metrics"), children: metricsVisible ? <DashboardHistoryPanel metrics={metrics} stale={metricsStale} showError={false} /> : null },
             {
               id: "wrapt.dashboard.section.advanced",
               surface: "dashboard",

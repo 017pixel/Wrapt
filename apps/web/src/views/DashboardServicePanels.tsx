@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
 import type { ServicesResponse, UsageDashboardResponse } from "@wrapt/contracts";
 import { ServicesIcon, ExternalLinkIcon, NutzungIcon } from "../components/icons";
-import { Meter, loadTone } from "../components/charts";
+import { Meter, TrendChart, loadTone, type ChartSeries } from "../components/charts";
+import { TrendChartHover } from "../components/TrendChartHover";
 import { formatClockTime, formatRelativeTime } from "../lib/format";
 import { Panel, PanelError, PanelSkeleton, Facts, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
 import { integer, money, serverModeLabel, formatDateTime } from "./dashboardMetrics";
@@ -95,6 +97,26 @@ export function ServicesPanel({ services }: { services: Query<ServicesResponse> 
 export function UsagePanel({ usage }: { usage: Query<UsageDashboardResponse> }) {
   const data = usage.data;
   const retry = () => void usage.refetch();
+  const dailyPoints = useMemo(
+    () => [...(data?.daily ?? [])].sort((left, right) => left.date.localeCompare(right.date)),
+    [data?.daily],
+  );
+  const dailySeries = useMemo<ChartSeries[]>(() => {
+    const points = dailyPoints;
+    return [{
+      id: "tokens",
+      label: "Tokens",
+      values: points.map((point) => point.totalTokens),
+      timestamps: points.map((point) => Date.parse(`${point.date}T00:00:00`)),
+      tone: "accent",
+      readout: points.length ? `${integer.format(points.at(-1)!.totalTokens)} zuletzt` : "",
+      formatValue: (value) => `${integer.format(value)} Tokens`,
+    }];
+  }, [dailyPoints]);
+  const dailyLabels = dailyPoints.length
+    ? [dailyPoints[0]!, dailyPoints[Math.floor(dailyPoints.length / 2)]!, dailyPoints.at(-1)!]
+      .map((point) => new Date(`${point.date}T00:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }))
+    : [];
   const windows = data
     ? data.live.providers
         .flatMap((provider) => provider.accounts.flatMap((account) => account.windows.map((window) => ({ provider, account, window }))))
@@ -134,14 +156,33 @@ export function UsagePanel({ usage }: { usage: Query<UsageDashboardResponse> }) 
               onRetry={retry}
             />
           ) : null}
-          <Facts
-            min="120px"
-            items={[
-              { label: "Tokens heute", value: integer.format(data.totals.todayTokens) },
-              { label: "Tokens 30 Tage", value: integer.format(data.totals.totalTokens) },
-              { label: "Kosten 30 Tage", value: money.format(data.totals.totalCost) },
-            ]}
-          />
+          <div className="dash-usage-overview">
+            <Facts
+              min="140px"
+              items={[
+                { label: "Tokens heute", value: integer.format(data.totals.todayTokens) },
+                { label: "Tokens 30 Tage", value: integer.format(data.totals.totalTokens) },
+                { label: "Kosten 30 Tage", value: money.format(data.totals.totalCost) },
+              ]}
+            />
+            <div className="dash-usage-trend">
+              <div className="dash-usage-trend-head">
+                <span>Token-Verlauf</span>
+                <small>Letzte 30 Tage</small>
+              </div>
+              {dailySeries[0]?.values.length ? (
+                <TrendChart
+                  series={dailySeries}
+                  axisLabels={dailyLabels}
+                  bounds={{ min: 0, max: Math.max(1, ...dailySeries[0]!.values) * 1.1 }}
+                  scaleHint="Tokens"
+                  height={104}
+                >
+                  <TrendChartHover series={dailySeries} label="Token-Verlauf" />
+                </TrendChart>
+              ) : <p className="dash-muted">Noch keine Verlaufsdaten.</p>}
+            </div>
+          </div>
           <div className="dash-limit-list">
             {windows.length ? (
               windows.map(({ provider, account, window }) => (

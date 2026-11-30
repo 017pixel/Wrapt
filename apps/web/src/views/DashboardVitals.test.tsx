@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ServerMetrics } from "@wrapt/contracts";
 import type { DashboardQuery } from "./DashboardPanels";
@@ -67,6 +67,19 @@ describe("VitalsBand", () => {
 
     expect(screen.getByText("1,2 / 0,8 / 0,5")).toBeTruthy();
     expect(screen.getByText("45,5")).toBeTruthy();
+  });
+
+  it("zeigt Trendpfeile aus echten Messpunkten und keine wiederholte Veraltet-Meldung", () => {
+    const history = [
+      { timestamp: "2026-01-01T09:55:00.000Z", cpuPercent: 20, memoryPercent: 40, diskUsedPercent: 70, loadAverage: [1, 1, 1] as [number, number, number], temperatureCelsius: 45, networkReceivedBytesPerSecond: 1024, networkTransmittedBytesPerSecond: 512 },
+      { timestamp: "2026-01-01T10:00:00.000Z", cpuPercent: 30, memoryPercent: 41, diskUsedPercent: 72, loadAverage: [1.5, 1.2, 1] as [number, number, number], temperatureCelsius: 46, networkReceivedBytesPerSecond: 2048, networkTransmittedBytesPerSecond: 1024 },
+    ];
+    render(<VitalsBand metrics={query(serverMetrics({ history, historyExtended: history }))} showMetrics metricsStale />);
+
+    const cpu = screen.getByRole("article", { name: "CPU" });
+    expect(within(cpu).getByText("+10,0 Prozentpunkte")).toBeTruthy();
+    expect(cpu.textContent).toContain("↑");
+    expect(screen.queryByText("veraltet")).toBeNull();
   });
 
   it("kündigt Ladezustand für Screenreader an", () => {

@@ -7,6 +7,8 @@
  * HTML neben dem SVG und nie darin.
  */
 
+import type { ReactNode } from "react";
+
 const VIEW_WIDTH = 1000;
 
 export type ChartTone = "accent" | "ok" | "warn" | "bad" | "muted";
@@ -146,6 +148,8 @@ export interface ChartSeries {
   tone: ChartTone;
   /** Formatierter Momentanwert für die Legende. */
   readout?: string;
+  /** Formatierung einzelner Messpunkte in der Hover-Karte. */
+  formatValue?: (value: number) => string;
 }
 
 /**
@@ -160,6 +164,7 @@ export function TrendChart({
   scaleHint,
   emptyHint = "Messpunkte werden gesammelt",
   gridLines = 4,
+  children,
 }: {
   series: readonly ChartSeries[];
   height?: number;
@@ -168,6 +173,7 @@ export function TrendChart({
   scaleHint?: string;
   emptyHint?: string;
   gridLines?: number;
+  children?: ReactNode;
 }) {
   const hasSamples = series.some((item) => item.values.length > 0);
   const hasData = series.some((item) => item.values.length >= 2);
@@ -250,6 +256,7 @@ export function TrendChart({
               ))
             : null}
         </svg>
+        {children}
         {hasSamples ? null : <p className="chart-empty">{emptyHint}</p>}
         {hasData && scaleHint ? <span className="chart-scale">{scaleHint}</span> : null}
       </div>

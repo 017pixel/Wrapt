@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeServiceState, performServiceAction, serviceState, startUpdateService } from "./service-control.js";
+import { applyHermesServiceState, normalizeServiceState, performServiceAction, serviceState, startUpdateService } from "./service-control.js";
 
 describe("Hermes-Dienststatus", () => {
   it("erkennt einen laufenden User-Dienst", () => {
@@ -21,6 +21,9 @@ describe("Hermes-Dienststatus", () => {
     await expect(performServiceAction({ target: "dashboard", action: "stop" }, "darwin"))
       .rejects.toThrow("nur unter Linux verfügbar");
     await expect(startUpdateService(true, "darwin"))
+      .rejects.toThrow("nur unter Linux verfügbar");
+    await expect(applyHermesServiceState(false, "darwin")).resolves.toBeUndefined();
+    await expect(applyHermesServiceState(true, "darwin"))
       .rejects.toThrow("nur unter Linux verfügbar");
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ServerMetricHistorySample, ServerMetrics } from "@wrapt/contracts";
 import type { DashboardQuery } from "./DashboardPanels";
@@ -87,6 +87,24 @@ describe("DashboardHistoryPanel", () => {
     expect(labels[2]?.textContent).toBe(axisTime("2026-01-01T11:00:00.000Z"));
   });
 
+  it("zeigt beim Hover den Zeitpunkt und die genauen CPU- und RAM-Werte", () => {
+    render(<DashboardHistoryPanel metrics={query(serverMetrics())} stale={false} />);
+    const hover = screen.getByRole("img", { name: /Messverlauf/ });
+    vi.spyOn(hover, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, width: 1_000, height: 248, right: 1_000, bottom: 248, x: 0, y: 0, toJSON: () => ({}),
+    });
+
+    fireEvent.pointerMove(hover, { clientX: 0, clientY: 40 });
+
+    const tooltip = document.querySelector(".chart-tooltip");
+    expect(tooltip).not.toBeNull();
+    expect(within(tooltip as HTMLElement).getByText("20,0 %")).toBeTruthy();
+    expect(within(tooltip as HTMLElement).getByText("40,0 %")).toBeTruthy();
+    expect(tooltip?.textContent).toContain(new Date(HISTORY[0]!.timestamp).toLocaleString("de-DE", {
+      day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }));
+  });
+
   it("legt Reihen mit Lücken auf dieselbe Zeitachse", () => {
     render(<DashboardHistoryPanel
       metrics={query(serverMetrics({
@@ -104,6 +122,13 @@ describe("DashboardHistoryPanel", () => {
     const positions = [...document.querySelectorAll(".chart-svg circle")]
       .map((circle) => Number(circle.getAttribute("cx")));
     expect(positions).toEqual([0, 500, 0, 1000]);
+  });
+
+  it("zeigt veraltete Daten nur zentral und nicht noch einmal im Panel", () => {
+    render(<DashboardHistoryPanel metrics={query(serverMetrics())} stale />);
+
+    expect(screen.queryByText("veraltet")).toBeNull();
+    expect(screen.getByText("Messverlauf")).toBeTruthy();
   });
 
   it("nennt einen einzelnen Messpunkt im Singular", () => {
@@ -128,6 +153,10 @@ describe("DashboardHistoryPanel", () => {
     expect(screen.getByText("Lesen")).toBeTruthy();
     expect(screen.getByText("Schreiben")).toBeTruthy();
     expect(screen.getAllByText(/1,5 MB\/s/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Temperatur" }));
+    expect(screen.getByText("Temperatur")).toBeTruthy();
+    expect(screen.getByText("Für Temperatur wurden noch keine Sensorwerte gespeichert")).toBeTruthy();
   });
 
   it("erfindet keine Netzwerkwerte, wenn der Verlauf keine Messungen enthält", () => {
@@ -143,7 +172,7 @@ describe("DashboardHistoryPanel", () => {
     />);
 
     fireEvent.click(screen.getByRole("button", { name: "Netzwerk" }));
-    expect(screen.getByText("Keine Werte für diesen Zeitraum.")).toBeTruthy();
+    expect(screen.getByText("Für Netzwerk wurden noch keine Raten gespeichert")).toBeTruthy();
     expect(screen.queryByText(/0,0 MB\/s/)).toBeNull();
   });
 

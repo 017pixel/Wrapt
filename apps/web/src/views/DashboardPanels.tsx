@@ -44,13 +44,22 @@ export function Panel({
 export function PanelError({ message, error, onRetry }: { message: string; error?: unknown; onRetry?: () => void }) {
   const guide = error === undefined ? null : queryErrorGuide(error, message);
   const requestZeile = guide ? formatRequestId(guide.requestId) : null;
+  const friendlyCause = guide?.kind === "netzwerk"
+    ? "Die Verbindung wurde unterbrochen."
+    : guide?.kind === "timeout"
+      ? "Die Anfrage hat zu lange gedauert."
+      : guide?.kind === "validierung"
+        ? "Die Serverantwort konnte nicht gelesen werden."
+        : guide?.ursache ?? message;
   return (
     <div className="dash-notice is-bad" role="alert">
-      <WarningIcon className="h-4 w-4 shrink-0" />
-      <span>
-        {guide ? <><strong>{guide.titel}: </strong>{guide.ursache} {guide.aktion} {guide.docsHinweis ? `${guide.docsHinweis} ` : ""}{requestZeile ?? ""}</> : message}
-      </span>
-      {onRetry ? <button type="button" className="quiet-button min-h-11 px-4" onClick={onRetry}><RefreshIcon className="h-4 w-4" /> Erneut versuchen</button> : null}
+      <WarningIcon className="h-4 w-4 shrink-0" aria-hidden />
+      <div className="dash-notice-copy">
+        <strong>{guide?.titel ?? "Aktualisierung nicht möglich"}</strong>
+        <p>{friendlyCause}</p>
+        {guide ? <small>{[guide.aktion, guide.docsHinweis, requestZeile].filter(Boolean).join(" ")}</small> : null}
+      </div>
+      {onRetry ? <button type="button" className="quiet-button min-h-11 shrink-0 px-4" onClick={onRetry}><RefreshIcon className="h-4 w-4" /> Erneut versuchen</button> : null}
     </div>
   );
 }

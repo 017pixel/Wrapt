@@ -6,6 +6,7 @@ import type { NotificationDatabase } from "../notifications/database.js";
 import type { HermesAcpManager } from "./acp/Manager.js";
 import type { HermesSessionService } from "./session-service.js";
 import { readHermesUpdateState } from "./status-service.js";
+import { hermesRuntime } from "./runtime.js";
 
 interface ResultCursor {
   initialized: boolean;
@@ -104,7 +105,7 @@ export class HermesResultSync {
   }
 
   start(): void {
-    if (this.timer) return;
+    if (this.timer || !hermesRuntime.isEnabled()) return;
     this.unsubscribe = this.manager.subscribe((message) => this.handleManagerMessage(message));
     this.timer = setInterval(() => { void this.poll(); }, settings.hermes.resultPollSeconds * 1_000);
     this.timer.unref();
@@ -119,7 +120,7 @@ export class HermesResultSync {
   }
 
   private async poll(): Promise<void> {
-    if (!settings.hermes.enabled) return;
+    if (!hermesRuntime.isEnabled()) return;
     if (!this.manager.hasConnections()) return;
     if (!this.cursor) this.cursor = await loadCursor();
     const cursor = this.cursor;
@@ -231,6 +232,7 @@ export class HermesResultSync {
   }
 
   private handleManagerMessage(message: HermesServerMessage): void {
+    if (!hermesRuntime.isEnabled()) return;
     if (message.type === "approval.requested") {
       const request = message.request;
       this.notifications.create({

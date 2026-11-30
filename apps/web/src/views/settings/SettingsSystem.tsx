@@ -17,6 +17,7 @@ import { ApiClientError, apiClient } from "../../lib/apiClient";
 import { wraptQueries } from "../../lib/queryOptions";
 import { SystemRestartControls } from "../../components/SystemRestartControls";
 import { SystemUpdateControls } from "../../components/SystemUpdateControls";
+import { HermesSettings } from "./HermesSettings";
 
 const t3ChannelLabels: Record<T3Channel, string> = {
   stable: "Stable",
@@ -42,6 +43,7 @@ export function SettingsSystem({ onJumpToRestart }: { onJumpToRestart: () => voi
           <SystemRestartControls />
         </Card>
       </div>
+      <HermesSettings />
       <div id="settings-system-t3">
         <Card
           title="T3 Code Kanal"
