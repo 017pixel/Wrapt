@@ -17,10 +17,7 @@ import { ContextMenuProvider } from "./components/context-menu/ContextMenuProvid
 import { RoutePrefetchHost } from "./components/RoutePrefetchHost";
 import { WorkspaceSwitchLanding } from "./components/workspaces/WorkspaceSwitchLanding";
 import { getHostCapabilities, subscribeHostCapabilities } from "./lib/hostCapabilities";
-import { registerLegacyNavigation } from "./extensions/legacyNavigation";
-import { registerLegacyPageRoutes } from "./extensions/legacyPageRoutes";
-import { syncHermesV2Builtins } from "./extensions/hermesV2Builtins";
-import { navigationRegistry } from "./extensions/navigationRegistry";
+import { refreshBuiltinContributions } from "./extensions/builtinContributions";
 import { pageRouteRegistry } from "./extensions/pageRouteRegistry";
 
 function HostCapabilitiesSync() {
@@ -31,9 +28,7 @@ function HostCapabilitiesSync() {
       initialized.current = true;
       return;
     }
-    registerLegacyPageRoutes(pageRouteRegistry);
-    registerLegacyNavigation(navigationRegistry);
-    syncHermesV2Builtins();
+    refreshBuiltinContributions();
   }, [capabilities]);
   return null;
 }
