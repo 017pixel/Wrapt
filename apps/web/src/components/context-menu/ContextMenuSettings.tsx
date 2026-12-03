@@ -18,7 +18,6 @@ const surfaceLabels: Record<ContextMenuConfigSurface, string> = {
   "host.context-menu.project": "Sidebar: Projekte",
   "host.context-menu.file": "Dateibaum: Dateien",
   "host.context-menu.directory": "Dateibaum: Ordner",
-  "host.context-menu.preview": "Preview-Tabs und Gruppen",
   "host.context-menu.terminal": "Terminal-Sidebar",
   "host.context-menu.git": "Git",
   "host.context-menu.agent-session": "Agent-Sitzungen",

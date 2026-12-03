@@ -26,7 +26,6 @@ const expectedGroups: ReadonlyArray<{
       "OpenCode",
       "Codex",
       "Claude Code",
-      "Previews",
       "Dateien",
       "KI-Skills",
     ],
@@ -47,7 +46,6 @@ const expectedPaths: ReadonlyArray<readonly [string, string]> = [
   ["OpenCode", "/opencode"],
   ["Codex", "/codex"],
   ["Claude Code", "/claude"],
-  ["Previews", "/previews"],
   ["Dateien", "/files"],
   ["KI-Skills", "/ki-skills"],
   ["Nutzung", "/usage"],
@@ -64,7 +62,7 @@ describe("legacyNavigation", () => {
   beforeEach(() => applyHostCapabilities({ opencodeWeb: true, hermes: true }));
 
   it("registriert genau einen Built-in pro bisheriger Navigationsfläche", () => {
-    expect(legacyNavigationOwners).toHaveLength(15);
+    expect(legacyNavigationOwners).toHaveLength(14);
   });
 
   it("bildet Gruppen, Reihenfolge und Labels der bisherigen Navigation exakt ab", () => {
@@ -101,7 +99,7 @@ describe("legacyNavigation", () => {
     registerLegacyNavigation(registry);
     const snapshot = registry.getSnapshot();
 
-    expect(snapshot.items).toHaveLength(15);
+    expect(snapshot.items).toHaveLength(14);
     for (const item of snapshot.items) {
       expect(item.value.contribution.id).toBe(`${item.ownerId}.navigation.main`);
       expect(item.value.runtime.icon).toBeTypeOf("function");

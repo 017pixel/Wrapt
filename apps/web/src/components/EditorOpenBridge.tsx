@@ -35,7 +35,7 @@ export function EditorOpenBridge() {
         .sort((a, b) => b.path.length - a.path.length)[0];
       if (project) useLayoutStore.getState().selectProject(project.id);
       const base = appBase();
-      const standalone = [`${base}/t3-code`, `${base}/code-editor`, `${base}/previews`]
+      const standalone = [`${base}/t3-code`, `${base}/code-editor`]
         .some((prefix) => window.location.pathname === prefix || window.location.pathname.startsWith(`${prefix}/`));
       if (standalone || !project) {
         navigate(`/code-editor${path ? `?${new URLSearchParams({ folder: path })}` : ""}`);

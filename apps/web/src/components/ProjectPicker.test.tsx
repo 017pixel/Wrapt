@@ -8,12 +8,12 @@ const projects = [
   {
     id: "eins", name: "Projekt Eins", description: "Eins", path: "/tmp/eins", enabled: true, sortOrder: 1,
     availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-    previews: [], links: { t3Code: null, codeServer: "https://editor.example" },
+    links: { t3Code: null, codeServer: "https://editor.example" },
   },
   {
     id: "zwei", name: "Projekt Zwei", description: "Zwei", path: "/tmp/zwei", enabled: true, sortOrder: 2,
     availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-    previews: [], links: { t3Code: null, codeServer: "https://editor.example" },
+    links: { t3Code: null, codeServer: "https://editor.example" },
   },
 ] satisfies Project[];
 

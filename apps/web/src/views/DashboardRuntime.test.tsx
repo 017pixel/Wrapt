@@ -3,8 +3,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
-  LocalPort,
-  LocalPortsResponse,
   Project,
   ProjectsResponse,
   TerminalSession,
@@ -23,19 +21,6 @@ function query<T>(data: T | undefined, overrides: Partial<DashboardQuery<T>> = {
     ...overrides,
   } as unknown as DashboardQuery<T>;
 }
-
-const port = (value: Partial<LocalPort> = {}): LocalPort => ({
-  port: 3000,
-  address: "127.0.0.1",
-  process: "vite",
-  pid: 123,
-  projectId: "alpha",
-  projectName: "Alpha",
-  protocol: "http",
-  localUrl: "http://127.0.0.1:3000/",
-  proxyUrl: null,
-  ...value,
-});
 
 const session = (value: Partial<TerminalSession> = {}): TerminalSession => ({
   id: "00000000-0000-4000-8000-000000000001",
@@ -72,13 +57,7 @@ const project = (id: string, name: string): Project => ({
     lastGitCommitAt: null,
     effectiveAt: null,
   },
-  previews: [],
   links: { t3Code: null, codeServer: null },
-});
-
-const portsResponse = (ports: LocalPort[]): LocalPortsResponse => ({
-  ports,
-  scannedAt: "2026-07-31T10:00:00.000Z",
 });
 
 const sessionsResponse = (sessions: TerminalSession[]): TerminalSessionsResponse => ({
@@ -93,17 +72,15 @@ const projectsResponse = (projects: Project[]): ProjectsResponse => ({
 });
 
 function renderPanel({
-  ports = query<LocalPortsResponse>(portsResponse([])),
   sessions = query<TerminalSessionsResponse>(sessionsResponse([])),
   projects = query<ProjectsResponse>(projectsResponse([])),
 }: {
-  ports?: DashboardQuery<LocalPortsResponse>;
   sessions?: DashboardQuery<TerminalSessionsResponse>;
   projects?: DashboardQuery<ProjectsResponse>;
 } = {}) {
   return render(
     <MemoryRouter>
-      <RuntimePanel ports={ports} sessions={sessions} projects={projects} onOpenPort={vi.fn()} />
+      <RuntimePanel sessions={sessions} projects={projects} />
     </MemoryRouter>,
   );
 }
@@ -120,41 +97,39 @@ afterEach(() => {
 describe("RuntimePanel", () => {
   it("zeigt verfügbare Gruppen und benennt eine fehlende Quelle", () => {
     renderPanel({
-      ports: query<LocalPortsResponse>(undefined, {
+      sessions: query<TerminalSessionsResponse>(sessionsResponse([session()])),
+      projects: query<ProjectsResponse>(undefined, {
         isPending: false,
         isError: true,
-        error: new Error("Portscan fehlgeschlagen"),
+        error: new Error("Projekte fehlgeschlagen"),
       }),
-      sessions: query<TerminalSessionsResponse>(sessionsResponse([session()])),
-      projects: query<ProjectsResponse>(projectsResponse([project("alpha", "Alpha")])),
     });
 
-    expect(screen.getByText(/Ports: Portscan fehlgeschlagen/)).toBeTruthy();
+    expect(screen.getByText(/Projekte: Projekte fehlgeschlagen/)).toBeTruthy();
     expect(screen.getByText("1 Terminal-Session")).toBeTruthy();
-    expect(screen.queryByText(/0 offene Ports/)).toBeNull();
-    expect(screen.getByText("Alpha")).toBeTruthy();
+    expect(screen.getByText("Unbekanntes Projekt")).toBeTruthy();
   });
 
   it("bildet Singular und Plural in Gruppen und Untertitel korrekt", () => {
     renderPanel({
-      ports: query<LocalPortsResponse>(portsResponse([port()])),
       sessions: query<TerminalSessionsResponse>(sessionsResponse([session()])),
       projects: query<ProjectsResponse>(projectsResponse([project("alpha", "Alpha")])),
     });
 
-    expect(screen.getByText("1 Port · 1 Session")).toBeTruthy();
-    expect(screen.getByText("1 offener Port · 1 Terminal-Session")).toBeTruthy();
+    expect(screen.getByText("1 Session")).toBeTruthy();
+    expect(screen.getByText("1 Terminal-Session")).toBeTruthy();
   });
 
   it("kürzt Einträge mit korrektem Singular und pflegt aria-expanded", () => {
     renderPanel({
-      ports: query<LocalPortsResponse>(portsResponse([
-        port({ port: 3000 }),
-        port({ port: 3001 }),
-        port({ port: 3002 }),
-        port({ port: 3003 }),
-        port({ port: 3004 }),
+      sessions: query<TerminalSessionsResponse>(sessionsResponse([
+        session({ id: "00000000-0000-4000-8000-000000000001" }),
+        session({ id: "00000000-0000-4000-8000-000000000002" }),
+        session({ id: "00000000-0000-4000-8000-000000000003" }),
+        session({ id: "00000000-0000-4000-8000-000000000004" }),
+        session({ id: "00000000-0000-4000-8000-000000000005" }),
       ])),
+      projects: query<ProjectsResponse>(projectsResponse([project("alpha", "Alpha")])),
     });
 
     const button = screen.getByRole("button", { name: "1 weiterer Eintrag" });
@@ -173,11 +148,10 @@ describe("RuntimePanel", () => {
   it("kürzt Gruppen mit korrektem Singular", () => {
     const projects = ["alpha", "beta", "delta", "gamma", "omega"];
     renderPanel({
-      ports: query<LocalPortsResponse>(portsResponse(
-        projects.map((id, index) => port({
-          port: 3000 + index,
+      sessions: query<TerminalSessionsResponse>(sessionsResponse(
+        projects.map((id, index) => session({
+          id: `00000000-0000-4000-8000-00000000000${index + 1}`,
           projectId: id,
-          projectName: id.charAt(0).toUpperCase() + id.slice(1),
         })),
       )),
       projects: query<ProjectsResponse>(projectsResponse(projects.map((id) => project(id, id.charAt(0).toUpperCase() + id.slice(1))))),
@@ -195,11 +169,12 @@ describe("RuntimePanel", () => {
 
   it("zeigt Altdaten bei einer fehlgeschlagenen Aktualisierung weiter", () => {
     renderPanel({
-      ports: query<LocalPortsResponse>(portsResponse([port()]), { isError: true }),
+      sessions: query<TerminalSessionsResponse>(sessionsResponse([session()]), { isError: true }),
+      projects: query<ProjectsResponse>(projectsResponse([project("alpha", "Alpha")])),
     });
 
-    expect(screen.getByText(":3000")).toBeTruthy();
+    expect(screen.getByText("Alpha")).toBeTruthy();
     expect(screen.getByText(/Angezeigt werden die zuletzt geladenen Werte/)).toBeTruthy();
-    expect(screen.getByText(/1 offener Port/)).toBeTruthy();
+    expect(screen.getByText(/1 Terminal-Session/)).toBeTruthy();
   });
 });

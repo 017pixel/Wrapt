@@ -9,8 +9,8 @@ const twoPanelLayout: LayoutState = {
   version: 4,
   selectedProjectId: "chappie",
   panels: [
-    { id: "left", type: "t3-code", projectId: "chappie", previewId: null, reloadKey: 0 },
-    { id: "right", type: "code-server", projectId: "chappie", previewId: null, reloadKey: 0 },
+    { id: "left", type: "t3-code", projectId: "chappie", reloadKey: 0 },
+    { id: "right", type: "code-server", projectId: "chappie", reloadKey: 0 },
   ],
   pages: [{
     id: "page-1",
@@ -43,7 +43,7 @@ describe("layout persistence", () => {
       ...twoPanelLayout,
       panels: [
         ...twoPanelLayout.panels,
-        { id: "retired-hermes", type: "hermes-agent", projectId: null, previewId: null, reloadKey: 0 },
+        { id: "retired-hermes", type: "hermes-agent", projectId: null, reloadKey: 0 },
       ],
       pages: [{
         ...twoPanelLayout.pages[0]!,
@@ -67,7 +67,7 @@ describe("layout persistence", () => {
           id: "legacy-hermes",
           type: "hermes",
           projectId: null,
-          previewId: null,
+         
           reloadKey: 0,
           hermesSurface: "chat",
           hermesSessionId: "session-from-storage",
@@ -128,7 +128,7 @@ describe("layout persistence", () => {
       id: `panel-${index}`,
       type: "terminal" as const,
       projectId: null,
-      previewId: null,
+     
       reloadKey: index,
     }));
     const pages = Array.from({ length: 8 }, (_, pageIndex) => {
@@ -185,7 +185,7 @@ describe("layout persistence", () => {
       version: 3,
       selectedProjectId: null,
       panels: [
-        { id: "unbekannt-1", type: "future-tool", projectId: null, previewId: null, reloadKey: 0 },
+        { id: "unbekannt-1", type: "future-tool", projectId: null, reloadKey: 0 },
       ],
       workspaces: [{
         id: "page-1",

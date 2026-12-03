@@ -19,11 +19,6 @@ export function openToolForProject(
   useLayoutStore.getState().selectProject(project.id);
 }
 
-export function openPreviewForProject(project: Project, previewId: string): void {
-  void previewId;
-  useLayoutStore.getState().selectProject(project.id);
-}
-
 /**
  * Öffnet ein Projekt in einem Werkzeug der passenden Standalone-Seite: Das
  * Projekt wird als aktives Projekt gesetzt, bei Terminal-Werkzeugen zusätzlich
@@ -49,8 +44,6 @@ export function openProjectToolStandalone(project: Project, tool: ProjectToolOpt
       return "/code-editor";
     case "files":
       return "/files";
-    case "preview":
-      return tool.previewId ? `/previews?preview=${encodeURIComponent(tool.previewId)}` : "/previews";
     default:
       return "/hermes-agent";
   }

@@ -46,8 +46,6 @@ const dataLoaders: Array<[prefix: string, warm: WarmRoute]> = [
   ["/opencode", (client) => client.prefetchQuery(wraptQueries.projects())],
   ["/t3-code", (client) => client.prefetchQuery(wraptQueries.projects())],
   ["/code-editor", (client) => client.prefetchQuery(wraptQueries.projects())],
-  ["/previews", (client) => client.prefetchQuery(wraptQueries.projects())],
-  ["/previews", (client) => client.prefetchQuery(wraptQueries.previewDevServers())],
   ["/settings", (client) => client.prefetchQuery(wraptQueries.dashboardConfig())],
   ["/plugins", (client) => client.prefetchQuery(wraptQueries.extensionCatalog())],
   ["/plugins", (client) => client.prefetchQuery(wraptQueries.pluginDrafts())],
@@ -89,7 +87,6 @@ export function prefetchRouteTarget(client: QueryClient, href: string): void {
   const projectId = projectIdFromPath(pathname);
   if (projectId) {
     quiet(client.prefetchQuery(wraptQueries.project(projectId)));
-    quiet(client.prefetchQuery(wraptQueries.previewDevServer(projectId)));
   }
   const noteId = noteIdFromHref(href);
   if (noteId) quiet(client.prefetchQuery(wraptQueries.note(noteId)));

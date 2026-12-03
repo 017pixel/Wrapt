@@ -41,7 +41,6 @@ if (typeof window !== "undefined") {
 export interface OpenPanelInput {
   type: PanelType;
   projectId?: string | null;
-  previewId?: string | null;
   // Tiefenlink für T3-Panels: Pfad hinter dem Proxy-Präfix `/t3`.
   t3Path?: string | null;
   // Zielordner für Code-Server-Panels aus eingebetteten Werkzeugen.
@@ -81,7 +80,6 @@ function makePanel(input: OpenPanelInput): Panel {
     id: generateId(),
     type: input.type,
     projectId: input.projectId ?? null,
-    previewId: input.previewId ?? null,
     reloadKey: 0,
     ...(input.t3Path ? { t3Path: input.t3Path } : {}),
     ...(input.codeServerFolder ? { codeServerFolder: input.codeServerFolder } : {}),
@@ -100,8 +98,7 @@ function isSamePanel(panel: Panel, input: OpenPanelInput): boolean {
   return (
     sameFolder &&
     panel.type === input.type &&
-    panel.projectId === (input.projectId ?? null) &&
-    panel.previewId === (input.previewId ?? null)
+    panel.projectId === (input.projectId ?? null)
   );
 }
 

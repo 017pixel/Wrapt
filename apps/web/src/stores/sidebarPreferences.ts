@@ -5,12 +5,12 @@ export type SidebarSectionKey = "workspace" | "tools" | "footer";
 
 export type PageRouteId =
   | "dashboard" | "projects"
-  | "t3-code" | "hermes-agent" | "codex" | "opencode" | "claude" | "code-editor" | "previews" | "terminal" | "files" | "ki-skills"
+  | "t3-code" | "hermes-agent" | "codex" | "opencode" | "claude" | "code-editor" | "terminal" | "files" | "ki-skills"
   | "notizen" | "plugins" | "usage" | "settings";
 
 const allPageRoutes: PageRouteId[] = [
   "dashboard", "projects",
-  "t3-code", "hermes-agent", "codex", "opencode", "claude", "code-editor", "previews", "terminal", "files", "ki-skills",
+  "t3-code", "hermes-agent", "codex", "opencode", "claude", "code-editor", "terminal", "files", "ki-skills",
   "notizen", "plugins", "usage", "settings",
 ];
 

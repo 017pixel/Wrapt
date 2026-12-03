@@ -1,8 +1,6 @@
 import { useState, type MouseEventHandler } from "react";
 import type { Panel } from "@wrapt/contracts";
-import type { DevicePresetId } from "../config/devicePresets";
-import { DevicePickerButton } from "./DevicePickerButton";
-import { DeviceRotateIcon, ExternalLinkIcon, FullscreenIcon, RefreshIcon, RestoreIcon, CloseIcon } from "./icons";
+import { ExternalLinkIcon, FullscreenIcon, RefreshIcon, RestoreIcon, CloseIcon } from "./icons";
 import { ToolActionMenu } from "./ToolActionMenu";
 import { CodeServerSignIn } from "./CodeServerSignIn";
 import type { ResolvedPanel } from "./toolPanelResolution";
@@ -16,11 +14,6 @@ interface ToolPanelActionControlsProps {
   standalone: boolean;
   isMaximized: boolean;
   externalToolUrl: string | null;
-  deviceId: DevicePresetId;
-  onDeviceChange: (deviceId: DevicePresetId) => void;
-  onRotate: () => void;
-  previewSlotId: number | null;
-  previewPublicUrl: string | null;
   onReload: () => void;
   onClose: () => void;
   onContextMenu: MouseEventHandler<HTMLDivElement>;
@@ -35,11 +28,6 @@ export function ToolPanelActionControls({
   standalone,
   isMaximized,
   externalToolUrl,
-  deviceId,
-  onDeviceChange,
-  onRotate,
-  previewSlotId,
-  previewPublicUrl,
   onReload,
   onClose,
   onContextMenu,
@@ -70,11 +58,8 @@ export function ToolPanelActionControls({
 
   return (
     <div className={`panel-island ${isMaximized ? "is-maximized-actions" : ""}`} onContextMenu={onContextMenu}>
-      {panel.type === "preview" ? <DevicePickerButton deviceId={deviceId} onChange={onDeviceChange} /> : null}
-      {panel.type === "preview" && deviceId !== "responsive" ? <button type="button" title="Ausrichtung drehen" aria-label="Ausrichtung drehen" onClick={onRotate} className="icon-button"><DeviceRotateIcon className="h-4 w-4" /></button> : null}
-      {panel.type === "preview" && resolved.targetPort ? <span className="preview-slot-badge">{previewSlotId ? `SLOT ${previewSlotId}` : "SLOT"}</span> : null}
       {resolved.url ? <button type="button" title="Neu laden" aria-label="Neu laden" onClick={onReload} className="icon-button"><RefreshIcon className="h-4 w-4" /></button> : null}
-      {resolved.url ? <a href={previewPublicUrl ?? externalToolUrl ?? resolved.url} target="_blank" rel="noopener noreferrer" title="In neuem Tab öffnen" aria-label="In neuem Tab öffnen" className="icon-button"><ExternalLinkIcon className="h-4 w-4" /></a> : null}
+      {resolved.url ? <a href={externalToolUrl ?? resolved.url} target="_blank" rel="noopener noreferrer" title="In neuem Tab öffnen" aria-label="In neuem Tab öffnen" className="icon-button"><ExternalLinkIcon className="h-4 w-4" /></a> : null}
       {isMaximized ? <button type="button" title="Wiederherstellen" aria-label="Wiederherstellen" onClick={onToggleFullscreen} className="icon-button"><RestoreIcon className="h-4 w-4" /></button> : <button type="button" title="Vollbild" aria-label="Vollbild" onClick={onToggleFullscreen} className="icon-button"><FullscreenIcon className="h-4 w-4" /></button>}
       <button type="button" title="Schließen" aria-label="Schließen" onClick={onClose} className="icon-button danger"><CloseIcon className="h-4 w-4" /></button>
     </div>

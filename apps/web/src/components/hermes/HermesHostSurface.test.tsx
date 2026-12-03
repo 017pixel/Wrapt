@@ -37,7 +37,7 @@ describe("Hostcallback durch echte HermesShell und V2Surface", () => {
     const callback = vi.fn();
     const surface = (path: string, active = true) => <MemoryRouter initialEntries={["/workbench?session=foreign"]}>
       <HermesShell variant="panel" active={active} onHermesPathChange={callback} panel={{
-        id: "exact-node", type: "hermes", projectId: null, previewId: null, reloadKey: 0, hermesAdminPath: path,
+        id: "exact-node", type: "hermes", projectId: null, reloadKey: 0, hermesAdminPath: path,
       }} />
     </MemoryRouter>;
     const { container, rerender } = render(surface("/chat?resume=own"));

@@ -8,14 +8,10 @@ const storageKeyAliases: ReadonlyArray<readonly [string, string]> = [
   ["remote-workplace.usage-preferences.v1", "wrapt.usage-preferences.v1"],
   ["remote-workplace.node-colors.v1", "wrapt.node-colors.v1"],
   ["remote-workplace.terminals.v1", "wrapt.terminals.v1"],
-  ["remote-workplace.preview-hub.v1", "wrapt.preview-hub.v1"],
   ["remote-workplace.files.tree-width.v1", "wrapt.files.tree-width.v1"],
   ["remote-workplace.skills.tree-width.v1", "wrapt.skills.tree-width.v1"],
   ["remote-workplace.terminal-sidebar.v1", "wrapt.terminal-sidebar.v1"],
   ["workbench.file-manager.pending.v1", "wrapt.file-manager.pending.v1"],
-  ["workbench:preview-group-snapshot:", "wrapt:preview-group-snapshot:"],
-  ["workbench:preview-slot:", "wrapt:preview-slot:"],
-  ["workbench:preview-target:", "wrapt:preview-target:"],
 ];
 
 function isValidStoredJson(raw: string): boolean {

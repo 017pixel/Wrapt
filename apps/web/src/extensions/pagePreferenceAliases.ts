@@ -11,7 +11,6 @@ export const pagePreferenceAliases = Object.freeze({
   opencode: "wrapt.opencode.page.main",
   claude: "wrapt.claude.page.main",
   "code-editor": "wrapt.code-server.page.main",
-  previews: "wrapt.previews.page.main",
   terminal: "wrapt.terminal.page.main",
   files: "wrapt.files.page.main",
   "ki-skills": "wrapt.skills.page.main",

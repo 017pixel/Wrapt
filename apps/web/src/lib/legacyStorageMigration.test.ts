@@ -12,7 +12,7 @@ describe("legacy browser storage migration", () => {
       state: {
         version: 3,
         selectedProjectId: "projekt-a",
-        panels: [{ id: "terminal-1", type: "terminal", projectId: null, previewId: null, reloadKey: 2 }],
+        panels: [{ id: "terminal-1", type: "terminal", projectId: null, reloadKey: 2 }],
         workspaces: [{
           id: "page-1",
           name: "Entwicklung",

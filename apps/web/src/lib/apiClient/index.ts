@@ -5,7 +5,6 @@ import { mediaApi } from "./media.js";
 import { notesApi } from "./notes.js";
 import { notificationsApi } from "./notifications.js";
 import { pluginsApi } from "./plugins.js";
-import { previewsApi } from "./previews.js";
 import { projectsApi } from "./projects.js";
 import { skillsApi } from "./skills.js";
 import { settingsApi } from "./settings.js";
@@ -26,7 +25,6 @@ export const apiClient = {
   ...notesApi,
   ...notificationsApi,
   ...pluginsApi,
-  ...previewsApi,
   ...projectsApi,
   ...filesystemApi,
   ...skillsApi,

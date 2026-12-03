@@ -43,7 +43,7 @@ beforeEach(() => {
   gateway = new TestGateway(); runtime = new runtimes.ChatRuntime(gateway.createClient());
   vi.spyOn(runtimes, "getChatRuntime").mockReturnValue(runtime);
   useLayoutStore.setState({ panels: [{ id: "host", type: "hermes", projectId: null,
-    previewId: null, reloadKey: 0, hermesAdminPath: "/chat?resume=saved" }] });
+    reloadKey: 0, hermesAdminPath: "/chat?resume=saved" }] });
 });
 afterEach(async () => {
   await act(async () => { cleanup(); await settle(); runtime.dispose("v2-disabled"); await settle(); });

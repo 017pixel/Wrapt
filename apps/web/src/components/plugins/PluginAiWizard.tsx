@@ -19,7 +19,6 @@ const surfaceOptions: Array<{ value: PluginSurface; label: string; description: 
   { value: "overlay", label: "Overlay", description: "Kontextbezogene Zusatzfläche." },
   { value: "bottom-sheet", label: "Bottom Sheet", description: "Mobile Fläche für Details und Aktionen." },
   { value: "context-menu", label: "Kontextmenü", description: "Aktion am aktuellen Host-Kontext." },
-  { value: "preview", label: "Preview", description: "Anzeige oder Aktion für eine Preview." },
 ];
 const primarySurface = surfaceOptions[0]!;
 const additionalSurfaces = surfaceOptions.slice(1);

@@ -45,12 +45,6 @@ export function TerminalIcon(props: ProductIconProps) {
   return <IconShell {...props}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></IconShell>;
 }
 
-export function PreviewsIcon(props: ProductIconProps) {
-  // Browserfenster mit Startfläche: unterscheidet die Preview-Seite sichtbar
-  // von Terminal- und Workbench-Symbolen.
-  return <IconShell {...props}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18"/><path d="m10.5 12.4 4.3 2.5-4.3 2.5Z"/></IconShell>;
-}
-
 export function GalerieIcon(props: ProductIconProps) {
   return <IconShell {...props}><rect x="4" y="5" width="16" height="15" rx="2"/><path d="m6.5 17 3.5-4 2.5 2.5 2.5-3 2.5 4.5M8.5 9.5h.01"/><path d="M7 5V3h13a1 1 0 0 1 1 1v13h-1"/></IconShell>;
 }

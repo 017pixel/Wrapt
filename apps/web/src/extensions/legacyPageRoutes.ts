@@ -2,7 +2,6 @@ import { legacyCliPageRouteOwners } from "./legacyCliPageRoutes";
 import {
   loadFileManager,
   loadHermes,
-  loadPreviewLive,
   loadProjectDetail,
   loadProjects,
   loadPlugins,
@@ -250,40 +249,6 @@ export const legacyPageRouteOwners: readonly LegacyPageRouteOwner[] =
           loadToolRoute,
         ),
         routeRuntime: routeRuntime("/code-editor"),
-      },
-    ]),
-    owner("wrapt.previews", [
-      {
-        page: {
-          id: "wrapt.previews.page.main",
-          title: "Previews",
-          description: "Lokale Apps und laufende Ports",
-        },
-        route: standardRoute(
-          "wrapt.previews.route.main",
-          "wrapt.previews.page.main",
-          "/previews",
-          { projectContext: true, mobileNavigation: true },
-        ),
-        pageRuntime: lazyPageRuntime("tool-route", "Previews", loadToolRoute),
-        routeRuntime: routeRuntime("/previews"),
-      },
-      {
-        page: {
-          id: "wrapt.previews.page.live",
-          title: "Live-Preview",
-        },
-        route: standaloneRoute(
-          "wrapt.previews.route.live",
-          "wrapt.previews.page.live",
-          "/previews/live",
-        ),
-        pageRuntime: lazyPageRuntime(
-          "preview-live",
-          "PreviewLiveWindowRoute",
-          loadPreviewLive,
-        ),
-        routeRuntime: routeRuntime("/previews/live"),
       },
     ]),
     owner("wrapt.terminal", [

@@ -16,11 +16,7 @@
   .uvs-panel,
   .file-quicklook-modal,
   .file-quicklook-sheet,
-  .preview-project-dialog,
-  .terminal-hover-preview,
-  .preview-dependency-consent,
-  .preview-diagnostics,
-  .preview-hub-more > div
+  .terminal-hover-preview
 ) {
   --color-muted: var(--glass-readable-muted);
   --color-faint: var(--glass-readable-faint);
@@ -30,18 +26,8 @@
   backdrop-filter: var(--glass-overlay-filter);
 }
 
-.preview-runtime-controls,
-.preview-runtime-controls.is-simulator,
-.device-preview-caption {
-  --color-muted: var(--glass-readable-muted);
-  --color-faint: var(--glass-readable-faint);
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: var(--glass-overlay-filter);
-  backdrop-filter: var(--glass-overlay-filter);
-}
-
 /* Gedämpfter Text gewinnt mit der Durchsicht Kontrast, auch über einer hellen
-   Preview. Die abgeleiteten Werte werden am Root aus den Theme-Tokens gelöst. */
+   Fläche. Die abgeleiteten Werte werden am Root aus den Theme-Tokens gelöst. */
 :is(
   .shc,
   .global-context-menu,
@@ -71,7 +57,6 @@
   .plugin-chooser,
   .plugin-help-popover,
   .plugin-surface-dialog-card,
-  .preview-target-menu,
   .settings-search-results
 ) {
   --color-muted: var(--glass-readable-muted);

@@ -18,8 +18,6 @@ const permissionLabels: Record<ExtensionPermissionId, string> = {
   "process.execute": "Prozesse ausführen",
   "network.fetch": "Netzwerkzugriff",
   "notifications.create": "Benachrichtigungen senden",
-  "preview.read": "Previews lesen",
-  "preview.manage": "Previews verwalten",
   "agents.invoke": "Agenten aufrufen",
   "agents.tools.register": "Agenten-Werkzeuge registrieren",
   "agents.skills.register": "Agenten-Skills registrieren",

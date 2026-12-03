@@ -124,7 +124,7 @@ export function dismissCrash() {
 }
 
 // Q-002 Schwere-Stufen: Abgelehnte Promises (Hintergrund-500, abgebrochene
-// Mutationen, Preview-Saves) sind kein Vollbild wert — sie werden Breadcrumb
+// Mutationen, Datei-Saves) sind kein Vollbild wert — sie werden Breadcrumb
 // plus Toast. Nur Render- und echte Error-Fehler öffnen den Dialog.
 export interface CrashToast {
   id: string;

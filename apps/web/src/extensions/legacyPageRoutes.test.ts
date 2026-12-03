@@ -22,8 +22,6 @@ const expectedPublicPatterns = [
   "/plugins/maker",
   "/plugins/tool/:pluginSlug",
   "/plugins/view/:pluginSlug",
-  "/previews",
-  "/previews/live",
   "/projects",
   "/projects/:projectId",
   "/settings",
@@ -46,10 +44,10 @@ describe("Legacy Page-/Route-Built-ins", () => {
     const registry = createRegistry();
     const snapshot = registry.getSnapshot();
 
-    expect(legacyPageRouteOwners).toHaveLength(15);
-    expect(snapshot.pages).toHaveLength(20);
-    expect(snapshot.routes).toHaveLength(20);
-    expect(new Set(snapshot.pages.map((page) => page.ownerId)).size).toBe(15);
+    expect(legacyPageRouteOwners).toHaveLength(14);
+    expect(snapshot.pages).toHaveLength(18);
+    expect(snapshot.routes).toHaveLength(18);
+    expect(new Set(snapshot.pages.map((page) => page.ownerId)).size).toBe(14);
   });
 
   it("lässt OpenCode Web ohne Serverfreigabe aus den Routen", () => {
@@ -57,7 +55,7 @@ describe("Legacy Page-/Route-Built-ins", () => {
     const registry = createRegistry();
 
     expect(registry.matchRoute("/opencode")).toBeUndefined();
-    expect(registry.getSnapshot().routes).toHaveLength(19);
+    expect(registry.getSnapshot().routes).toHaveLength(17);
   });
 
   it("lässt Hermes ohne Serverfreigabe aus Routen und Pages", () => {
@@ -65,8 +63,8 @@ describe("Legacy Page-/Route-Built-ins", () => {
     const registry = createRegistry();
 
     expect(registry.matchRoute("/hermes-agent")).toBeUndefined();
-    expect(registry.getSnapshot().routes).toHaveLength(19);
-    expect(registry.getSnapshot().pages).toHaveLength(19);
+    expect(registry.getSnapshot().routes).toHaveLength(17);
+    expect(registry.getSnapshot().pages).toHaveLength(17);
   });
 
   it("bildet alle öffentlichen URL-Muster ohne Host-Wildcard ab", () => {
@@ -81,7 +79,7 @@ describe("Legacy Page-/Route-Built-ins", () => {
 
     expect(patterns).toEqual(expectedPublicPatterns);
     expect(patterns).not.toContain("*");
-    for (const removed of ["/orbit", "/workbench", "/orbit/notizen", "/orbit/previews", "/previews/gruppe/team", "/previews/fenster/team"]) {
+    for (const removed of ["/orbit", "/workbench", "/orbit/notizen", "/previews", "/previews/live"]) {
       expect(registry.matchRoute(removed)).toBeUndefined();
     }
 
@@ -112,7 +110,7 @@ describe("Legacy Page-/Route-Built-ins", () => {
         boundary: "deferred-route",
       },
     ]);
-    expect(20 + legacyHostRoutes.length).toBe(22);
+    expect(18 + legacyHostRoutes.length).toBe(20);
   });
 
   it("bewahrt Eager-Dashboard, Lazy-Chunks und Stale-Chunk-Recovery", () => {
@@ -124,13 +122,12 @@ describe("Legacy Page-/Route-Built-ins", () => {
     expect(eager.map((page) => page.contributionId)).toEqual([
       "wrapt.dashboard.page.main",
     ]);
-    expect(lazy).toHaveLength(19);
+    expect(lazy).toHaveLength(17);
     expect(lazyChunks).toEqual(
       new Set([
         "cli-terminal",
         "file-manager",
         "hermes",
-        "preview-live",
         "project-detail",
         "projects",
         "plugins",
@@ -154,8 +151,8 @@ describe("Legacy Page-/Route-Built-ins", () => {
           : [route.value.runtime.prefetchPathPrefix],
       );
 
-    expect(new Set(prefixes).size).toBe(18);
-    expect(prefixes).toHaveLength(19);
+    expect(new Set(prefixes).size).toBe(16);
+    expect(prefixes).toHaveLength(17);
     expect(prefixes.filter((prefix) => prefix === "/terminal")).toHaveLength(2);
   });
 
@@ -168,7 +165,7 @@ describe("Legacy Page-/Route-Built-ins", () => {
       (route) => route.value.contribution.shell === "full-bleed",
     );
 
-    expect(standalone).toHaveLength(2);
+    expect(standalone).toHaveLength(1);
     expect(standalone.every((route) => !route.value.contribution.persistent))
       .toBe(true);
     expect(
@@ -183,13 +180,13 @@ describe("Legacy Page-/Route-Built-ins", () => {
     ).toBe(true);
     expect(
       routes.filter((route) => route.value.contribution.mobileNavigation),
-    ).toHaveLength(15);
+    ).toHaveLength(14);
   });
 
-  it("hält alle 15 Preference-IDs als stabile Aliase", () => {
+  it("hält alle 14 Preference-IDs als stabile Aliase", () => {
     const registry = createRegistry();
 
-    expect(Object.keys(legacyPageAliases)).toHaveLength(15);
+    expect(Object.keys(legacyPageAliases)).toHaveLength(14);
     for (const pageId of Object.values(legacyPageAliases)) {
       expect(registry.getPage(pageId)).toBeDefined();
     }

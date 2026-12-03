@@ -51,12 +51,6 @@ export function ProjectCard({ project, codeServerState }: { project: Project; co
         {project.availability !== "available" ? <Badge tone={availabilityTone[project.availability]}>{availabilityLabel[project.availability]}</Badge> : null}
       </div>
 
-      {project.previews.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-faint">
-          {project.previews.map((p) => <Badge key={p.id}>{p.name}</Badge>)}
-        </div>
-      ) : null}
-
       <div className="project-actions mt-4 flex flex-wrap items-center gap-2">
         <button
           type="button"

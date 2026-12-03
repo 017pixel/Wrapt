@@ -1,5 +1,5 @@
 // Zentrales Mapping von Abfragefehlern auf Titel + Ursache + nächsten Schritt.
-// Jede Fehlerfläche (QueryBoundary, Dashboard-Panels, Preview) zeigt denselben
+// Jede Fehlerfläche (QueryBoundary, Dashboard-Panels) zeigt denselben
 // Dreiklang plus Retry — statt roher Error.message ohne Lösungsweg (U-003).
 import { ApiClientError } from "./apiClient/transport.js";
 
@@ -10,7 +10,7 @@ export interface QueryErrorGuide {
   titel: string;
   ursache: string;
   aktion: string;
-  /** Hinweis auf Doku/Config, z. B. preview.config.json — null wenn nicht relevant. */
+  /** Hinweis auf Doku/Config — null wenn nicht relevant. */
   docsHinweis: string | null;
   retryable: boolean;
   requestId: string | null;
@@ -54,28 +54,6 @@ export function classifyQueryError(error: unknown): QueryErrorKind {
 
 export function queryErrorGuide(error: unknown, fallback: string): QueryErrorGuide {
   const requestId = extractRequestId(error);
-  if (error instanceof ApiClientError && error.code === "PREVIEW_RESET_DISABLED") {
-    return {
-      kind: "quarantaene",
-      ursache: error.message,
-      requestId,
-      titel: "Slot-Wiederherstellung ist deaktiviert",
-      aktion: "In der Serverkonfiguration ist previews.slotResetEnabled aus. Dann wird kein Browser-Storage geleert. Gib einen Slot im Preview-Hub frei oder aktiviere den Schalter bewusst.",
-      docsHinweis: "Hilfe: previews.slotResetEnabled in config/wrapt.local.json",
-      retryable: false,
-    };
-  }
-  if (error instanceof ApiClientError && error.code === "PREVIEW_SLOT_NOT_OWNED") {
-    return {
-      kind: "unbekannt",
-      ursache: error.message,
-      requestId,
-      titel: "Slot gehört einem anderen Projekt",
-      aktion: "Der freie Slot trägt den Storage eines anderen Projekts und wird nicht geleert. Gib im Preview-Hub einen Slot des eigenen Projekts frei.",
-      docsHinweis: null,
-      retryable: false,
-    };
-  }
   const kind = classifyQueryError(error);
   const ursache = error instanceof Error && error.message ? error.message : fallback;
   const retryable = error instanceof ApiClientError ? error.retryable : kind === "netzwerk" || kind === "timeout";
@@ -87,9 +65,9 @@ export function queryErrorGuide(error: unknown, fallback: string): QueryErrorGui
     case "quarantaene":
       return {
         kind, ursache, requestId,
-        titel: "Preview-Slot gesperrt (Quarantäne)",
-        aktion: "Öffne die Diagnose des Previews und setze den Slot zurück. Der Reset muss verifizierbar sein, sonst bleibt der Slot gesperrt.",
-        docsHinweis: "Hilfe: preview.config.json im Projekt prüfen",
+        titel: "Bereich gesperrt (Quarantäne)",
+        aktion: "Öffne die Diagnose und prüfe den Bereich. Eine automatische Freigabe erfolgt erst nach einer erfolgreichen Prüfung.",
+        docsHinweis: null,
         retryable: true,
       };
     case "timeout":
@@ -104,8 +82,8 @@ export function queryErrorGuide(error: unknown, fallback: string): QueryErrorGui
       return {
         kind, ursache, requestId,
         titel: "Antwort passt nicht zum erwarteten Format",
-        aktion: "Meist hilft ein erneuter Versuch nach einem Update. Tritt der Fehler dauerhaft auf, prüfe bei Preview-Projekten die preview.config.json.",
-        docsHinweis: "Hilfe: preview.config.json im Projekt prüfen",
+        aktion: "Meist hilft ein erneuter Versuch nach einem Update. Tritt der Fehler dauerhaft auf, prüfe die Server-Logs.",
+        docsHinweis: null,
         retryable,
       };
     case "netzwerk":

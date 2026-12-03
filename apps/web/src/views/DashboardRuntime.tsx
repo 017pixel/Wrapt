@@ -1,15 +1,12 @@
 import { useId, useMemo, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type {
-  LocalPort,
-  LocalPortsResponse,
   ProjectsResponse,
   TerminalSession,
   TerminalSessionsResponse,
 } from "@wrapt/contracts";
 import { Link } from "react-router";
 import { ChevronRightIcon, TerminalIcon } from "../components/icons";
-import { formatClockTime } from "../lib/format";
 import { groupDashboardRuntime, type DashboardRuntimeGroup } from "../lib/dashboardRuntime";
 import { runWithViewTransition } from "../lib/viewTransition";
 import { Panel, PanelError, PanelSkeleton, formatDashboardPath, queryMessage } from "./DashboardPanels";
@@ -32,7 +29,7 @@ const terminalStatusLabels: Record<TerminalSession["status"], string> = {
   closed: "Geschlossen",
 };
 
-/** Ein Bereich zeigt höchstens so viele Ports und Sessions, bevor er kürzt. */
+/** Ein Bereich zeigt höchstens so viele Sessions, bevor er kürzt. */
 const RUNTIME_ROW_LIMIT = 4;
 const RUNTIME_GROUP_LIMIT = 4;
 
@@ -42,22 +39,16 @@ function countLabel(count: number, singular: string, plural: string): string {
 
 function RuntimeGroup({
   group,
-  onOpenPort,
-  portsKnown,
   sessionsKnown,
 }: {
   group: DashboardRuntimeGroup;
-  onOpenPort: (port: LocalPort) => void;
-  portsKnown: boolean;
   sessionsKnown: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
-  const ports = expanded ? group.ports : group.ports.slice(0, RUNTIME_ROW_LIMIT);
   const sessions = expanded ? group.sessions : group.sessions.slice(0, RUNTIME_ROW_LIMIT);
-  const hidden = group.ports.length - ports.length + (group.sessions.length - sessions.length);
+  const hidden = group.sessions.length - sessions.length;
   const counts = [
-    portsKnown ? countLabel(group.ports.length, "Port", "Ports") : null,
     sessionsKnown ? countLabel(group.sessions.length, "Session", "Sessions") : null,
   ].filter((entry): entry is string => entry !== null);
 
@@ -68,23 +59,6 @@ function RuntimeGroup({
         {counts.length ? <span className="font-mono">{counts.join(" · ")}</span> : null}
       </header>
       <ul id={listId}>
-        {ports.map((port) => (
-          <li key={`port-${port.port}`}>
-            <Link
-              to="/previews"
-              className="dash-runtime-row-link"
-              aria-label={`Offener Port ${port.port}, ${port.protocol}, ${port.process ?? "Lokaler Dienst"}${port.pid ? `, PID ${port.pid}` : ""} in Previews öffnen`}
-              onClick={() => onOpenPort(port)}
-            >
-              <span className="dash-runtime-main">
-                <strong className="font-mono">:{port.port}</strong>
-                <small className="font-mono">{[port.process ?? "Lokaler Dienst", port.pid ? `PID ${port.pid}` : null].filter(Boolean).join(" · ")}</small>
-              </span>
-              <span className="dash-runtime-row-state">{port.protocol}</span>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-            </Link>
-          </li>
-        ))}
         {sessions.map((session) => (
           <li key={`session-${session.id}`}>
             <Link
@@ -119,39 +93,31 @@ function RuntimeGroup({
 }
 
 export function RuntimePanel({
-  ports,
   sessions,
   projects,
-  onOpenPort,
 }: {
-  ports: Query<LocalPortsResponse>;
   sessions: Query<TerminalSessionsResponse>;
   projects: Query<ProjectsResponse>;
-  onOpenPort: (port: LocalPort) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   const sources = [
-    { label: "Ports", query: ports },
     { label: "Terminal-Sessions", query: sessions },
     { label: "Projekte", query: projects },
   ];
   const failedSources = sources.filter(({ query }) => query.isError);
-  const pendingRuntime = (ports.isPending && !ports.data) || (sessions.isPending && !sessions.data);
-  const hasRuntimeData = Boolean(ports.data || sessions.data);
+  const pendingRuntime = sessions.isPending && !sessions.data;
+  const hasRuntimeData = Boolean(sessions.data);
   const groups = useMemo(
     () => groupDashboardRuntime(
-      ports.data?.ports ?? [],
       sessions.data?.sessions ?? [],
       projects.data?.projects ?? [],
     ),
-    [ports.data, sessions.data, projects.data],
+    [sessions.data, projects.data],
   );
   const visibleGroups = expanded ? groups : groups.slice(0, RUNTIME_GROUP_LIMIT);
-  const portCount = groups.reduce((total, group) => total + group.ports.length, 0);
   const sessionCount = groups.reduce((total, group) => total + group.sessions.length, 0);
   const loadedCounts = [
-    ports.data ? countLabel(portCount, "offener Port", "offene Ports") : null,
     sessions.data ? countLabel(sessionCount, "Terminal-Session", "Terminal-Sessions") : null,
   ].filter((entry): entry is string => entry !== null);
   const subtitle = loadedCounts.length
@@ -159,13 +125,7 @@ export function RuntimePanel({
     : failedSources.length
       ? `${failedSources.map(({ label }) => label).join(", ")} nicht verfügbar`
       : "Laufzeitdaten werden gelesen";
-  const emptyLabel = ports.data && sessions.data
-    ? "Keine Ports oder Terminal-Sessions."
-    : ports.data
-      ? "Keine offenen Ports."
-      : sessions.data
-        ? "Keine Terminal-Sessions."
-        : null;
+  const emptyLabel = sessions.data ? "Keine Terminal-Sessions." : null;
   const hiddenGroups = Math.max(0, groups.length - RUNTIME_GROUP_LIMIT);
 
   return (
@@ -177,8 +137,6 @@ export function RuntimePanel({
       className="dash-runtime-panel"
       meta={
         <div className="dash-runtime-meta">
-          {ports.data ? <span className="dash-meta-time">Portscan {formatClockTime(ports.data.scannedAt)}</span> : null}
-          <Link className="dash-link" to="/previews">Previews</Link>
           <Link className="dash-link" to="/terminal">Terminals</Link>
         </div>
       }
@@ -204,8 +162,6 @@ export function RuntimePanel({
                   <RuntimeGroup
                     key={group.key}
                     group={group}
-                    onOpenPort={onOpenPort}
-                    portsKnown={Boolean(ports.data)}
                     sessionsKnown={Boolean(sessions.data)}
                   />
                 ))}

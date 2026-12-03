@@ -10,7 +10,6 @@ const surfaceLabels: Record<PluginSurface, string> = {
   overlay: "Overlay",
   "bottom-sheet": "Bottom Sheet",
   "context-menu": "Kontextmenü",
-  preview: "Preview",
 };
 
 const interactiveSurfaces = new Set<PluginSurface>([
@@ -18,7 +17,6 @@ const interactiveSurfaces = new Set<PluginSurface>([
   "overlay",
   "bottom-sheet",
   "context-menu",
-  "preview",
 ]);
 
 function entriesFor(draft: PluginDraftContent): PluginSurfaceContribution[] {

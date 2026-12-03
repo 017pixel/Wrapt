@@ -15,7 +15,7 @@ vi.mock("./HermesAdminFrame", async (original) => ({
   HermesAdminFrame: (props: NonNullable<typeof frame.props>) => { frame.props = props; return null; },
 }));
 
-const panel = { id: "host-a", type: "hermes" as const, projectId: null, previewId: null, reloadKey: 0 };
+const panel = { id: "host-a", type: "hermes" as const, projectId: null, reloadKey: 0 };
 const wrapper = ({ children }: PropsWithChildren) => <MemoryRouter initialEntries={["/workbench?session=foreign&keep=yes"]}>{children}</MemoryRouter>;
 beforeEach(() => {
   useLayoutStore.getState().resetLayout();

@@ -61,7 +61,7 @@ const routeLoaders = {
   terminal: () => import("../views/Terminal"),
   cliTerminal: () => import("../views/CliTerminal"),
   fileManager: () => import("../views/FileManagerView"),
-  previewLive: () => import("../views/PreviewLiveWindow"),
+
   skillEditor: () => import("../views/SkillEditor"),
   notes: () => import("../views/Notes"),
 } as const;
@@ -76,7 +76,7 @@ export const loadHermes = routeLoaders.hermes;
 export const loadTerminal = routeLoaders.terminal;
 export const loadCliTerminal = routeLoaders.cliTerminal;
 export const loadFileManager = routeLoaders.fileManager;
-export const loadPreviewLive = routeLoaders.previewLive;
+
 export const loadSkillEditor = routeLoaders.skillEditor;
 export const loadNotes = routeLoaders.notes;
 
@@ -97,8 +97,7 @@ const pathLoaders: Array<[prefix: string, load: () => Promise<unknown>]> = [
   ["/t3-code", loadToolRoute],
   ["/hermes-agent", loadHermes],
   ["/code-editor", loadToolRoute],
-  ["/previews/live", loadPreviewLive],
-  ["/previews", loadToolRoute],
+
 ];
 
 function pathMatchesPrefix(path: string, prefix: string): boolean {

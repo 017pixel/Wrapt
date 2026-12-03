@@ -39,15 +39,15 @@ describe("deriveViewPresence", () => {
   });
 
   it("meldet in allen übrigen Ansichten ohne Panels keine Sicht", () => {
-    for (const route of ["/", "/files", "/previews", "/settings", "/usage", "/projects", "/code-editor", "/opencode"]) {
+    for (const route of ["/", "/files", "/settings", "/usage", "/projects", "/code-editor", "/opencode"]) {
       expect(deriveViewPresence(route, "", null, null, emptyAreas, noPanels, {})).toEqual([]);
     }
   });
 
   it("meldet offene T3-Panels samt Thread zusätzlich zur Route", () => {
     const panels: Panel[] = [
-      { id: "panel-t3", type: "t3-code", projectId: "p1", previewId: null, reloadKey: 0 },
-      { id: "panel-t3-ohne-thread", type: "t3-code", projectId: "p2", previewId: null, reloadKey: 0 },
+      { id: "panel-t3", type: "t3-code", projectId: "p1", reloadKey: 0 },
+      { id: "panel-t3-ohne-thread", type: "t3-code", projectId: "p2", reloadKey: 0 },
     ];
     const result = deriveViewPresence("/workbench", "", null, null, emptyAreas, panels, { "panel-t3": "thread-77" });
     expect(result).toEqual([{ source: "t3", threadId: "thread-77" }]);
@@ -55,8 +55,8 @@ describe("deriveViewPresence", () => {
 
   it("meldet den aktiven Tab offener Terminal-Panels", () => {
     const panels: Panel[] = [
-      { id: "panel-codex", type: "codex", projectId: null, previewId: null, reloadKey: 0 },
-      { id: "panel-shell", type: "terminal", projectId: null, previewId: null, reloadKey: 0 },
+      { id: "panel-codex", type: "codex", projectId: null, reloadKey: 0 },
+      { id: "panel-shell", type: "terminal", projectId: null, reloadKey: 0 },
     ];
     const areas = {
       "panel-codex": { activeTabId: "laufzeit-1", tabs: [{ id: "laufzeit-1" }] },
@@ -71,7 +71,7 @@ describe("deriveViewPresence", () => {
 
   it("meldet die Hermes-Sitzung aus offenen Hermes-Panels", () => {
     const panels: Panel[] = [
-      { id: "panel-hermes", type: "hermes", projectId: null, previewId: null, reloadKey: 0 },
+      { id: "panel-hermes", type: "hermes", projectId: null, reloadKey: 0 },
     ];
     const result = deriveViewPresence("/workbench", "", null, "sitzung-hermes", emptyAreas, panels, {});
     expect(result).toEqual([{ source: "hermes", sessionId: "sitzung-hermes" }]);

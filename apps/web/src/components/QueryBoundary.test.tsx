@@ -47,8 +47,8 @@ describe("QueryBoundary", () => {
       </QueryBoundary>,
     );
 
-    expect(screen.getByText("Preview-Slot gesperrt (Quarantäne)")).toBeTruthy();
-    expect(screen.getByText(/preview\.config\.json/)).toBeTruthy();
+    expect(screen.getByText("Bereich gesperrt (Quarantäne)")).toBeTruthy();
+    expect(screen.getByText(/Diagnose/)).toBeTruthy();
   });
 
   it("erhält den laufenden Editor samt Eingabe bei einem Hintergrundfehler", () => {

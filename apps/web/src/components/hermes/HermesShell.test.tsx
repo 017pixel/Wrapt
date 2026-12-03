@@ -12,7 +12,7 @@ vi.mock("./v2/HermesV2Shell", () => ({
 }));
 
 const panel: Panel = {
-  id: "hermes-test", type: "hermes", projectId: null, previewId: null, reloadKey: 0,
+  id: "hermes-test", type: "hermes", projectId: null, reloadKey: 0,
 };
 
 beforeEach(() => useAppPreferences.setState({ hermesV2Enabled: false }));

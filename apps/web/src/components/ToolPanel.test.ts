@@ -40,7 +40,7 @@ describe("project-bound code-server URLs", () => {
 
 describe("eigenständige Werkzeugansichten", () => {
   it("lädt die serverweite T3-Instanz auch ohne Projektzuordnung über den gemeinsamen Proxy", () => {
-    const panel = { id: "panel-t3-code", type: "t3-code", projectId: null, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "panel-t3-code", type: "t3-code", projectId: null, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project: undefined, isFocused: true }));
 
@@ -52,9 +52,9 @@ describe("eigenständige Werkzeugansichten", () => {
     const project = {
       id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
       availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-      previews: [], links: { t3Code: "https://t3.example.test", codeServer: null },
+      links: { t3Code: "https://t3.example.test", codeServer: null },
     } satisfies Project;
-    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
     const renderTool = (active: boolean) => createElement(RouteActivityProvider, {
       active,
       children: createElement(ToolPanel, { panel, project, isFocused: active, standalone: true }),
@@ -73,9 +73,9 @@ describe("eigenständige Werkzeugansichten", () => {
     const project = {
       id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
       availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-      previews: [], links: { t3Code: "https://t3.example.test", codeServer: null },
+      links: { t3Code: "https://t3.example.test", codeServer: null },
     } satisfies Project;
-    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: true, standalone: true }));
 
@@ -88,9 +88,9 @@ describe("eigenständige Werkzeugansichten", () => {
     const project = {
       id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
       availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-      previews: [], links: { t3Code: null, codeServer: "https://editor.example.test" },
+      links: { t3Code: null, codeServer: "https://editor.example.test" },
     } satisfies Project;
-    const panel = { id: "standalone-code-server", type: "code-server", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "standalone-code-server", type: "code-server", projectId: project.id, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: true, standalone: true, codeServerMode: "embedded", codeServerState: "active" }));
 
@@ -107,11 +107,11 @@ describe("Code-Server-Verfügbarkeit", () => {
   const project = {
     id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
     availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-    previews: [], links: { t3Code: null, codeServer: "https://editor.example.test" },
+    links: { t3Code: null, codeServer: "https://editor.example.test" },
   } satisfies Project;
 
   it.each(["standalone", "panel"])("zeigt bei ausgefallenem Dienst in %s keinen iframe", (surface) => {
-    const panel = { id: `${surface}-code-server`, type: "code-server", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: `${surface}-code-server`, type: "code-server", projectId: project.id, reloadKey: 0 } satisfies Panel;
     render(createElement(ToolPanel, {
       panel, project, isFocused: true, codeServerMode: "embedded", codeServerState: "error",
       standalone: surface === "standalone", minimal: surface === "panel",
@@ -124,7 +124,7 @@ describe("Code-Server-Verfügbarkeit", () => {
 
 describe("fehlende Projektzuordnung", () => {
   it("öffnet bei fehlender Code-Server-Zuordnung die Projektauswahl", () => {
-    const panel = { id: "panel-code-server", type: "code-server", projectId: null, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "panel-code-server", type: "code-server", projectId: null, reloadKey: 0 } satisfies Panel;
     render(createElement(ToolPanel, { panel, project: undefined, isFocused: true }));
     expect(screen.getByText("Projektzuordnung fehlt")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Projekt auswählen" }).getAttribute("href")).toBe("/projects");
@@ -136,13 +136,13 @@ describe("T3-Einbettung über den Proxy", () => {
     return {
       id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
       availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-      previews: [], links: { t3Code: "https://t3.example.test", codeServer: null },
+      links: { t3Code: "https://t3.example.test", codeServer: null },
     };
   }
 
   it("bettet T3 same-origin über /t3 ein, damit Zurück im iframe bleibt", () => {
     const project = t3Project();
-    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: true, standalone: true }));
 
@@ -151,7 +151,7 @@ describe("T3-Einbettung über den Proxy", () => {
 
   it("hängt den T3-Threadpfad an den Proxy an", () => {
     const project = t3Project();
-    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0, t3Path: "/env-1/thread-1" } satisfies Panel;
+    const panel = { id: "standalone-t3-code", type: "t3-code", projectId: project.id, reloadKey: 0, t3Path: "/env-1/thread-1" } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: true, standalone: true }));
 
@@ -165,9 +165,9 @@ describe("eingebettete Werkzeug-Eingaben", () => {
     const project = {
       id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
       availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-      previews: [], links: { t3Code: "https://t3.example.test", codeServer: null },
+      links: { t3Code: "https://t3.example.test", codeServer: null },
     } satisfies Project;
-    const panel = { id: "panel-t3-code", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "panel-t3-code", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
     const onFocus = vi.fn();
     const { container } = render(createElement(ToolPanel, { panel, project, isFocused: false, onFocus }));
 
@@ -215,13 +215,13 @@ describe("T3 Open-in-Brücke", () => {
     return {
       id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
       availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-      previews: [], links: { t3Code: "https://t3.example.test", codeServer: "https://editor.example.test" },
+      links: { t3Code: "https://t3.example.test", codeServer: "https://editor.example.test" },
     };
   }
 
   it("springt eingebettet auf die Code-Editor-Seite mit dem Zielordner des T3-Buttons", async () => {
     const project = t3Project();
-    const panel = { id: "panel-t3", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "panel-t3", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: false, codeServerMode: "embedded" }));
 
@@ -233,7 +233,7 @@ describe("T3 Open-in-Brücke", () => {
 
   it("springt auf der eigenständigen Werkzeugseite zur Code-Editor-Seite", async () => {
     const project = t3Project();
-    const panel = { id: "standalone-t3", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "standalone-t3", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: true, standalone: true, actionPlacement: "overlay" }));
 
@@ -244,7 +244,7 @@ describe("T3 Open-in-Brücke", () => {
 
   it("öffnet ohne Ordner die Code-Editor-Seite mit dem Panel-Projekt", async () => {
     const project = t3Project();
-    const panel = { id: "panel-t3", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "panel-t3", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: false, codeServerMode: "embedded" }));
 
@@ -255,7 +255,7 @@ describe("T3 Open-in-Brücke", () => {
   });
 
   it("navigiert ohne Panel-Projekt ohne Projektauswahl zur Code-Editor-Seite", async () => {
-    const panel = { id: "panel-t3", type: "t3-code", projectId: null, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "panel-t3", type: "t3-code", projectId: null, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project: undefined, isFocused: false, codeServerMode: "embedded" }));
 
@@ -267,7 +267,7 @@ describe("T3 Open-in-Brücke", () => {
 
   it("ignoriert fremde Nachrichten ohne den Open-Editor-Typ", async () => {
     const project = t3Project();
-    const panel = { id: "panel-t3", type: "t3-code", projectId: project.id, previewId: null, reloadKey: 0 } satisfies Panel;
+    const panel = { id: "panel-t3", type: "t3-code", projectId: project.id, reloadKey: 0 } satisfies Panel;
 
     render(createElement(ToolPanel, { panel, project, isFocused: false, codeServerMode: "embedded" }));
 

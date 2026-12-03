@@ -52,7 +52,7 @@ export function buildUpdateAgentPrompt(status: UpdateStatusResponse): string {
       : "2. Wenn dabei doch lokale Änderungen auftauchen, verwerfe nichts. Sichere sie erst (Stash oder Branch) und hole meine Freigabe ein.",
     `3. Hole das Update mit git pull --ff-only origin ${status.branch}. Wenn Fast-Forward wegen Divergenz scheitert, löse es per Rebase meiner gesicherten Änderungen auf origin/${status.branch} und stelle sicher, dass meine Änderungen erhalten bleiben. Kein Force-Push auf ${status.branch}.`,
     "4. Danach: pnpm install, dann pnpm --filter @wrapt/extension-contracts build, pnpm --filter @wrapt/contracts build, dann pnpm typecheck. Baue Frontend und Backend (bash scripts/restart-frontend.sh, bash scripts/restart-backend.sh oder zusammen bash scripts/restart-all.sh). Frage vor dem Neustart, weil ein Neustart die laufende KI-Session beendet.",
-    "5. Plugins bleiben erhalten: extensions/personal-plugins/, config/*.local.json und data/ sind git-ignoriert und werden nicht überschrieben. Installierte Plugins nicht löschen, keine fremden Preview-Sessions oder Slots anfassen.",
+    "5. Plugins bleiben erhalten: extensions/personal-plugins/, config/*.local.json und data/ sind git-ignoriert und werden nicht überschrieben. Installierte Plugins nicht löschen, keine laufenden Devserver oder fremden Ports anfassen.",
     "6. Prüfe danach: git status, git rev-parse HEAD gegen den erwarteten Remote-Stand, pnpm typecheck grün, relevante Tests (mindestens Update- und Settings-Tests). Melde bootId und webBuildId aus GET /api/v1/health als Nachweis für den Neustart.",
     "",
     "Verbote: keine Secrets oder Tokens committen oder ausgeben, keine Nutzerdaten unter data/ löschen, keine fremden Dienste stoppen.",

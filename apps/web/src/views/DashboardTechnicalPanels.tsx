@@ -152,18 +152,6 @@ function WorkbenchDiagnosticsPanel({
                 label="Heap-Auslastung"
               />
             </div>
-            <div className="dash-gauge">
-              <div>
-                <span>Preview-Slots</span>
-                <strong className="font-mono">{data!.preview.freeSlots} von {data!.preview.totalSlots} frei</strong>
-              </div>
-              <Meter
-                value={percentOf(data!.preview.totalSlots - data!.preview.freeSlots, data!.preview.totalSlots)}
-                tone={data!.preview.quarantinedSlots > 0 ? "warn" : "accent"}
-                label="Belegte Preview-Slots"
-              />
-              <small>{data!.preview.resettingSlots} werden zurückgesetzt · {data!.preview.quarantinedSlots} in Quarantäne</small>
-            </div>
           </div>
 
           <div>

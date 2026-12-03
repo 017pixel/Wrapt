@@ -1,13 +1,13 @@
 import { useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, EyeIcon, FolderTreeIcon, PreviewsIcon, ServicesIcon } from "../components/icons";
+import { ArrowLeftIcon, FolderTreeIcon } from "../components/icons";
 import { CodeServerIcon, T3CodeIcon, TerminalIcon } from "../components/icons";
 import { wraptQueries } from "../lib/queryOptions";
 import { QueryBoundary } from "../components/QueryBoundary";
 import { Card } from "../components/Card";
-import { Badge, StateDot } from "../components/primitives";
+import { StateDot } from "../components/primitives";
 import { EmptyState } from "../components/EmptyState";
-import { openPreviewForProject, openProjectStandaloneDefault, openToolForProject } from "../lib/wraptActions";
+import { openProjectStandaloneDefault, openToolForProject } from "../lib/wraptActions";
 import { useRouteActivity } from "../lib/routeActivity";
 import { codeServerState, codeServerUnavailableReason } from "../lib/codeServerAvailability";
 import heroFehlerdiagnoseBackground from "../assets/dashboard-artwork/hero-fehlerdiagnose-surface.webp";
@@ -18,7 +18,6 @@ export function ProjectDetail() {
   const routeActive = useRouteActivity();
   const projects = useQuery({ ...wraptQueries.projects(), enabled: routeActive });
   const services = useQuery({ ...wraptQueries.services(), enabled: routeActive });
-  const runtime = useQuery({ ...wraptQueries.previewDevServer(projectId ?? null, 5_000), enabled: routeActive && Boolean(projectId) });
 
   return (
     <div className="page-scroll">
@@ -101,51 +100,6 @@ export function ProjectDetail() {
                   {editorReason ? <p className="mt-3 text-[12px] text-faint">{editorReason}</p> : null}
                 </Card>
 
-                <Card title="Projektlaufzeit" subtitle={runtime.data?.profileSource === "configured" ? "preview.config.json" : "automatisch erkannt"}>
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-line-soft bg-ink-800 px-3 py-3 max-md:flex-col max-md:items-stretch">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <PreviewsIcon className="h-5 w-5 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-medium text-text">Frontend, Backend und lokale Dienste</div>
-                        <div className="mt-0.5 text-[11px] text-faint">
-                          {runtime.isLoading ? "Laufzeit wird erkannt…" : runtime.data ? `${runtime.data.services.length} Dienste · ${runtime.data.state === "running" ? "läuft" : "gestoppt"}` : "Laufzeit konnte nicht geladen werden"}
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" className="quiet-button-primary" onClick={() => { openPreviewForProject(project, ""); navigate("/previews"); }}>
-                      <ServicesIcon className="h-3.5 w-3.5" /> Preview verwalten
-                    </button>
-                  </div>
-                  {runtime.data?.services.length ? (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {runtime.data.services.map((service) => <Badge key={service.id} tone={service.state === "running" ? "ok" : "default"}>{service.name}{service.port ? ` :${service.port}` : ""}</Badge>)}
-                    </div>
-                  ) : null}
-                  {project.previews.length > 0 ? (
-                    <ul className="border-t border-line-soft">
-                      {project.previews.map((preview) => (
-                        <li key={preview.id} className="data-row">
-                          <EyeIcon className="h-4 w-4 text-muted" />
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-medium text-text">{preview.name}</div>
-                            <div className="truncate font-mono text-[11px] text-faint">{preview.url}</div>
-                          </div>
-                          <Badge tone="default">{preview.mode}</Badge>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              openPreviewForProject(project, preview.id);
-                              navigate(`/previews?preview=${encodeURIComponent(preview.id)}`);
-                            }}
-                              className="quiet-button text-[12px] max-md:text-[13px]"
-                          >
-                            Öffnen
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </Card>
               </>
             );
           }}

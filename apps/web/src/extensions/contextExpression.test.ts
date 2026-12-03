@@ -40,13 +40,13 @@ describe("evaluateContextExpression", () => {
     const expression = {
       any: [
         { key: "host.terminal.focused", operator: "exists" },
-        { key: "host.preview.focused", operator: "exists" },
+        { key: "host.agent.focused", operator: "exists" },
       ],
     } as unknown as ContextExpression;
     expect(
       evaluateContextExpression(
         expression,
-        values([["host.preview.focused", true]]),
+        values([["host.agent.focused", true]]),
       ),
     ).toBe(true);
     expect(evaluateContextExpression(expression, values([]))).toBe(false);

@@ -9,7 +9,6 @@ export {
   WorkbenchIcon,
   ProjekteIcon,
   TerminalIcon,
-  PreviewsIcon,
   GalerieIcon,
   FinderIcon,
   SkillsIcon,

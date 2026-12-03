@@ -22,8 +22,6 @@ import heroOpenSourceBg from "../assets/dashboard-artwork/hero-open-source-bg.we
 import heroOpenSourceThumb from "../assets/dashboard-artwork/hero-open-source-thumb.webp";
 import heroPluginsExtensionsBg from "../assets/dashboard-artwork/hero-plugins-extensions-bg.webp";
 import heroPluginsExtensionsThumb from "../assets/dashboard-artwork/hero-plugins-extensions-thumb.webp";
-import heroPreviewsBg from "../assets/dashboard-artwork/hero-previews-bg.webp";
-import heroPreviewsThumb from "../assets/dashboard-artwork/hero-previews-thumb.webp";
 import heroSichernBg from "../assets/dashboard-artwork/hero-sichern-bg.webp";
 import heroSichernThumb from "../assets/dashboard-artwork/hero-sichern-thumb.webp";
 import heroTerminalBg from "../assets/dashboard-artwork/hero-terminal-bg.webp";
@@ -75,7 +73,6 @@ export const dashboardArtworks: readonly DashboardArtwork[] = [
   { id: "hero-notizen-nutzung", label: "Notizen", background: heroNotizenNutzungBg, thumbnail: heroNotizenNutzungThumb },
   { id: "hero-open-source", label: "Open Source", background: heroOpenSourceBg, thumbnail: heroOpenSourceThumb },
   { id: "hero-plugins-extensions", label: "Plugins", background: heroPluginsExtensionsBg, thumbnail: heroPluginsExtensionsThumb },
-  { id: "hero-previews", label: "Previews", background: heroPreviewsBg, thumbnail: heroPreviewsThumb },
   { id: "hero-sichern", label: "Sichern", background: heroSichernBg, thumbnail: heroSichernThumb },
   { id: "hero-terminal", label: "Terminal", background: heroTerminalBg, thumbnail: heroTerminalThumb },
   { id: "hero-ueber-wrapt", label: "Über Wrapt", background: heroUeberWraptBg, thumbnail: heroUeberWraptThumb },

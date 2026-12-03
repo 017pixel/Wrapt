@@ -3,7 +3,6 @@ import type { Panel } from "@wrapt/contracts";
 export const panelTitles: Record<Panel["type"], string> = {
   "t3-code": "T3 Code",
   "code-server": "Editor",
-  preview: "Preview",
   browser: "Browser (Legacy)",
   terminal: "Terminal",
   codex: "Codex",

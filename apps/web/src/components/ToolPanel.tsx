@@ -6,13 +6,8 @@ import type { Panel, Project, ServiceMode } from "@wrapt/contracts";
 import { useLayoutStore } from "../stores/layout";
 import { requestEditor } from "./editor/runtime";
 import { EditorFrame } from "./editor/EditorFrame";
-import { DevicePreviewFrame } from "./DevicePreviewFrame";
-import type { DeviceOrientation, DevicePresetId } from "../config/devicePresets";
 import { TerminalArea } from "./terminal/TerminalArea";
 import { FileManagerPanel } from "./files/FileManagerPanel";
-import { LocalPorts } from "./preview/LocalPorts";
-import { PreviewSlotFrame } from "./PreviewSlotFrame";
-import { apiClient } from "../lib/apiClient";
 import { useRouteActivity } from "../lib/routeActivity";
 import { t3ThreadIdFromPath } from "../lib/t3Thread";
 import { usePanelPresenceStore } from "../stores/panelPresence";
@@ -21,7 +16,7 @@ import { wraptQueries } from "../lib/queryOptions";
 import { ToolPanelActionControls } from "./ToolPanelActionControls";
 import { ToolPanelHeader } from "./ToolPanelHeader";
 import { ToolPanelProjectBindingState } from "./ToolPanelProjectBindingState";
-import { resolvePanel, type ResolvedPanel } from "./toolPanelResolution";
+import { resolvePanel } from "./toolPanelResolution";
 import type { CodeServerState } from "../lib/codeServerAvailability";
 import { useToolPanelContextMenu } from "./useToolPanelContextMenu";
 
@@ -72,16 +67,6 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
   const [standaloneMaximized, setStandaloneMaximized] = useState(false);
   const [standaloneReloadKey, setStandaloneReloadKey] = useState(0);
   const isMaximized = externalMaximized ?? (standalone ? standaloneMaximized : maximizedPanelId === panel.id);
-  const [deviceId, setDeviceId] = useState<DevicePresetId>("responsive");
-  const [orientation, setOrientation] = useState<DeviceOrientation>("portrait");
-  const [localPreview, setLocalPreview] = useState<ResolvedPanel | null>(null);
-  const [previewPublicUrl, setPreviewPublicUrl] = useState<string | null>(null);
-  const [previewSlotId, setPreviewSlotId] = useState<number | null>(() => {
-    try {
-      const raw = window.sessionStorage.getItem(`wrapt:preview-slot:${panel.id}`);
-      return raw ? Number(raw) : null;
-    } catch { return null; }
-  });
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const surfaceRef = useRef<HTMLElement>(null);
 
@@ -125,19 +110,7 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
     return () => window.removeEventListener("message", handleT3EditorRequest);
   }, [selectProject, panel.projectId, panel.type]);
 
-  useEffect(() => {
-    if (panel.type !== "preview" || localPreview) return;
-    const queryPort = standalone ? Number(new URLSearchParams(window.location.search).get("port")) : NaN;
-    let storedPort = NaN;
-    try { storedPort = Number(window.sessionStorage.getItem(`wrapt:preview-target:${panel.id}`)); } catch { /* session storage may be unavailable */ }
-    const port = Number.isInteger(queryPort) && queryPort > 0 ? queryPort : storedPort;
-    if (Number.isInteger(port) && port > 0 && port <= 65_535) {
-      setLocalPreview({ url: `http://127.0.0.1:${port}/`, mode: "embedded", embed: true, proxyUrl: null, reason: null, targetPort: port, path: "/" });
-    }
-  }, [localPreview, panel.id, panel.type, standalone]);
-
-  const configuredPanel = resolvePanel(panel, project, codeServerMode, codeServerState);
-  const resolved = panel.type === "preview" && localPreview ? localPreview : configuredPanel;
+  const resolved = resolvePanel(panel, project, codeServerMode, codeServerState);
   const projectAssociationMissing = needsProjectAssociation
     && !project
     && projectLookup.isSuccess
@@ -182,27 +155,12 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
 
   const showAvailabilityWarning =
     !minimal && project && project.availability !== "available" && resolved?.reason === null;
-  const showPreviewStart = panel.type === "preview" && !localPreview && (configuredPanel === null || configuredPanel.reason !== null);
   const reload = () => {
     if (onReload) onReload();
     else if (standalone) setStandaloneReloadKey((key) => key + 1);
     else reloadPanel(panel.id);
   };
   const close = () => {
-    if (panel.type === "preview" && previewSlotId !== null) {
-      void apiClient.assignPreviewSlot({
-        slotId: previewSlotId,
-        targetPort: null,
-        isolate: true,
-        ...(resolved?.targetPort ? { expectedTargetPort: resolved.targetPort } : {}),
-      });
-      try {
-        window.sessionStorage.removeItem(`wrapt:preview-slot:${panel.id}`);
-        window.sessionStorage.removeItem(`wrapt:preview-target:${panel.id}`);
-      } catch {
-        // Der Server gibt den Slot trotzdem frei.
-      }
-    }
     if (onClose) onClose();
     else closePanel(panel.id);
   };
@@ -231,11 +189,6 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
     standalone={standalone}
     isMaximized={isMaximized}
     externalToolUrl={externalToolUrl}
-    deviceId={deviceId}
-    onDeviceChange={setDeviceId}
-    onRotate={() => setOrientation((current) => current === "portrait" ? "landscape" : "portrait")}
-    previewSlotId={previewSlotId}
-    previewPublicUrl={previewPublicUrl}
     onReload={reload}
     onClose={close}
     onContextMenu={openPanelMenu}
@@ -271,24 +224,6 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
       <div className="relative min-h-0 flex-1 bg-ink-950">
         {panel.type === "files" ? (
           <FileManagerPanel minimal={minimal} />
-        ) : panel.type === "preview" && resolved?.targetPort ? (
-          <PreviewSlotFrame
-            targetPort={resolved.targetPort}
-            path={resolved.path}
-            requestedSlotId={previewSlotId}
-            previewNodeId={`panel:${panel.id}`}
-            deviceId={deviceId}
-            orientation={orientation}
-            reloadKey={effectiveReloadKey}
-            showControls
-            title={`${project?.name ?? "Lokale"} Preview`}
-            onSlotAssigned={(slotId, url) => {
-              setPreviewSlotId(slotId);
-              setPreviewPublicUrl(url);
-              try { window.sessionStorage.setItem(`wrapt:preview-slot:${panel.id}`, String(slotId)); } catch { /* Session remains server-side. */ }
-            }}
-            {...(onFocus ? { onFocus } : {})}
-          />
         ) : panel.type === "terminal" || panel.type === "codex" || panel.type === "claude" ? (
           <div className="flex h-full min-h-0">
             <TerminalArea
@@ -310,11 +245,6 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
             projectId={panel.projectId}
             onRetry={() => void projectLookup.refetch()}
           />
-        ) : showPreviewStart ? (
-          <LocalPorts projectId={project?.id ?? null} projectName={project?.name ?? "dieses Projekt"} allowAllPorts onOpen={(port) => {
-            if (!port.localUrl) return;
-            setLocalPreview({ url: port.localUrl, mode: "embedded", embed: true, proxyUrl: port.proxyUrl, reason: null, targetPort: port.port, path: "/" });
-          }} />
         ) : resolved === null ? (
           <div className="flex h-full items-center justify-center p-6 text-center text-sm text-faint">
             Projektdaten werden geladen…
@@ -333,26 +263,21 @@ export function ToolPanel({ panel, project, isFocused, codeServerMode = "externa
                 <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink-600 border-t-accent" />
               </div>
             ) : null}
-            <DevicePreviewFrame
-              deviceId={panel.type === "preview" ? deviceId : "responsive"}
-              orientation={orientation}
-            >
-              <iframe
-                key={effectiveReloadKey}
-                ref={iframeRef}
-                src={panelSource}
-                title={panelTitles[panel.type]}
-                onLoad={() => setLoaded(true)}
-                onPointerDown={(event) => {
-                  event.currentTarget.focus();
-                  event.currentTarget.contentWindow?.focus();
-                }}
-                className="h-full w-full border-0 bg-white"
-                allowFullScreen
-                referrerPolicy="same-origin"
-                {...(panel.type === "t3-code" ? { allow: "local-network-access; local-network; loopback-network" } : {})}
-              />
-            </DevicePreviewFrame>
+            <iframe
+              key={effectiveReloadKey}
+              ref={iframeRef}
+              src={panelSource}
+              title={panelTitles[panel.type]}
+              onLoad={() => setLoaded(true)}
+              onPointerDown={(event) => {
+                event.currentTarget.focus();
+                event.currentTarget.contentWindow?.focus();
+              }}
+              className="h-full w-full border-0 bg-white"
+              allowFullScreen
+              referrerPolicy="same-origin"
+              {...(panel.type === "t3-code" ? { allow: "local-network-access; local-network; loopback-network" } : {})}
+            />
           </>
         ) : resolved.url ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">

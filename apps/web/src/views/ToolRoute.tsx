@@ -7,18 +7,16 @@ import { ToolPanel } from "../components/ToolPanel";
 import { EmptyState } from "../components/EmptyState";
 import type { Panel, Project } from "@wrapt/contracts";
 import { useRouteActivity } from "../lib/routeActivity";
-import { PreviewHub } from "./PreviewHub";
 import { codeServerState } from "../lib/codeServerAvailability";
 import { useEditorRuntime } from "../components/editor/runtime";
 import heroKonfigurierenBackground from "../assets/dashboard-artwork/hero-konfigurieren-surface.webp";
 
-type ProjectPanelType = "t3-code" | "code-server" | "preview" | "opencode";
+type ProjectPanelType = "t3-code" | "code-server" | "opencode";
 
 function supportsTool(project: Project, type: ProjectPanelType) {
   if (type === "t3-code") return project.links.t3Code !== null;
   if (type === "code-server") return project.links.codeServer !== null;
-  if (type === "opencode") return project.availability === "available";
-  return project.previews.length > 0;
+  return project.availability === "available";
 }
 
 function SingleTool({ type }: { type: ProjectPanelType }) {
@@ -30,16 +28,11 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
   const services = useQuery({ ...wraptQueries.services(), enabled: routeActive });
   const projects = data?.projects ?? [];
   const selected = projects.find((project) => project.id === selectedProjectId);
-  const availableProjects = projects.filter((candidate) => type === "preview" ? candidate.availability === "available" : supportsTool(candidate, type));
-  const requestedPreviewId = searchParams.get("preview");
-  const requestedPreviewProject = type === "preview" && requestedPreviewId
-    ? projects.find((candidate) => candidate.previews.some((preview) => preview.id === requestedPreviewId))
-    : undefined;
+  const availableProjects = projects.filter((candidate) => supportsTool(candidate, type));
   const project = type === "opencode"
     ? undefined
-    : requestedPreviewProject ?? (selected && (type === "preview" || supportsTool(selected, type)) ? selected : availableProjects[0]);
+    : (selected && supportsTool(selected, type) ? selected : availableProjects[0]);
   const codeServerMode = services.data?.services.find((service) => service.id === "code-server")?.mode ?? "external";
-  const previewId = type === "preview" && requestedPreviewId ? (project?.previews.find((preview) => preview.id === requestedPreviewId)?.id ?? null) : null;
   // Tiefenlink aus einer Benachrichtigung: `/t3-code?thread=…&env=…` öffnet
   // das T3-Panel mit genau diesem Thread statt der Proxy-Vollseite. Die
   // T3-Thread-Route liegt am Root (`/$environmentId/$threadId`).
@@ -68,7 +61,7 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
   }, [routeActive, t3Path, type]);
 
   if (isLoading) return <div className="flex h-full items-center justify-center text-sm text-muted">Lädt…</div>;
-  if (!project && type !== "preview" && type !== "opencode") {
+  if (!project && type !== "opencode") {
     return (
       <EmptyState
         artwork={heroKonfigurierenBackground}
@@ -87,7 +80,6 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
     id: `standalone-${type}`,
     type,
     projectId: project?.id ?? null,
-    previewId,
     reloadKey: 0,
     ...(t3Path ? { t3Path } : {}),
     ...(type === "code-server" && codeServerFolder ? { codeServerFolder } : {}),
@@ -105,4 +97,3 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
 export function T3Code() { return <SingleTool type="t3-code" />; }
 export function OpenCodeWeb() { return <SingleTool type="opencode" />; }
 export function CodeEditor() { return <SingleTool type="code-server" />; }
-export function Previews() { return <PreviewHub />; }

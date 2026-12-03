@@ -32,16 +32,16 @@ function Shell() {
   return <PersistentOutlet />;
 }
 
-function PreviewRouteSwitch() {
+function IframeRouteSwitch() {
   const navigate = useNavigate();
   return (
     <>
-      <button onClick={() => navigate("/previews")}>Preview-Hub direkt</button>
-      <button onClick={() => navigate("/preview-window")}>Preview öffnen</button>
+      <button onClick={() => navigate("/werkzeug")}>Werkzeugseite direkt</button>
+      <button onClick={() => navigate("/werkzeug-fenster")}>Werkzeug öffnen</button>
       <Routes>
         <Route element={<Shell />}>
-          <Route path="/preview-window" element={<iframe title="Lokale Preview" />} />
-          <Route path="/previews" element={<p>Preview-Hub</p>} />
+          <Route path="/werkzeug-fenster" element={<iframe title="Eingebettete Seite" />} />
+          <Route path="/werkzeug" element={<p>Werkzeugseite</p>} />
         </Route>
       </Routes>
     </>
@@ -102,20 +102,20 @@ describe("PersistentOutlet", () => {
     expect(mountsA).toBe(1);
   });
 
-  it("behält dasselbe Preview-iframe beim Wechsel zwischen Preview und Hub", () => {
+  it("behält dasselbe iframe beim Wechsel zwischen Werkzeug und Fenster", () => {
     const { container } = render(
-      <MemoryRouter initialEntries={["/preview-window"]}>
-        <PreviewRouteSwitch />
+      <MemoryRouter initialEntries={["/werkzeug-fenster"]}>
+        <IframeRouteSwitch />
       </MemoryRouter>,
     );
-    const iframe = container.querySelector("iframe[title='Lokale Preview']");
+    const iframe = container.querySelector("iframe[title='Eingebettete Seite']");
     expect(iframe).not.toBeNull();
 
-    expect(container.querySelector("iframe[title='Lokale Preview']")).toBe(iframe);
-    fireEvent.click(screen.getByText("Preview-Hub direkt"));
-    expect(container.querySelector("iframe[title='Lokale Preview']")).toBe(iframe);
-    fireEvent.click(screen.getByText("Preview öffnen"));
-    expect(container.querySelector("iframe[title='Lokale Preview']")).toBe(iframe);
+    expect(container.querySelector("iframe[title='Eingebettete Seite']")).toBe(iframe);
+    fireEvent.click(screen.getByText("Werkzeugseite direkt"));
+    expect(container.querySelector("iframe[title='Eingebettete Seite']")).toBe(iframe);
+    fireEvent.click(screen.getByText("Werkzeug öffnen"));
+    expect(container.querySelector("iframe[title='Eingebettete Seite']")).toBe(iframe);
   });
 
   it("entfernt die älteste inaktive Route und führt ihren Cleanup aus", () => {

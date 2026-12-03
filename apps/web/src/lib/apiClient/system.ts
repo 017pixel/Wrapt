@@ -6,7 +6,6 @@ import {
   contextMenuConfigResponseSchema,
   healthResponseSchema,
   hermesSettingsResponseSchema,
-  localPortsResponseSchema,
   mascotConfigResponseSchema,
   operationalMetricsSchema,
   readinessResponseSchema,
@@ -55,5 +54,4 @@ export const systemApi = {
   serverSummary: (signal?: AbortSignal) => request("/server/summary", serverSummarySchema, signal),
   serverMetrics: (signal?: AbortSignal) => request("/server/metrics", serverMetricsSchema, signal),
   services: (signal?: AbortSignal) => request("/services", servicesResponseSchema, signal),
-  localPorts: (signal?: AbortSignal) => request("/local-ports", localPortsResponseSchema, signal),
 };

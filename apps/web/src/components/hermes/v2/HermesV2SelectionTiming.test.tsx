@@ -84,7 +84,7 @@ beforeEach(async () => {
   });
   vi.spyOn(projectsApi, "projects").mockResolvedValue({ projects: [], projectsRoot: "/synthetic", recentLimit: 10 });
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
-  useLayoutStore.setState({ panels: [{ id: "host-node", type: "hermes", projectId: null, previewId: null,
+  useLayoutStore.setState({ panels: [{ id: "host-node", type: "hermes", projectId: null,
     reloadKey: 0, hermesAdminPath: "/chat?resume=saved" }] });
   creation = undefined;
   await import("../HermesShell");

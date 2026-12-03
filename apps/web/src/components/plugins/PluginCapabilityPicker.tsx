@@ -15,7 +15,6 @@ const surfaceOptions: Array<{ value: PluginSurface; label: string; description: 
   { value: "overlay", label: "Overlay", description: "Kleine kontextbezogene Zusatzfläche." },
   { value: "bottom-sheet", label: "Bottom Sheet", description: "Mobile Fläche für Aktionen und Details." },
   { value: "context-menu", label: "Kontextmenü", description: "Aktion am aktuellen Host-Kontext." },
-  { value: "preview", label: "Preview", description: "Aktion oder Anzeige für eine Preview." },
 ];
 
 const capabilityKinds: Array<{ value: PluginCapability["kind"]; label: string }> = [

@@ -1,12 +1,11 @@
 import { useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import type { DashboardSection, LocalPort } from "@wrapt/contracts";
+import type { DashboardSection } from "@wrapt/contracts";
 import { InfoIcon, NetworkIcon } from "../components/icons";
 import { wraptQueries } from "../lib/queryOptions";
 import { getDashboardArtwork } from "../lib/dashboardArtwork";
 import { allDashboardSections, isDashboardSectionVisible, useDashboardPreferences } from "../stores/dashboardPreferences";
-import { useLayoutStore } from "../stores/layout";
 import { useRouteActivity } from "../lib/routeActivity";
 import { ContentDialog } from "../components/ModalDialog";
 import { DashboardHeader, deriveSystemState, ServerDiagnosticsPanel } from "./DashboardSystemPanels";
@@ -32,7 +31,6 @@ export function Dashboard() {
   const artworkEnabled = useDashboardPreferences((state) => state.artworkEnabled);
   const artworkId = useDashboardPreferences((state) => state.artworkId);
   const artwork = getDashboardArtwork(artworkId);
-  const selectProject = useLayoutStore((state) => state.selectProject);
   const visible = (section: DashboardSection) => isDashboardSectionVisible(config, hiddenSections, section);
   const orderFor = (...sections: DashboardSection[]) => (Math.min(
     ...sections.map((section) => {
@@ -60,7 +58,6 @@ export function Dashboard() {
   const diagnostics = useQuery({ ...wraptQueries.operationalMetrics(refresh?.operationalMetricsMilliseconds), enabled: routeActive });
   const services = useQuery({ ...wraptQueries.services(refresh?.servicesMilliseconds), enabled: routeActive && (servicesVisible || wraptVisible) });
   const projects = useQuery({ ...wraptQueries.projects(), enabled: routeActive && (runtimeVisible || projectActivityVisible) });
-  const ports = useQuery({ ...wraptQueries.localPorts(refresh?.localPortsMilliseconds), enabled: routeActive && runtimeVisible });
   const sessions = useQuery({ ...wraptQueries.terminalSessions(refresh?.terminalSessionsMilliseconds), enabled: routeActive && runtimeVisible });
   const health = useQuery({ ...wraptQueries.health(refresh?.healthMilliseconds), enabled: routeActive && wraptVisible });
   const updateStatus = useQuery({ ...wraptQueries.updateStatus(), refetchOnWindowFocus: true, enabled: routeActive && wraptVisible });
@@ -100,10 +97,6 @@ export function Dashboard() {
     },
   );
 
-  const openPort = (port: LocalPort) => {
-    if (port.projectId) selectProject(port.projectId);
-    navigate("/previews");
-  };
   const visibleCount = allDashboardSections.filter(visible).length;
   const retryCoreData = () => {
     void Promise.all([summary, readiness, metrics, diagnostics].map((query) => query.refetch()));
@@ -140,7 +133,7 @@ export function Dashboard() {
         <div className="dash-bento">
           <CodePluginSurface surface="dashboard" builtins={[
             { id: "wrapt.dashboard.section.server", surface: "dashboard", title: "Server", order: orderFor("server"), children: serverVisible ? <ServerDiagnosticsPanel summary={summary} metrics={metrics} summaryStale={summaryStale} metricsStale={metricsStale} showError={false} /> : null },
-            { id: "wrapt.dashboard.section.runtime", surface: "dashboard", title: "Laufende Arbeit", order: orderFor("runtime"), children: runtimeVisible ? <RuntimePanel ports={ports} sessions={sessions} projects={projects} onOpenPort={openPort} /> : null },
+            { id: "wrapt.dashboard.section.runtime", surface: "dashboard", title: "Laufende Arbeit", order: orderFor("runtime"), children: runtimeVisible ? <RuntimePanel sessions={sessions} projects={projects} /> : null },
             { id: "wrapt.dashboard.section.wrapt", surface: "dashboard", title: "Wrapt", order: orderFor("wrapt"), children: wraptVisible ? (
               <DashboardWraptPanel
                 health={health}

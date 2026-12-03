@@ -14,7 +14,7 @@ afterEach(() => {
 const project = {
   id: "wrapt", name: "Wrapt", description: "Workbench", path: "/tmp/wrapt", enabled: true, sortOrder: 1,
   availability: "available", activity: { lastWorkbenchUseAt: null, lastFilesystemChangeAt: null, lastGitCommitAt: null, effectiveAt: null },
-  previews: [], links: { t3Code: null, codeServer: "https://editor.example.test" },
+  links: { t3Code: null, codeServer: "https://editor.example.test" },
 } satisfies Project;
 
 function RoutePath() {

@@ -96,7 +96,7 @@ describe("SettingsEasterEggs", () => {
     const toggle = screen.getByRole("switch", { name: "Dashboard-Hintergrund anzeigen" });
     const artwork = screen.getByRole("radio", { name: "Arbeitsbereich" }) as HTMLInputElement;
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(screen.getAllByRole("radio")).toHaveLength(18);
+    expect(screen.getAllByRole("radio")).toHaveLength(17);
 
     fireEvent.click(artwork);
     fireEvent.click(toggle);
@@ -114,7 +114,7 @@ describe("SettingsEasterEggs", () => {
     const thumbnails = screen
       .getAllByRole("radio")
       .map((radio) => radio.parentElement?.querySelector("img")?.getAttribute("src") ?? "");
-    expect(thumbnails).toHaveLength(18);
+    expect(thumbnails).toHaveLength(17);
     for (const source of thumbnails) expect(source).toMatch(/-thumb\.webp$/);
   });
 
