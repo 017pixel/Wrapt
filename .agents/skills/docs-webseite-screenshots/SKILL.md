@@ -43,7 +43,7 @@ Dieser Skill pflegt die einzige Bildquelle für Dokumentationsseite **und** READ
 
 ## Sicher aufnehmen
 
-- Produktbilder entstehen aus einer isolierten Demo-Instanz mit neutralen Daten. Verwende niemals die laufende Workbench, persönliche Konten, Nutzer-Previews oder produktive T3-/Code-Server-Sitzungen.
+- Produktbilder entstehen aus einer isolierten Demo-Instanz mit neutralen Daten. Verwende niemals die laufende Workbench, persönliche Konten, laufende Devserver oder produktive T3-/Code-Server-Sitzungen.
 - Für die Wrapt-Fixture gelten die Port-, Build-, Start- und Aufräumregeln aus `.agents/skills/landingpage-screenshots/SKILL.md`. Der Standard-Portbereich ist `3410..3540`. Das Startskript prüft ihn und bricht bei belegten Ports ab.
 - Vor dem Start der Fixture muss der Web-Build außerhalb von `apps/web/dist` liegen:
 

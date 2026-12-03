@@ -1,6 +1,6 @@
 ---
 name: landingpage-screenshots
-description: Aktualisiert die Screenshots der Wrapt-Landingpage aus einer isolierten Demo-Instanz mit reinen Dummy-Daten. Verwendet diesen Skill, wenn die Landingpage-Screenshots erneuert werden sollen ("Screenshots aktualisieren", "Bilder neu aufnehmen", "Aufnahmen der Landingpage", "Landingpage-Assets erneuern") oder wenn sich UI, Inhalte oder Demo-Daten geändert haben und die neun PNGs unter "Landing Page/assets/" neu entstehen sollen.
+description: Aktualisiert die Screenshots der Wrapt-Landingpage aus einer isolierten Demo-Instanz mit reinen Dummy-Daten. Verwendet diesen Skill, wenn die Landingpage-Screenshots erneuert werden sollen ("Screenshots aktualisieren", "Bilder neu aufnehmen", "Aufnahmen der Landingpage", "Landingpage-Assets erneuern") oder wenn sich UI, Inhalte oder Demo-Daten geändert haben und die acht PNGs unter "Landing Page/assets/" neu entstehen sollen.
 ---
 
 # Landingpage-Screenshots aktualisieren
@@ -9,8 +9,8 @@ Kanonischer Ablauf für alle Werkzeuge (Codex, OpenCode und andere). OpenCode
 liest zusätzlich den Verweis unter `.opencode/skills/landingpage-screenshots/`,
 der auf diese Datei zeigt.
 
-Dieser Skill beschreibt den kompletten Ablauf, mit dem die zehn Produktaufnahmen
-der Landingpage in `Landing Page/assets/` neu entstehen (acht Desktop-Motive,
+Dieser Skill beschreibt den kompletten Ablauf, mit dem die acht Produktaufnahmen
+der Landingpage in `Landing Page/assets/` neu entstehen (sechs Desktop-Motive,
 zwei Handy-Motive). Alle Aufnahmen kommen aus einer isolierten Wrapt-Instanz mit
 erfundenen Daten; die laufende Workbench wird dafür nicht angefasst.
 
@@ -18,7 +18,7 @@ erfundenen Daten; die laufende Workbench wird dafür nicht angefasst.
 
 - Keine Neustarts der laufenden Workbench: kein `pnpm dev`, keine `scripts/restart-*.sh`,
   kein `systemctl`, kein Kill auf Port 3010, 3773 oder 5173.
-- Keine Preview-Sessions oder Devserver des Nutzers stoppen.
+- Keine laufenden Devserver des Nutzers stoppen.
 - Nicht `apps/web/dist` überschreiben. Der Web-Build für die Fixture läuft in einen
   Temp-Ordner (`WRAPT_E2E_WEB_OUT_DIR`).
 - Keine echten Namen, Hostnamen, Pfade (`/Users/...`), E-Mails oder Tokens in Bildern.
@@ -50,8 +50,7 @@ SQLite, Dummy-Projekte, Dummy-Accounts und Notizen neu an.
 Ohne `--reset` werden vorhandene Dummy-Daten weiterverwendet (schneller).
 Der Starter prüft alle Ports selbst und bricht bei Belegung ab.
 
-Ports: App 3410, T3 3411, OpenCode Web 3412, Preview-Slots 3420..,
-Preview-Devserver 3440, CodexBar-Ersatz 3530, Slot-Origins 3510..
+Ports: App 3410, T3 3411, OpenCode Web 3412, CodexBar-Ersatz 3530.
 Web-App: `http://127.0.0.1:3410/wrapt/`, Health: `/api/v1/health`.
 
 ### 3. Aufnehmen
@@ -112,7 +111,7 @@ Der Ablauf passt gut zu zwei Subagenten, der Hauptagent prüft selbst:
   Dashboard-Box bei 360/390/430 px), prüft die Fixture-API auf Dummy-Daten und
   baut die Landingpage selbst.
 
-## Die neun Motive
+## Die acht Motive
 
 | Datei | Route/Zustand | Format | Dummy-Daten |
 | --- | --- | --- | --- |
@@ -120,15 +119,14 @@ Der Ablauf passt gut zu zwei Subagenten, der Hauptagent prüft selbst:
 | `wrapt-mobil.png` | `/wrapt/` bei 390×844, kompakte Statusbox oben | 390×844 | dieselben Daten wie Dashboard |
 | `wrapt-mobil-notizen.png` | `/wrapt/notizen` bei 390×844, Notiz „Onboarding-Checkliste“ geöffnet | 390×844 | Notizbaum mit Checkliste und Callout |
 | `wrapt-terminal.png` | `/wrapt/terminal`, genau zwei Sitzungen „Nordlicht“ und „Feldnotiz“, cwd-Zeile ausgeblendet | 1440×900 | Demo-Git-Repos, Prompt `demo-server:nordlicht demo$` |
-| `wrapt-previews.png` | `/wrapt/previews`, Dev-Server „Nordlicht“ läuft, Logs sichtbar | 1440×900 | Projekt Nordlicht, Port 3440 |
 | `wrapt-plugins.png` | `/wrapt/plugins`, Übersicht mit Tab „Allgemein“ | 1440×900 | Status, eigene Plugins, Code-Plugins und Katalog aus `tests/fixtures/extension-catalog` |
 | `wrapt-themes.png` | `/wrapt/settings` → Design, Theme-Raster zentriert, „T3 Code“ aktiv | 1440×900 | zehn Presets aus `appearance-palettes.ts` |
 | `wrapt-usage.png` | `/wrapt/usage`, Limits und Banked Resets gefüllt | 1440×900 | Accounts arbeit, privat, opencode-demo; Limits aus dem CodexBar-Ersatz |
 | `wrapt-notes.png` | `/wrapt/notizen`, Notiz „Release 1.23 vorbereiten“ geöffnet | 1440×900 | Notizbaum mit Onboarding, Tastenkürzeln, Ideen |
 
 Verwendung auf der Seite: `wrapt-dashboard` und `wrapt-mobil` im Hero,
-`wrapt-terminal` in `#werkzeuge`, `wrapt-previews` in `#previews`,
-`wrapt-themes` in `#themes`, `wrapt-usage` in `#nutzung`, `wrapt-notes` in
+`wrapt-terminal` in `#werkzeuge`, `wrapt-themes` in `#themes`,
+`wrapt-usage` in `#nutzung`, `wrapt-notes` in
 `#notizen`, `wrapt-plugins` in `#erweiterungen`.
 Im Abschnitt `#mobile` stehen `wrapt-mobil` und `wrapt-mobil-notizen` als Paar
 nebeneinander (`.shots`); das Handy im Hero ist bewusst unten rechts versetzt
@@ -140,7 +138,7 @@ und ragt ein paar Pixel über die Desktopfläche hinaus.
 | --- | --- |
 | `scripts/start-screenshot-server.mjs` | Isolierte Instanz: Ports, Config, Env, tmux-Socket `wrapt-screenshots`, Root, PID, Log |
 | `scripts/lib/screenshot-fixtures.mjs` | Drei Beispielprojekte mit Git-Historie, `projects.local.json`, Extension-Katalog, Dummy-Auth-Dateien, neutraler Shell-Prompt |
-| `scripts/lib/screenshot-seed.mjs` | Seed über die HTTP-API: Theme `t3-code`, Accounts, CodexBar-Sync, Notizen, Projektaktivität, Preview-Devserver |
+| `scripts/lib/screenshot-seed.mjs` | Seed über die HTTP-API: Theme `t3-code`, Accounts, CodexBar-Sync, Notizen, Projektaktivität |
 | `scripts/lib/screenshot-codexbar-fixture.mjs` | CodexBar-Ersatz auf Port Basis+120 mit erfundenen Limits und Kosten |
 | `scripts/lib/screenshot-metrics-warmup.mjs` | Füllt den In-Memory-Messverlauf vor der Aufnahme, damit die CPU-Kurve nicht fast leer ist |
 | `scripts/capture-landing-screenshots.mjs` | Playwright-Aufnahme aller neun Motive inklusive Route-Interception und Nachskalierung; einzelne Motive per Argument, z. B. `mobil-notizen` |
@@ -156,8 +154,8 @@ und ragt ein paar Pixel über die Desktopfläche hinaus.
 - **Terminal-Pfade:** Laufende Sitzungen zeigen ihren cwd. Vor der Aufnahme
   Workspace und Sitzungen leeren, zwei Sitzungen anlegen, umbenennen und die
   cwd-Zeile per injiziertem Style ausblenden.
-- **Langer tmux-Socket:** `TMUX_TMPDIR=/tmp` und eigener Socket, sonst scheitert
-  der Preview-Devserver an zu langen Pfaden.
+- **Langer tmux-Socket:** `TMUX_TMPDIR=/tmp` und eigener Socket, sonst scheitern
+  Terminal-Sitzungen an zu langen Pfaden.
 - **Theme-Flächen:** Vor der Aufnahme Preset `t3-code` setzen, sonst kann eine
   abweichende Palette im Bild landen.
 - **Version im Bild:** Die Statusleiste zeigt die Version aus `/api/v1/health`.

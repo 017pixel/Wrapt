@@ -188,6 +188,29 @@ werden dabei nie gelöscht, sondern verschoben und gesichert.
 
 ---
 
+## 4c. Projekt-Skills global verlinken (optional)
+
+Wrapt bringt eigene Skills unter `.agents/skills` mit. Im Projekt funktionieren
+sie direkt. Für andere Projekte lassen sie sich in die globalen Skill-Ordner
+der Harnesses verlinken.
+
+Frage den Benutzer vorher, ob er das möchte. Zeige die erkannten Ziele:
+
+```bash
+bash scripts/install-skills.sh --check
+```
+
+Bei Zustimmung:
+
+```bash
+bash scripts/install-skills.sh
+```
+
+Das Skript erkennt OpenCode, Claude Code, Codex und Hermes an ihren Ordnern
+oder CLIs. Es verlinkt nur, überschreibt keine echten Ordner und lässt fremde
+Links unangetastet. Entfernen mit `bash scripts/install-skills.sh --uninstall`.
+Es gibt keine Annahme über einen bestimmten persönlichen Skill-Ordner.
+
 ## 5. Verifikation (führt der Agent selbst durch)
 
 1. **Health-Check:**
