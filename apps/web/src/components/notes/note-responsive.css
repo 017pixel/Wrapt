@@ -17,7 +17,7 @@
   .notes-sidebar {
     position: absolute;
     isolation: isolate;
-    z-index: 30;
+    z-index: 190;
     top: 0;
     bottom: 0;
     left: 0;
@@ -218,4 +218,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .notes-sidebar { transition: none; }
+}
+
+/* Der globale Navigationsgriff liegt auf kompakten Shells oben links.
+   Der Notiz-Kopf rückt daneben, damit sein eigener Griff erreichbar bleibt. */
+@media (max-width: 767px), (max-height: 600px) and (max-width: 960px) {
+  .notes-note-head { padding-left: 56px; }
 }

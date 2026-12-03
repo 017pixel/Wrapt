@@ -1,7 +1,7 @@
 @layer components {
   .terminal-sidebar.is-drawer {
     position: fixed;
-    z-index: 50;
+    z-index: 190;
     top: var(--visual-viewport-offset, 0px);
     bottom: 0;
     left: 0;
@@ -113,3 +113,8 @@
    Terminalraster auf der Flächenfarbe des Terminals, statt als schwarzer
    Rand zu erscheinen. */
 .terminal-viewport .xterm-viewport { background-color: var(--color-ink-950); }
+
+/* Platz für den globalen Navigationsgriff auf kompakten Shells. */
+@media (max-width: 767px), (max-height: 600px) and (max-width: 960px) {
+  .terminal-area-main > .terminal-sidebar-reopen { margin-left: 52px; }
+}
