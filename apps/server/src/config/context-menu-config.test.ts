@@ -40,7 +40,7 @@ describe("Rechtsklick-Konfiguration", () => {
     persistContextMenuConfig(directory, {
       enabled: false,
       quickActions: { mode: "manual", manual: ["wrapt.files.navigation.main"] },
-      surfaces: { "host.context-menu.preview": { enabled: false } },
+      surfaces: { "host.context-menu.file": { enabled: false } },
       statusBar: { fontSizePx: 15, alwaysShowLimits: true },
     });
 

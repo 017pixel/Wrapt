@@ -11,14 +11,14 @@ export const WRAPT_LIMITS = {
 
 // `notion` und `browser` bleiben als lesbare Legacy-Typen erhalten. Neue Knoten
 // werden dafür nicht mehr angeboten, bestehende Arbeitsflächen dürfen sie aber
-// nie verlieren.
-export const panelTypeSchema = z.enum(["t3-code", "code-server", "preview", "browser", "terminal", "codex", "claude", "opencode", "files", "hermes", "notion"]);
+// nie verlieren. `preview`-Panels entfallen ganz; der Layout-Parser verwirft
+// sie beim Laden und behält die restliche Arbeitsfläche.
+export const panelTypeSchema = z.enum(["t3-code", "code-server", "browser", "terminal", "codex", "claude", "opencode", "files", "hermes", "notion"]);
 
 export const panelSchema = z.object({
   id: z.string().min(1),
   type: panelTypeSchema,
   projectId: z.string().nullable(),
-  previewId: z.string().nullable(),
   reloadKey: z.number().int().nonnegative(),
   // Nur noch ein Legacy-Feld früherer Browser-Panels. Optional, damit bestehende
   // gespeicherte Arbeitsflächen kompatibel bleiben.

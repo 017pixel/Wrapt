@@ -98,51 +98,6 @@ export function validateRequirements(manifest: ExtensionManifestInput, context: 
     }
 
     if (
-      manifest.contributes.previews?.some((item) => item.kind === "target") ===
-        true &&
-      manifest.entrypoints.ui === undefined &&
-      manifest.entrypoints.server === undefined
-    ) {
-      context.addIssue({
-        code: "custom",
-        message:
-          "Preview Target Contributions benötigen einen UI- oder Server-Entrypoint für ihren Provider.",
-        path: ["entrypoints"],
-      });
-    }
-
-    if (
-      manifest.contributes.previews?.some((item) => item.kind === "target") ===
-        true &&
-      !manifest.permissions.some(
-        (request) => request.permission === "preview.read",
-      )
-    ) {
-      context.addIssue({
-        code: "custom",
-        message:
-          "Preview Target Contributions müssen die Permission preview.read anfordern.",
-        path: ["permissions"],
-      });
-    }
-
-    if (
-      manifest.contributes.previews?.some(
-        (item) => item.kind === "target" && item.sessionAccess === "manage",
-      ) === true &&
-      !manifest.permissions.some(
-        (request) => request.permission === "preview.manage",
-      )
-    ) {
-      context.addIssue({
-        code: "custom",
-        message:
-          "Verwaltende Preview Targets müssen die Permission preview.manage anfordern.",
-        path: ["permissions"],
-      });
-    }
-
-    if (
       manifest.contributes.agentTools !== undefined &&
       manifest.entrypoints.server === undefined
     ) {

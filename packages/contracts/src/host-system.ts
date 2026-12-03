@@ -76,7 +76,6 @@ export const dashboardConfigSchema = z.object({
     summaryMilliseconds: z.number().int().min(1_000).max(300_000).default(30_000),
     metricsMilliseconds: z.number().int().min(1_000).max(120_000).default(5_000),
     servicesMilliseconds: z.number().int().min(1_000).max(120_000).default(5_000),
-    localPortsMilliseconds: z.number().int().min(1_000).max(120_000).default(5_000),
     terminalSessionsMilliseconds: z.number().int().min(1_000).max(30_000).default(3_000),
     operationalMetricsMilliseconds: z.number().int().min(1_000).max(120_000).default(5_000),
     usageMilliseconds: z.number().int().min(10_000).max(600_000).default(60_000),
@@ -247,23 +246,6 @@ export const serviceSchema = z.object({
 
 export const servicesResponseSchema = z.object({ services: z.array(serviceSchema) });
 
-export const localPortSchema = z.object({
-  port: z.number().int().min(1).max(65_535),
-  address: z.string().min(1),
-  process: z.string().min(1).nullable(),
-  pid: z.number().int().positive().nullable().default(null),
-  projectId: z.string().min(1).nullable().default(null),
-  projectName: z.string().min(1).nullable().default(null),
-  protocol: z.enum(["http", "https", "unknown"]),
-  localUrl: z.url().nullable(),
-  proxyUrl: z.string().startsWith("/").nullable(),
-});
-
-export const localPortsResponseSchema = z.object({
-  ports: z.array(localPortSchema),
-  scannedAt: isoDateSchema,
-});
-
 export const commandSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   name: z.string().min(1),
@@ -312,10 +294,6 @@ export type ServiceMode = z.infer<typeof serviceModeSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 
 export type ServicesResponse = z.infer<typeof servicesResponseSchema>;
-
-export type LocalPort = z.infer<typeof localPortSchema>;
-
-export type LocalPortsResponse = z.infer<typeof localPortsResponseSchema>;
 
 export type CommandReference = z.infer<typeof commandSchema>;
 

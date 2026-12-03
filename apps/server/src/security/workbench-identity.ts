@@ -24,8 +24,6 @@ const protectedPrefixes = [
 
 // Inventar der ungeschützten API-Pfade (A-010, S-004): Diese Routen prüfen die
 // Workbench-Identität bewusst nicht, weil sie eigene Capability-Token tragen.
-// - /api/v1/previews/doctor/* — Preview-Doctor, Loopback + Capability-Token
-//   (siehe previews/routes.ts requireCapability).
 // - /api/v1/editor/* — Open-in-Editor, Loopback + Capability-Token
 //   (siehe services/editorOpen.ts). Der WebSocket /editor/ws verlangt Same-Origin.
 // - /api/v1/health — lesender Liveness-Punkt ohne Identität (S-008).
@@ -33,7 +31,6 @@ const protectedPrefixes = [
 // Origin-/Fetch-Metadata-Header (CLI, systemd) passieren requireMutationOrigin
 // still, Browser-Mutationen mit fremder Origin werden mit 403 abgelehnt.
 const unprotectedApiPrefixes = [
-  "/api/v1/previews/doctor/",
   "/api/v1/editor/",
 ];
 

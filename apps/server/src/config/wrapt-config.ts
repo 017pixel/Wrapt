@@ -145,37 +145,6 @@ export const wraptConfigSchema = z.object({
     taskPollSeconds: z.number().int().min(2).max(120).default(6),
     resultPollSeconds: z.number().int().min(5).max(300).default(20),
   }).prefault({}),
-  previews: z.object({
-    // Ausschließlich diese Ports dürfen Projektlaufzeiten für HTTP-, WebSocket-,
-    // Frontend- und Backend-Dienste verwenden. Die Reihenfolge ist zugleich die
-    // automatische Vergabepriorität.
-    allowedProjectPorts: z.array(z.number().int().min(1_024).max(65_535)).min(1).max(128)
-      .default([1234, 1223, 8000, 8080, 8888, 4444, 1233, 6000, 6060, 4040, ...Array.from({ length: 40 }, (_, index) => 16000 + index)]),
-    slotPorts: z.array(z.number().int().min(1).max(65_535)).min(1).max(128)
-      .default(Array.from({ length: 60 }, (_, index) => 3901 + index)),
-    publicPorts: z.array(z.number().int().min(1).max(65_535)).min(1).max(128)
-      .default([...Array.from({ length: 12 }, (_, index) => 8451 + index), ...Array.from({ length: 48 }, (_, index) => 8511 + index)]),
-    // Feature-Flags der Preview-Überarbeitung. Jede Teilfunktion lässt sich einzeln
-    // zurückrollen, ohne Daten zu verlieren (siehe plans/02, Abschnitt 17/18).
-    gatewayV2Enabled: z.boolean().default(false),
-    bridgeEnabled: z.boolean().default(false),
-    diagnosticsEnabled: z.boolean().default(false),
-    storageSyncMode: z.enum(["off", "opt-in"]).default("off"),
-    slotResetEnabled: z.boolean().default(false),
-    maxInjectableHtmlBytes: z.number().int().min(65_536).max(16 * 1024 * 1024).default(2_097_152),
-    diagnosticRetentionDays: z.number().int().min(1).max(7).default(7),
-    diagnosticMaxEventBytes: z.number().int().min(1_024).max(262_144).default(65_536),
-    diagnosticMaxBatchBytes: z.number().int().min(4_096).max(1_048_576).default(262_144),
-    diagnosticMaxDailyBytes: z.number().int().min(1_048_576).max(536_870_912).default(33_554_432),
-    diagnosticMaxTotalBytes: z.number().int().min(1_048_576).max(2_147_483_648).default(134_217_728),
-    localStorageMaxBytes: z.number().int().min(1_024).max(1_048_576).default(262_144),
-    localStorageMaxKeys: z.number().int().min(1).max(10_000).default(1_000),
-    // Preview Hub: festes Programm, begrenzte Logansicht und Startwartezeit.
-    // Das eigentliche Kommando bleibt unveränderlich `npm run dev`.
-    npmExecutable: z.string().min(1).default("npm"),
-    devServerLogBytes: z.number().int().min(16_384).max(262_144).default(131_072),
-    devServerStartTimeoutMs: z.number().int().min(1_000).max(60_000).default(15_000),
-  }).prefault({}),
   // Werkzeug „KI-Skills": bearbeitet den globalen Harness-Ordner (AGENTS.md + Skills).
   // Alle Pfade sind optional; ohne Angabe werden sie aus `system.homeDirectory` abgeleitet.
   // Persönliche Pfade gehören ausschließlich in `wrapt.local.json`.
@@ -237,47 +206,17 @@ export const wraptConfigSchema = z.object({
     healthTimeoutSeconds: z.number().int().positive().default(60),
   }).prefault({}),
 }).superRefine((config, context) => {
-  if (config.previews.slotPorts.length !== config.previews.publicPorts.length) {
-    context.addIssue({ code: "custom", path: ["previews"], message: "Interne und öffentliche Preview-Ports müssen gleich viele Einträge enthalten." });
-  }
-  if (new Set(config.previews.slotPorts).size !== config.previews.slotPorts.length) {
-    context.addIssue({ code: "custom", path: ["previews", "slotPorts"], message: "Interne Preview-Ports müssen eindeutig sein." });
-  }
-  if (new Set(config.previews.publicPorts).size !== config.previews.publicPorts.length) {
-    context.addIssue({ code: "custom", path: ["previews", "publicPorts"], message: "Öffentliche Preview-Ports müssen eindeutig sein." });
-  }
-  if (new Set(config.previews.allowedProjectPorts).size !== config.previews.allowedProjectPorts.length) {
-    context.addIssue({ code: "custom", path: ["previews", "allowedProjectPorts"], message: "Erlaubte Projektports müssen eindeutig sein." });
-  }
-  const internalAndPublic = [...config.previews.slotPorts, ...config.previews.publicPorts];
-  if (new Set(internalAndPublic).size !== internalAndPublic.length) {
-    context.addIssue({ code: "custom", path: ["previews"], message: "Interne und öffentliche Preview-Ports dürfen sich nicht überschneiden." });
-  }
-  if (config.previews.slotPorts.includes(config.t3.port)) {
-    context.addIssue({ code: "custom", path: ["previews", "slotPorts"], message: "Ein interner Preview-Port kollidiert mit T3 Code." });
-  }
-  if (config.previews.slotPorts.includes(config.opencodeWeb.port)) {
-    context.addIssue({ code: "custom", path: ["previews", "slotPorts"], message: "Ein interner Preview-Port kollidiert mit OpenCode Web." });
-  }
-  if (config.previews.publicPorts.includes(config.tailscale.httpsPort)) {
-    context.addIssue({ code: "custom", path: ["previews", "publicPorts"], message: "Ein öffentlicher Preview-Port kollidiert mit dem Workbench-HTTPS-Port." });
-  }
-  const reservedProjectPort = config.previews.allowedProjectPorts.find((port) =>
-    internalAndPublic.includes(port) || port === config.tailscale.httpsPort || port === config.t3.port || port === config.hermes.port);
-  if (reservedProjectPort !== undefined) {
-    context.addIssue({ code: "custom", path: ["previews", "allowedProjectPorts"], message: `Projektport ${reservedProjectPort} kollidiert mit einem Workbench-Dienst.` });
-  }
   if (!isLoopbackHost(config.hermes.host)) {
     context.addIssue({ code: "custom", path: ["hermes", "host"], message: "Das Hermes-Dashboard darf nur an Loopback binden." });
   }
   if (!isLoopbackHost(config.opencodeWeb.host)) {
     context.addIssue({ code: "custom", path: ["opencodeWeb", "host"], message: "OpenCode Web darf nur an Loopback binden." });
   }
-  const reservedPorts = [config.t3.port, config.opencodeWeb.port, ...config.previews.slotPorts, ...config.previews.publicPorts];
+  const reservedPorts = [config.t3.port, config.opencodeWeb.port];
   if (reservedPorts.includes(config.hermes.port)) {
     context.addIssue({ code: "custom", path: ["hermes", "port"], message: "Der Hermes-Port kollidiert mit einem bereits belegten Port." });
   }
-  if (reservedPorts.includes(config.t3.port) && config.t3.port === config.opencodeWeb.port) {
+  if (config.t3.port === config.opencodeWeb.port) {
     context.addIssue({ code: "custom", path: ["opencodeWeb", "port"], message: "Der OpenCode-Web-Port kollidiert mit T3 Code." });
   }
 });

@@ -82,12 +82,6 @@ export const operationalMetricsSchema = z.object({
     historyBytes: z.number().int().nonnegative(),
     conflictBackupBytes: z.number().int().nonnegative(),
   }).default({ historyBytes: 0, conflictBackupBytes: 0 }),
-  preview: z.object({
-    totalSlots: z.number().int().nonnegative(),
-    freeSlots: z.number().int().nonnegative(),
-    resettingSlots: z.number().int().nonnegative(),
-    quarantinedSlots: z.number().int().nonnegative(),
-  }),
   extensions: z.object({
     quarantined: z.number().int().nonnegative(),
     recoveredTransientOperations: z.number().int().nonnegative(),

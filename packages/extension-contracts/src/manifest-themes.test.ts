@@ -288,14 +288,6 @@ describe("Extension Manifest: themes", () => {
       ).toBe(false);
       expect(
         extensionContributionsV1Schema.safeParse({
-          previews: validManifest.contributes.previews,
-        }).success,
-      ).toBe(true);
-      expect(
-        extensionContributionsV1Schema.safeParse({ previews: [] }).success,
-      ).toBe(false);
-      expect(
-        extensionContributionsV1Schema.safeParse({
           agentTools: [
             {
               id: "workbench.agent-tasks.agent-tool.create",

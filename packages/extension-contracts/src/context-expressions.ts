@@ -14,7 +14,6 @@ export const hostContextKeys = [
   "host.surface",
   "host.platform",
   "host.terminal.focused",
-  "host.preview.focused",
   "host.agent.focused",
 ] as const;
 

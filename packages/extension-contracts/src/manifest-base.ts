@@ -41,7 +41,6 @@ import {
   semanticVersionSchema,
 } from "./versioning.js";
 import { extensionPermissionRequestsSchema } from "./permissions.js";
-import { previewContributionsSchema } from "./preview-contributions.js";
 import { realtimeContributionsSchema } from "./realtime-contributions.js";
 import { scheduledJobContributionsSchema } from "./scheduled-job-contributions.js";
 import { settingsContributionsSchema } from "./settings-contributions.js";
@@ -196,7 +195,6 @@ export const extensionContributionsV1Schema = z.strictObject({
   topbar: topbarContributionsSchema.optional(),
   files: fileContributionsSchema.optional(),
   terminal: terminalContributionsSchema.optional(),
-  previews: previewContributionsSchema.optional(),
   agentTools: agentToolContributionsSchema.optional(),
   agentSkills: agentSkillContributionsSchema.optional(),
   backgroundServices: backgroundServiceContributionsSchema.optional(),

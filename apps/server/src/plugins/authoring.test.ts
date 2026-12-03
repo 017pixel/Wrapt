@@ -246,7 +246,7 @@ describe("Plugin-Authoring lokal", () => {
       ],
       wizard: {
         ...draftContent("surface-test").wizard,
-        permissions: ["preview.read", "notifications.create"],
+        permissions: ["projects.read", "notifications.create"],
       },
     });
     const draft = await service.createDraft(content);
@@ -256,7 +256,7 @@ describe("Plugin-Authoring lokal", () => {
     const manifest = JSON.parse(await readFile(join(root, "published", "surface-test", "extension.json"), "utf8")) as unknown;
     const parsed = extensionManifestV1Schema.parse(manifest);
     expect(parsed.permissions).toEqual([
-      { permission: "preview.read" },
+      { permission: "projects.read" },
       { permission: "notifications.create" },
     ]);
     expect(parsed.contributes.navigation).toHaveLength(1);

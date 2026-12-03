@@ -248,18 +248,5 @@ export const validManifest = {
         requiresSession: true,
       },
     ],
-    previews: [
-      {
-        id: "workbench.agent-tasks.preview.action.reload",
-        kind: "action",
-        title: "Task Preview neu laden",
-        icon: "workbench.agent-tasks.icon.tasks",
-        order: 100,
-        commandId: "workbench.agent-tasks.command.create",
-        group: "view",
-        surfaces: ["hub-toolbar", "mobile-actions"],
-        requiresSession: true,
-      },
-    ],
   },
 };

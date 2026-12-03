@@ -6,7 +6,6 @@ import {
   dashboardConfigSchema,
   healthResponseSchema,
   hostCapabilitiesSchema,
-  localPortsResponseSchema,
   mascotConfigResponseSchema,
   restartRequestSchema,
   restartResponseSchema,
@@ -167,5 +166,4 @@ export async function registerSystemRoutes(app: FastifyInstance, services: Route
     return serverMetricsSchema.parse(await systemService.getMetrics());
   });
   app.get("/services", async () => servicesResponseSchema.parse(await services.statuses.list()));
-  app.get("/local-ports", async () => localPortsResponseSchema.parse(await services.localPorts.list()));
 }

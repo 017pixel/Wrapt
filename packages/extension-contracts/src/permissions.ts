@@ -13,8 +13,7 @@ export const projectScopedPermissionIds = [
   "git.write",
   "terminal.create",
   "terminal.input",
-  "preview.read",
-  "preview.manage",
+
   "agents.invoke",
 ] as const;
 
@@ -57,8 +56,7 @@ export const extensionPermissionRiskById = {
   "process.execute": "highly-privileged",
   "network.fetch": "sensitive",
   "notifications.create": "normal",
-  "preview.read": "normal",
-  "preview.manage": "sensitive",
+
   "agents.invoke": "sensitive",
   "agents.tools.register": "sensitive",
   "agents.skills.register": "sensitive",

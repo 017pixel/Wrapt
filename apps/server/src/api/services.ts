@@ -3,9 +3,7 @@ import type { ProjectBrowserService } from "../filesystem/projectBrowserService.
 import type { FileManagerService } from "../filesystem/fileManagerService.js";
 import type { GalleryRepository } from "../filesystem/galleryRepository.js";
 import type { NotesDatabase } from "../notes/database.js";
-import type { PreviewSlotService } from "../previews/slots.js";
 import type { createCommandService } from "../services/commandService.js";
-import type { createLocalPortService } from "../services/localPortService.js";
 import type { createProjectFileService } from "../services/projectFileService.js";
 import type { createProjectService } from "../services/projectService.js";
 import type { createServiceStatusService } from "../services/serviceStatusService.js";
@@ -27,8 +25,6 @@ export interface RouteServices {
   usageTimeline: UsageTimelineService;
   notes: NotesDatabase;
   projectFiles: ReturnType<typeof createProjectFileService>;
-  localPorts: ReturnType<typeof createLocalPortService>;
-  previewSlots: PreviewSlotService;
   fileGallery: GalleryRepository;
   projectBrowser: ProjectBrowserService;
   identity: WorkbenchIdentityOptions;

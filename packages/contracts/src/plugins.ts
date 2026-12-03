@@ -57,7 +57,6 @@ export const pluginSurfaceSchema = z.enum([
   "overlay",
   "bottom-sheet",
   "context-menu",
-  "preview",
 ]);
 export const pluginTokenSchema = z.enum([
   "surfaceBase",

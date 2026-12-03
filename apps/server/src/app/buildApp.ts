@@ -9,7 +9,7 @@ import { createAppDependencies } from "./dependencies.js";
 import { registerCoreHooks } from "./hooks.js";
 import { registerApplicationRoutes } from "./routes.js";
 import { registerCorePlugins } from "./plugins.js";
-import { registerShutdown, startBackgroundServices, type LifecycleState } from "./lifecycle.js";
+import { registerShutdown, startBackgroundServices } from "./lifecycle.js";
 import { registerStaticHosting } from "./static.js";
 
 export interface BuildAppOptions {
@@ -48,11 +48,10 @@ export async function buildApp(options: BuildAppOptions = {}) {
   registerCoreHooks(app, dependencies);
   await registerApplicationRoutes(app, dependencies);
 
-  const lifecycle: LifecycleState = { previewLogRotation: null };
   if (options.startBackgroundServices !== false) {
-    await startBackgroundServices(app, dependencies, lifecycle);
+    await startBackgroundServices(app, dependencies);
   }
-  registerShutdown(app, dependencies, lifecycle);
+  registerShutdown(app, dependencies);
 
   await registerEditorProxy(app, {
     onEvent: (event) => dependencies.operationalMetrics.recordWebSocket("Editor", event),

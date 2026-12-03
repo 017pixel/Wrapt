@@ -16,7 +16,6 @@ import { hermesRuntime } from "../hermes/runtime.js";
 import { registerNotificationRoutes } from "../notifications/routes.js";
 import { registerPluginRoutes } from "../plugins/routes.js";
 import { registerCodePluginRoutes } from "../plugins/code-routes.js";
-import { registerPreviewRoutes } from "../previews/routes.js";
 import { registerUiSettingsRoutes } from "../settings/routes.js";
 import { notifySharedConfigChanged } from "../settings/events.js";
 import { requireWorkbenchAdmin } from "../security/workbench-identity.js";
@@ -50,8 +49,6 @@ export async function registerApplicationRoutes(app: FastifyInstance, deps: AppD
       fileManager: deps.fileManager,
       skillEditor: deps.skillEditor,
       projectFiles: deps.projectFiles,
-      localPorts: deps.localPorts,
-      previewSlots: deps.previewSlots,
       proxyOrigins: deps.proxyOrigins,
     });
   }, { prefix: "/api/v1" });
@@ -82,36 +79,12 @@ export async function registerApplicationRoutes(app: FastifyInstance, deps: AppD
     build,
     audit: { ...audit, outboxPending: deps.operationalAudit.outboxPending() },
     notes: deps.notesDatabase.storageBytes(),
-    preview: (() => {
-      const slots = deps.previewSlots.list().slots;
-      return {
-        totalSlots: slots.length,
-        freeSlots: slots.filter((slot) => slot.state === "free").length,
-        resettingSlots: slots.filter((slot) => slot.state === "resetting").length,
-        quarantinedSlots: slots.filter((slot) => slot.state === "quarantined").length,
-      };
-    })(),
     extensions: {
       quarantined: deps.extensionDatabase.quarantinedExtensionCount(),
       recoveredTransientOperations: deps.extensionDatabase.recoveredTransientOperationCount(),
       backup: extensionDatabaseBackupStatus(deps.extensionBackupDirectory),
     },
     });
-  });
-  await app.register(registerPreviewRoutes, {
-    prefix: "/api/v1",
-    slots: deps.previewSlots,
-    database: deps.previewSlotDatabase,
-    diagnostics: deps.previewDiagnostics,
-    storage: deps.previewStorage,
-    repair: deps.previewRepair,
-    secrets: deps.previewSecrets,
-    identity: deps.identityOptions,
-    scanCandidates: deps.scanCandidates,
-    diagnosticsEnabled: settings.previews.diagnosticsEnabled,
-    diagnosticMaxBatchBytes: settings.previews.diagnosticMaxBatchBytes,
-    diagnosticRetentionDays: settings.previews.diagnosticRetentionDays,
-    devServers: deps.previewDevServers,
   });
   app.get("/api/v1/system/hermes", async () => hermesSettingsResponseSchema.parse({ enabled: hermesRuntime.isEnabled() }));
   app.put("/api/v1/system/hermes", async (request) => {

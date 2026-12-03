@@ -61,60 +61,6 @@ export function validateProviders(manifest: ExtensionManifestInput, context: z.R
     }
 
     for (const [index, item] of (
-      manifest.contributes.previews ?? []
-    ).entries()) {
-      if (item.kind === "action" && !commandIds.has(item.commandId)) {
-        context.addIssue({
-          code: "custom",
-          message:
-            "Eine Preview Action muss eine deklarierte Command Contribution referenzieren.",
-          path: ["contributes", "previews", index, "commandId"],
-        });
-      }
-      if (
-        item.kind === "target" &&
-        !contributionBelongsToExtension(manifest.id, item.provider)
-      ) {
-        context.addIssue({
-          code: "custom",
-          message:
-            "Eine Preview Target Provider ID muss zur deklarierenden Extension gehören.",
-          path: ["contributes", "previews", index, "provider"],
-        });
-      }
-      if (
-        item.icon !== undefined &&
-        item.icon !== "extension" &&
-        !contributionBelongsToExtension(manifest.id, item.icon)
-      ) {
-        context.addIssue({
-          code: "custom",
-          message:
-            "Eine Preview Contribution Icon ID muss zur deklarierenden Extension gehören.",
-          path: ["contributes", "previews", index, "icon"],
-        });
-      }
-      if (item.icon === "extension" && manifest.icon === undefined) {
-        context.addIssue({
-          code: "custom",
-          message:
-            "Die Icon-Referenz extension benötigt ein lokales Manifest-Icon.",
-          path: ["contributes", "previews", index, "icon"],
-        });
-      }
-      if (item.when === undefined) continue;
-      for (const contextKey of contextExpressionKeys(item.when)) {
-        if (contextKeyBelongsToExtension(manifest.id, contextKey)) continue;
-        context.addIssue({
-          code: "custom",
-          message:
-            "Ein Extension Context Key muss zur deklarierenden Extension gehören.",
-          path: ["contributes", "previews", index, "when"],
-        });
-      }
-    }
-
-    for (const [index, item] of (
       manifest.contributes.agentTools ?? []
     ).entries()) {
       if (item.kind === "command" && !commandIds.has(item.commandId)) {

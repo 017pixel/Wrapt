@@ -2,9 +2,9 @@
 // Hält T3 Codes Projektbasis am Projektroot der Workbench.
 //
 // T3 legt neue Projekte, neue Ordner und Klone standardmäßig unter ~/ ab.
-// Wrapt entdeckt und previewt aber nur Projekte unter paths.projectsRoot.
-// Ohne Abgleich entstehen zwei Klone: einer für den Agenten, einer für die
-// Preview. Dieses Skript schreibt ausschließlich addProjectBaseDirectory und
+// Wrapt entdeckt aber nur Projekte unter paths.projectsRoot.
+// Ohne Abgleich entstehen zwei Klone: einer für den Agenten, einer außerhalb
+// der Projektübersicht. Dieses Skript schreibt ausschließlich addProjectBaseDirectory und
 // lässt alle anderen T3-Einstellungen unangetastet. T3 beobachtet die Datei
 // und übernimmt den Wert ohne Neustart.
 //

@@ -6,7 +6,6 @@ import {
   notificationPreferencesSchema,
   operationalMetricsSchema,
   panelTypeSchema,
-  previewLocalStorageSnapshotRequestSchema,
   skillEditorCreateRequestSchema,
   skillEditorGitCommitRequestSchema,
   skillEditorGitPreviewResponseSchema,
@@ -73,11 +72,8 @@ describe("öffentliche API-Verträge", () => {
   });
 
 
-  it("rejects oversized preview-storage values and malformed metrics", () => {
-    expect(previewLocalStorageSnapshotRequestSchema.safeParse({
-      baseVersion: 0,
-      entries: [{ key: "x", value: "y".repeat(300_000) }],
-    }).success).toBe(false);
+  it("verwirft entfernte Preview-Paneltypen und unvollständige Metriken", () => {
+    expect(panelTypeSchema.safeParse("preview").success).toBe(false);
     expect(operationalMetricsSchema.safeParse({ capturedAt: new Date().toISOString() }).success).toBe(false);
   });
 

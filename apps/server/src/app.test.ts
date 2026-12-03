@@ -98,26 +98,6 @@ describe("Wrapt API", () => {
     });
   });
 
-  it("liefert die zentral konfigurierten Preview-Slots nur mit gültiger Identität", async () => {
-    const app = await buildApp({ startBackgroundServices: false });
-    apps.push(app);
-    const anonymous = await app.inject({ method: "GET", url: "/api/v1/previews/slots" });
-    expect(anonymous.statusCode).toBe(401);
-
-    const response = await app.inject({
-      method: "GET",
-      url: "/api/v1/previews/slots",
-      headers: { "tailscale-user-login": settings.terminalAllowedUsers[0]! },
-    });
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({
-      assignedSlotId: null,
-      slots: expect.arrayContaining([
-        expect.objectContaining({ id: 1, internalPort: settings.previewSlotPorts[0], publicPort: settings.previewPublicPorts[0] }),
-      ]),
-    });
-  });
-
   it("liefert einen Neustart-Status, auch wenn noch nie neu gestartet wurde", async () => {
     const app = await buildApp({ startBackgroundServices: false });
     apps.push(app);
@@ -143,7 +123,6 @@ describe("Wrapt API", () => {
       http: { totalRequests: expect.any(Number), routes: expect.any(Array) },
       eventLoop: { p99Milliseconds: expect.any(Number) },
       audit: { valid: true, entries: expect.any(Number) },
-      preview: { totalSlots: settings.previewSlotPorts.length },
       extensions: {
         quarantined: expect.any(Number),
         recoveredTransientOperations: expect.any(Number),

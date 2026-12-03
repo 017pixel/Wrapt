@@ -13,7 +13,7 @@ function exampleConfig(): WraptConfig {
   return wraptConfigSchema.parse(JSON.parse(readFileSync(join(repositoryRoot, "config/wrapt.example.json"), "utf8")) as unknown);
 }
 
-describe("Workbench-Preview-Konfiguration", () => {
+describe("Workbench-Konfiguration", () => {
   it("verwendet plattformgerechte Instanznamen statt des Hostnamens und erlaubt eigene Beschriftungen", () => {
     const defaultName = process.platform === "darwin"
       ? "MacBook"
@@ -97,37 +97,6 @@ describe("Workbench-Preview-Konfiguration", () => {
     expect(() => wraptConfigSchema.parse(invalidPrefix)).toThrowError();
   });
 
-  it("akzeptiert getrennte interne und öffentliche Slot-Ports", () => {
-    expect(wraptConfigSchema.parse(exampleConfig()).previews).toMatchObject({
-      allowedProjectPorts: [1234, 1223, 8000, 8080, 8888, 4444, 1233, 6000, 6060, 4040, ...Array.from({ length: 40 }, (_, i) => 16000 + i)],
-      slotPorts: Array.from({ length: 60 }, (_, i) => 3901 + i),
-      publicPorts: [...Array.from({ length: 12 }, (_, i) => 8451 + i), ...Array.from({ length: 48 }, (_, i) => 8511 + i)],
-    });
-  });
-
-  it("erzwingt eindeutige Projektports ohne Kollision mit Workbench-Diensten", () => {
-    const duplicate = exampleConfig();
-    duplicate.previews.allowedProjectPorts[1] = duplicate.previews.allowedProjectPorts[0]!;
-    expect(() => wraptConfigSchema.parse(duplicate)).toThrowError(/Projektports müssen eindeutig/);
-
-    const collision = exampleConfig();
-    collision.previews.allowedProjectPorts[0] = collision.t3.port;
-    expect(() => wraptConfigSchema.parse(collision)).toThrowError(/kollidiert mit einem Workbench-Dienst/);
-  });
-
-  it("weist Kollisionen zwischen Preview, T3 und Workbench-HTTPS zurück", () => {
-    const overlap = exampleConfig();
-    overlap.previews.publicPorts[0] = overlap.previews.slotPorts[0]!;
-    expect(() => wraptConfigSchema.parse(overlap)).toThrowError(/nicht überschneiden/);
-
-    const t3Collision = exampleConfig();
-    t3Collision.previews.slotPorts[0] = t3Collision.t3.port;
-    expect(() => wraptConfigSchema.parse(t3Collision)).toThrowError(/T3 Code/);
-
-    const workbenchCollision = exampleConfig();
-    workbenchCollision.previews.publicPorts[0] = workbenchCollision.tailscale.httpsPort;
-    expect(() => wraptConfigSchema.parse(workbenchCollision)).toThrowError(/Workbench-HTTPS-Port/);
-  });
 });
 
 describe("Limitüberwachung in der Config", () => {

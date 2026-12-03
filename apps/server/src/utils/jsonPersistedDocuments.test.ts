@@ -6,7 +6,6 @@ import { afterEach, expect, it } from "vitest";
 import { TerminalDatabase } from "../terminal/database.js";
 import { FileManagerService } from "../filesystem/fileManagerService.js";
 import { WorkspaceRegistryDatabase } from "../workspaces/database.js";
-import { PreviewSlotDatabase } from "../previews/database.js";
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
@@ -67,15 +66,4 @@ it("liefert für ein beschädigtes Workspace-Register einen leeren Stand", () =>
   db.close();
 });
 
-it("überspringt beschädigte Preview-Kandidaten und -Graphen", () => {
-  const databasePath = path();
-  const db = new PreviewSlotDatabase(databasePath);
-  corrupt(databasePath, `INSERT INTO preview_service_candidates(service_id, project_id, port, payload, detected_at)
-    VALUES ('web', 'demo', 5173, '{"serviceId": 1}', '2026-11-19T00:00:00.000Z');
-    INSERT INTO preview_service_graphs(project_id, primary_service_id, edges, updated_at)
-    VALUES ('demo', 'web', '["kaputt"]', '2026-11-19T00:00:00.000Z')`);
-  expect(db.candidates(null)).toEqual([]);
-  expect(db.serviceGraph("demo", "web")).toBeNull();
-  expect(quarantined(databasePath)).toBeGreaterThan(0);
-  db.close();
-});
+

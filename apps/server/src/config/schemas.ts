@@ -8,21 +8,6 @@ const privatePublicUrlSchema = z.url().refine((value) => {
   return hostname !== "localhost" && hostname !== "127.0.0.1" && hostname !== "::1";
 }, "Eine Browser-URL darf nicht auf localhost zeigen.");
 
-const previewConfigSchema = z.object({
-  id: identifierSchema,
-  name: z.string().min(1),
-  url: privatePublicUrlSchema.nullable().default(null),
-  targetPort: z.number().int().min(1).max(65_535).nullable().default(null),
-  path: z.string().startsWith("/").default("/"),
-  mode: serviceModeSchema.default("hybrid"),
-  dependencies: z.array(z.object({
-    port: z.number().int().min(1).max(65_535),
-    label: z.string().trim().min(1).max(80),
-    protocol: z.enum(["auto", "http", "https"]).default("auto"),
-    enabled: z.boolean().default(true),
-  })).max(11).default([]),
-});
-
 export const projectsConfigSchema = z.object({
   projects: z.array(
     z.object({
@@ -32,7 +17,6 @@ export const projectsConfigSchema = z.object({
       path: z.string().refine(isAbsolute, "Projektpfade müssen absolut sein.").transform(normalize),
       enabled: z.boolean(),
       sortOrder: z.number().int(),
-      previews: z.array(previewConfigSchema).default([]),
     }),
   ),
 });

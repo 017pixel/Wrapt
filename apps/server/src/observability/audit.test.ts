@@ -30,7 +30,6 @@ describe("OperationalAuditDatabase", () => {
   it("covers destructive and administrative route families without auditing reads", () => {
     expect(isAuditedMutation("PUT", "/api/v1/notes")).toBe(true);
     expect(isAuditedMutation("POST", "/api/v1/projects/test/files")).toBe(true);
-    expect(isAuditedMutation("DELETE", "/api/v1/previews/storage/profile")).toBe(true);
     expect(isAuditedMutation("POST", "/api/v1/extensions/workbench.test/operations")).toBe(true);
     expect(isAuditedMutation("PUT", "/api/v1/plugins/drafts/123")).toBe(true);
     expect(isAuditedMutation("GET", "/api/v1/notes")).toBe(false);
@@ -39,7 +38,6 @@ describe("OperationalAuditDatabase", () => {
   it("deckt Skills und neue Mutationen ohne Präfixliste ab", () => {
     expect(isAuditedMutation("POST", "/api/v1/skills/git/commit")).toBe(true);
     expect(isAuditedMutation("DELETE", "/api/v1/skills/alpha")).toBe(true);
-    expect(isAuditedMutation("POST", "/api/v1/previews/sessions")).toBe(true);
     // Neue Route außerhalb jeder bekannten Familie: wird ebenfalls auditiert.
     expect(isAuditedMutation("PATCH", "/api/v1/zukunft/neu")).toBe(true);
     expect(isAuditedMutation("GET", "/api/v1/skills/tree")).toBe(false);

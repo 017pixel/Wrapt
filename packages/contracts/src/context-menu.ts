@@ -7,7 +7,6 @@ export const contextMenuConfigSurfaces = [
   "host.context-menu.project",
   "host.context-menu.file",
   "host.context-menu.directory",
-  "host.context-menu.preview",
   "host.context-menu.terminal",
   "host.context-menu.git",
   "host.context-menu.agent-session",

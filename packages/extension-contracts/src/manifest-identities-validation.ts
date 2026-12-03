@@ -69,10 +69,6 @@ export function validateIdentities(manifest: ExtensionManifestInput, context: z.
         id: item.id,
         path: ["contributes", "terminal", index, "id"] as const,
       })),
-      ...(manifest.contributes.previews ?? []).map((item, index) => ({
-        id: item.id,
-        path: ["contributes", "previews", index, "id"] as const,
-      })),
       ...(manifest.contributes.agentTools ?? []).map((item, index) => ({
         id: item.id,
         path: ["contributes", "agentTools", index, "id"] as const,

@@ -67,10 +67,8 @@ const settingsSchema = z.object({
   METRICS_CACHE_MS: integerFromEnvironment(5_000),
   SUMMARY_CACHE_MS: integerFromEnvironment(30_000),
   SERVICE_CACHE_MS: integerFromEnvironment(30_000),
-  LOCAL_PORT_CACHE_MS: integerFromEnvironment(15_000),
   AUDIT_VERIFY_CACHE_MS: boundedIntegerFromEnvironment(5_000, 1_000, 60_000),
   ...performanceSettingsShape,
-  LOCAL_PORT_PROBE_TIMEOUT_MS: boundedIntegerFromEnvironment(450, 100, 3_000),
   REQUEST_TIMEOUT_MS: integerFromEnvironment(3_000),
   COMPRESSION_THRESHOLD_BYTES: integerFromEnvironment(1_024),
   BROTLI_QUALITY: boundedIntegerFromEnvironment(4, 0, 11),
@@ -101,7 +99,6 @@ const settingsSchema = z.object({
   ),
   TERMINAL_SHELL_PATH: z.string().min(1).optional(),
   TMUX_PATH: absoluteFilesystemPathSchema.default(wb.cli.tmux),
-  PREVIEW_TMUX_SOCKET: z.string().min(1).default("wrapt-previews"),
   // Optional: dedizierter tmux-Socket aus terminal.socketPath. Die Env-Variable
   // bleibt als kompatible Überschreibung aktiv; ohne Wert berechnet der Server
   // den Pfad aus XDG_RUNTIME_DIR beziehungsweise dem Datenverzeichnis.
@@ -155,25 +152,6 @@ const settingsSchema = z.object({
   HERMES_DASHBOARD_UNIT: z.string().min(1).default(wb.hermes.dashboardServiceUnit),
   HERMES_GATEWAY_UNIT: z.string().min(1).default(wb.hermes.gatewayServiceUnit),
   HERMES_UPDATE_UNIT: z.string().min(1).default(wb.hermes.updateServiceUnit),
-  // Preview-Feature-Flags. Env schlägt Config, damit ein Rollback ohne Config-Edit geht.
-  PREVIEW_GATEWAY_V2: booleanFromEnvironment(wb.previews.gatewayV2Enabled),
-  PREVIEW_BRIDGE: booleanFromEnvironment(wb.previews.bridgeEnabled),
-  PREVIEW_DIAGNOSTICS: booleanFromEnvironment(wb.previews.diagnosticsEnabled),
-  PREVIEW_STORAGE_SYNC_MODE: z.enum(["off", "opt-in"]).default(wb.previews.storageSyncMode),
-  PREVIEW_SLOT_RESET: booleanFromEnvironment(wb.previews.slotResetEnabled),
-  PREVIEW_MAX_INJECTABLE_HTML_BYTES: boundedIntegerFromEnvironment(wb.previews.maxInjectableHtmlBytes, 65_536, 16 * 1024 * 1024),
-  PREVIEW_DIAGNOSTIC_RETENTION_DAYS: boundedIntegerFromEnvironment(wb.previews.diagnosticRetentionDays, 1, 7),
-  PREVIEW_DIAGNOSTIC_MAX_EVENT_BYTES: boundedIntegerFromEnvironment(wb.previews.diagnosticMaxEventBytes, 1_024, 262_144),
-  PREVIEW_DIAGNOSTIC_MAX_BATCH_BYTES: boundedIntegerFromEnvironment(wb.previews.diagnosticMaxBatchBytes, 4_096, 1_048_576),
-  PREVIEW_DIAGNOSTIC_MAX_DAILY_BYTES: boundedIntegerFromEnvironment(wb.previews.diagnosticMaxDailyBytes, 1_048_576, 536_870_912),
-  PREVIEW_DIAGNOSTIC_MAX_TOTAL_BYTES: boundedIntegerFromEnvironment(wb.previews.diagnosticMaxTotalBytes, 1_048_576, 2_147_483_648),
-  PREVIEW_LOCAL_STORAGE_MAX_BYTES: boundedIntegerFromEnvironment(wb.previews.localStorageMaxBytes, 1_024, 1_048_576),
-  PREVIEW_LOCAL_STORAGE_MAX_KEYS: boundedIntegerFromEnvironment(wb.previews.localStorageMaxKeys, 1, 10_000),
-  PREVIEW_DEV_SERVER_LOG_BYTES: boundedIntegerFromEnvironment(wb.previews.devServerLogBytes, 16_384, 262_144),
-  PREVIEW_DEV_SERVER_START_TIMEOUT_MS: boundedIntegerFromEnvironment(wb.previews.devServerStartTimeoutMs, 1_000, 60_000),
-  // Nur für automatisierte Tests: Slot-Origins als http://127.0.0.1:<internalPort>
-  // ausgeben. Produktion bleibt HTTPS über Tailscale.
-  PREVIEW_PUBLIC_ORIGIN_MODE: z.enum(["tailscale-https", "loopback-http"]).default("tailscale-https"),
   // Entwicklungsidentität, wenn kein Tailscale-Proxy davor hängt. In Produktion leer.
   WRAPT_DEV_TAILSCALE_USER: z.string().default(""),
 });
@@ -218,9 +196,9 @@ const skillEditorHermesAgentsPath = wb.skillEditor.hermesAgentsPath
   : [join(hermesHomeDirectory, "hermes-agent", "AGENTS.md"), join(hermesCheckoutDirectory, "AGENTS.md")]
     .find((path) => existsSync(path)) ?? null;
 
-const listenerPorts = [environment.PORT, environment.T3_PORT, environment.OPENCODE_WEB_PORT, environment.HERMES_PORT, ...wb.previews.slotPorts, ...wb.previews.publicPorts];
+const listenerPorts = [environment.PORT, environment.T3_PORT, environment.OPENCODE_WEB_PORT, environment.HERMES_PORT];
 if (new Set(listenerPorts).size !== listenerPorts.length) {
-  throw new Error("Wrapt-, T3-, Hermes- und Preview-Ports müssen eindeutig sein.");
+  throw new Error("Wrapt-, T3-, Hermes- und OpenCode-Ports müssen eindeutig sein.");
 }
 
 export const settings = Object.freeze({
@@ -247,29 +225,7 @@ export const settings = Object.freeze({
   tailscaleHostname: wb.tailscale.hostname,
   tailscaleIp: wb.tailscale.ip,
   tailscaleHttpsPort: wb.tailscale.httpsPort,
-  previewSlotPorts: wb.previews.slotPorts,
-  previewPublicPorts: wb.previews.publicPorts,
   dataDirectory: environment.DATA_DIR,
-  previews: {
-    allowedProjectPorts: wb.previews.allowedProjectPorts,
-    gatewayV2Enabled: environment.PREVIEW_GATEWAY_V2,
-    bridgeEnabled: environment.PREVIEW_BRIDGE,
-    diagnosticsEnabled: environment.PREVIEW_DIAGNOSTICS,
-    storageSyncMode: environment.PREVIEW_STORAGE_SYNC_MODE,
-    slotResetEnabled: environment.PREVIEW_SLOT_RESET,
-    maxInjectableHtmlBytes: environment.PREVIEW_MAX_INJECTABLE_HTML_BYTES,
-    diagnosticRetentionDays: environment.PREVIEW_DIAGNOSTIC_RETENTION_DAYS,
-    diagnosticMaxEventBytes: environment.PREVIEW_DIAGNOSTIC_MAX_EVENT_BYTES,
-    diagnosticMaxBatchBytes: environment.PREVIEW_DIAGNOSTIC_MAX_BATCH_BYTES,
-    diagnosticMaxDailyBytes: environment.PREVIEW_DIAGNOSTIC_MAX_DAILY_BYTES,
-    diagnosticMaxTotalBytes: environment.PREVIEW_DIAGNOSTIC_MAX_TOTAL_BYTES,
-    localStorageMaxBytes: environment.PREVIEW_LOCAL_STORAGE_MAX_BYTES,
-    localStorageMaxKeys: environment.PREVIEW_LOCAL_STORAGE_MAX_KEYS,
-    npmExecutable: wb.previews.npmExecutable,
-    devServerLogBytes: environment.PREVIEW_DEV_SERVER_LOG_BYTES,
-    devServerStartTimeoutMilliseconds: environment.PREVIEW_DEV_SERVER_START_TIMEOUT_MS,
-    publicOriginMode: environment.PREVIEW_PUBLIC_ORIGIN_MODE,
-  },
   developmentTailscaleUser: environment.NODE_ENV === "development" || environment.NODE_ENV === "test"
     ? environment.WRAPT_DEV_TAILSCALE_USER.trim().toLowerCase()
     : "",
@@ -287,10 +243,8 @@ export const settings = Object.freeze({
   metricsCacheMilliseconds: environment.METRICS_CACHE_MS,
   summaryCacheMilliseconds: environment.SUMMARY_CACHE_MS,
   serviceCacheMilliseconds: environment.SERVICE_CACHE_MS,
-  localPortCacheMilliseconds: environment.LOCAL_PORT_CACHE_MS,
   auditVerifyCacheMilliseconds: environment.AUDIT_VERIFY_CACHE_MS,
   ...resolvePerformanceSettings(environment),
-  localPortProbeTimeoutMilliseconds: environment.LOCAL_PORT_PROBE_TIMEOUT_MS,
   requestTimeoutMilliseconds: environment.REQUEST_TIMEOUT_MS,
   compressionThresholdBytes: environment.COMPRESSION_THRESHOLD_BYTES,
   brotliQuality: environment.BROTLI_QUALITY,
@@ -316,7 +270,6 @@ export const settings = Object.freeze({
   terminalSupervisor: environment.TERMINAL_SUPERVISOR,
   terminalShell: { ...wb.terminal.shell, ...(environment.TERMINAL_SHELL_PATH ? { file: environment.TERMINAL_SHELL_PATH } : {}) },
   tmuxPath: resolveTmuxExecutable(environment.TMUX_PATH),
-  previewTmuxSocket: environment.PREVIEW_TMUX_SOCKET,
   tmuxSocketPath: environment.TMUX_SOCKET_PATH ?? wb.terminal.socketPath,
   codexCliPath: environment.CODEX_CLI_PATH,
   opencodeCliPath: environment.OPENCODE_CLI_PATH,

@@ -1,21 +1,5 @@
 import { z } from "zod";
-import { isoDateSchema, serviceModeSchema } from "./host-system.js";
-import { previewDependencySchema } from "./preview-sessions.js";
-
-export const previewPathSchema = z.string().startsWith("/").max(4_096).refine(
-  (value) => !value.startsWith("//") && !value.includes("\\") && ![...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127),
-  "Preview-Pfade müssen relative Root-Pfade ohne Backslashes oder Steuerzeichen sein.",
-);
-
-export const previewSchema = z.object({
-  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  name: z.string().min(1),
-  url: z.url().nullable().default(null),
-  targetPort: z.number().int().min(1).max(65_535).nullable().default(null),
-  path: previewPathSchema.default("/"),
-  mode: serviceModeSchema,
-  dependencies: z.array(previewDependencySchema).max(11).default([]),
-});
+import { isoDateSchema } from "./host-system.js";
 
 export const projectAvailabilitySchema = z.enum([
   "available",
@@ -40,7 +24,6 @@ export const projectSchema = z.object({
   sortOrder: z.number().int(),
   availability: projectAvailabilitySchema,
   activity: projectActivitySchema,
-  previews: z.array(previewSchema),
   links: z.object({
     t3Code: z.url().nullable(),
     codeServer: z.url().nullable(),
@@ -83,8 +66,6 @@ export const projectFileResponseSchema = z.object({
   created: z.boolean(),
   version: z.string().regex(/^[0-9a-f]{64}$/),
 });
-
-export type Preview = z.infer<typeof previewSchema>;
 
 export type Project = z.infer<typeof projectSchema>;
 

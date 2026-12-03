@@ -23,7 +23,7 @@ const maxClients = 64;
 
 function isLoopback(request: FastifyRequest): boolean {
   // Echte Transportschicht statt request.ip: Der Proxy-Header (X-Forwarded-For)
-  // darf die Loopback-Prüfung nie beeinflussen (S-006, Muster previews/routes).
+  // darf die Loopback-Prüfung nie beeinflussen (S-006).
   const address = request.socket.remoteAddress ?? "";
   return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
 }

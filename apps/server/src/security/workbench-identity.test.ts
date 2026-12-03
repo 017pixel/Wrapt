@@ -121,21 +121,13 @@ describe("Workbench-Identität", () => {
     expect(isProtectedWorkbenchRequest(request("/ws"))).toBe(false);
   });
 
-  it("lässt den lokalen Preview-Doctor ohne Tailscale-Identität durch", () => {
-    // Die Doctor-Routen schützen sich selbst über Loopback und Capability-Token.
-    expect(isProtectedWorkbenchRequest(request("/api/v1/previews/doctor/status"))).toBe(false);
-    expect(isProtectedWorkbenchRequest(request("/api/v1/previews/doctor/logs"))).toBe(false);
-    expect(isProtectedWorkbenchRequest(request("/api/v1/previews/doctor/probe"))).toBe(false);
-  });
-
   // A-010: Inventar der ungeschützten Routen — jede braucht einen eigenen
-  // Capability-/Token-Test (Doctor/Editor) oder ist lesend (Health).
+  // Capability-/Token-Test (Editor) oder ist lesend (Health).
   it("inventarisiert alle ungeschützten Routen", () => {
     expect(isProtectedWorkbenchRequest(request("/api/v1/health"))).toBe(false);
-    expect(isProtectedWorkbenchRequest(request("/api/v1/previews/doctor/status"))).toBe(false);
     expect(isProtectedWorkbenchRequest(request("/api/v1/editor/open"))).toBe(false);
     // Alles andere unter /api bleibt geschützt.
-    for (const url of ["/api/v1/skills/status", "/api/v1/system/restart", "/api/v1/notes", "/api/v1/previews/slots"]) {
+    for (const url of ["/api/v1/skills/status", "/api/v1/system/restart", "/api/v1/notes"]) {
       expect(isProtectedWorkbenchRequest(request(url))).toBe(true);
     }
   });

@@ -18,12 +18,11 @@ function fixture() {
   const notifications = new NotificationDatabase(join(root, "notifications.sqlite"));
   cleanup.push(() => notifications.close());
   const terminals = { listSessions: vi.fn().mockResolvedValue([]), createSession: vi.fn().mockResolvedValue({ id: "own", runtimeId: "runtime" }), writeToSession: vi.fn(), closeSession: vi.fn().mockResolvedValue(undefined) };
-  const previews = { list: vi.fn(), openSession: vi.fn(), closeSessionById: vi.fn() };
   const projects = { get: vi.fn().mockResolvedValue({ project: { path: root, availability: "available" } } as ProjectResponse) };
   const api = new PluginHostApi();
-  registerIntegrationPluginApi(api, { notifications, terminals, previews, projects });
+  registerIntegrationPluginApi(api, { notifications, terminals, projects });
   const request = { userId: "actual-owner", requestId: "request", signal: new AbortController().signal };
-  return { root, api, terminals, previews, request };
+  return { root, api, terminals, request };
 }
 
 describe("öffentliche Plugin-Integrationen", () => {
@@ -38,15 +37,13 @@ describe("öffentliche Plugin-Integrationen", () => {
     expect(() => f.api.describe()).not.toThrow();
   });
 
-  it("übernimmt für Terminal und Preview die Aufrufidentität und keine Identität aus der Nutzlast", async () => {
+  it("übernimmt für Terminal-Aufrufe die Aufrufidentität und keine Identität aus der Nutzlast", async () => {
     const f = fixture();
     await f.api.call("terminal.create", { userId: "foreign" }, f.request);
     expect(f.terminals.createSession).toHaveBeenCalledWith("actual-owner", expect.objectContaining({ kind: "shell", projectId: null }));
     const sessionId = "c8a68855-f89b-45cd-a3cd-a7e35992f208";
     await f.api.call("terminal.write", { sessionId, data: "pwd\r", userId: "foreign" }, f.request);
     expect(f.terminals.writeToSession).toHaveBeenCalledWith("actual-owner", sessionId, "pwd\r");
-    await f.api.call("previews.close", { sessionId, userId: "foreign" }, f.request);
-    expect(f.previews.closeSessionById).toHaveBeenCalledWith("actual-owner", sessionId);
   });
 
   it("liest tatsächlichen Git-Status und Diff im registrierten Projekt", async () => {

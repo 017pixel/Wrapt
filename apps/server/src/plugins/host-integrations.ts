@@ -3,10 +3,8 @@ import { z } from "zod";
 import {
   notificationListResponseSchema, notificationSchema, pluginNotificationCreateSchema,
   pluginGitRequestSchema, pluginGitResponseSchema, pluginTerminalCreateSchema,
-  previewSessionRequestSchema, previewSessionResponseSchema, previewSlotsResponseSchema,
 } from "@wrapt/contracts";
 import type { NotificationDatabase } from "../notifications/database.js";
-import type { PreviewSlotService } from "../previews/slots.js";
 import type { TerminalManager } from "../terminal/Manager.js";
 import type { createProjectService } from "../services/projectService.js";
 import { AppError } from "../utils/errors.js";
@@ -15,7 +13,6 @@ import type { PluginHostApi } from "./code-host-api.js";
 interface Integrations {
   notifications: Pick<NotificationDatabase, "create" | "list">;
   terminals: Pick<TerminalManager, "listSessions" | "createSession" | "writeToSession" | "closeSession">;
-  previews: Pick<PreviewSlotService, "list" | "openSession" | "closeSessionById">;
   projects: Pick<ReturnType<typeof createProjectService>, "get">;
 }
 
@@ -68,19 +65,5 @@ export function registerIntegrationPluginApi(api: PluginHostApi, services: Integ
     description: "Eigene Terminal-Sitzung schließen", mutates: true, hookable: true,
     input: sessionId, output: z.null(),
     handler: async ({ sessionId }, request) => { await services.terminals.closeSession(request.userId, sessionId); return null; },
-  });
-  api.register("previews.list", {
-    description: "Preview-Slots mit eigener Zuordnung lesen", mutates: false, hookable: true,
-    output: previewSlotsResponseSchema, handler: (_input, request) => services.previews.list(null, request.userId),
-  });
-  api.register("previews.open", {
-    description: "Eigene Preview-Sitzung öffnen", mutates: true, hookable: true,
-    input: previewSessionRequestSchema, output: previewSessionResponseSchema,
-    handler: (input, request) => services.previews.openSession(request.userId, input),
-  });
-  api.register("previews.close", {
-    description: "Eigene Preview-Sitzung schließen", mutates: true, hookable: true,
-    input: sessionId, output: z.null(),
-    handler: ({ sessionId }, request) => { services.previews.closeSessionById(request.userId, sessionId); return null; },
   });
 }

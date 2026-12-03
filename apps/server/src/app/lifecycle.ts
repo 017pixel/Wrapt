@@ -4,11 +4,7 @@ import { systemService } from "../services/systemService.js";
 import type { AppDependencies } from "./dependencies.js";
 import { hermesRuntime } from "../hermes/runtime.js";
 
-export interface LifecycleState {
-  previewLogRotation: NodeJS.Timeout | null;
-}
-
-export async function startBackgroundServices(app: FastifyInstance, deps: AppDependencies, state: LifecycleState) {
+export async function startBackgroundServices(app: FastifyInstance, deps: AppDependencies) {
   const isolatedTest = settings.runtimeMode === "test";
   if (isolatedTest && !settings.testIsolation) {
     throw new Error("NODE_ENV=test benötigt WRAPT_E2E=true für einen isolierten Serverstart.");
@@ -32,29 +28,12 @@ export async function startBackgroundServices(app: FastifyInstance, deps: AppDep
     deps.terminalStatusSync.start();
     await deps.agentSessionSync.start();
   }
-  try {
-    await deps.previewSlots.startListeners();
-  } catch (error) {
-    // Preview ist ein eigenständiger Dienst. Ein belegter Slot-Port darf die
-    // Workbench nicht am Start hindern; der Doctor zeigt den Zustand.
-    app.log.warn({ err: error }, "Preview-Listener konnten nicht gestartet werden; die Workbench startet ohne Preview-Slots.");
-  }
-  if (!isolatedTest) deps.previewDevServers.startWatchdog();
-  if (settings.previews.diagnosticsEnabled) {
-    // Tageswechsel: abgeschlossene Tage komprimieren, alte Tage entfernen.
-    state.previewLogRotation = setInterval(() => {
-      void deps.previewDiagnostics.rotate().catch((error) => app.log.error({ err: error }, "Preview-Logrotation fehlgeschlagen"));
-    }, 3_600_000);
-    state.previewLogRotation.unref();
-    void deps.previewDiagnostics.rotate().catch((error) => app.log.error({ err: error }, "Initiale Preview-Logrotation fehlgeschlagen"));
-  }
 }
 
-export function registerShutdown(app: FastifyInstance, deps: AppDependencies, state: LifecycleState) {
+export function registerShutdown(app: FastifyInstance, deps: AppDependencies) {
   app.addHook("onClose", async () => {
     await deps.pluginCode.close();
     systemService.stopMetricsHistory();
-    await deps.previewDevServers.close();
     deps.liveUsage.stop();
     await deps.analytics.stop();
     await deps.usageTimeline.stop();
@@ -62,15 +41,10 @@ export function registerShutdown(app: FastifyInstance, deps: AppDependencies, st
     await deps.t3StatusSync.stop();
     deps.terminalStatusSync.stop();
     await deps.agentSessionSync.stop();
-    await deps.previewSlots.stopListeners();
-    if (state.previewLogRotation) clearInterval(state.previewLogRotation);
-    await deps.previewDiagnostics.close();
     await deps.hermesManager.close();
     await deps.terminals.shutdown();
     await deps.terminalSupervisor?.close();
     deps.operationalMetrics.close();
-    deps.previewDevServerDatabase.close();
-    deps.previewSlotDatabase.close();
     deps.terminalDatabase.close();
     await deps.notificationPush.close();
     deps.notificationDatabase.close();

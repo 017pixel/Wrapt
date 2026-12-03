@@ -86,7 +86,6 @@ async function discoverProjects(
         path,
         enabled: true,
         sortOrder: 1_000 + index,
-        previews: [],
       }];
     });
 }
@@ -179,7 +178,6 @@ export function createProjectService(
       path: project.path,
       enabled: true,
       sortOrder: 2_000,
-      previews: [],
     };
   }
 

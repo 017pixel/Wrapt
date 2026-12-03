@@ -86,8 +86,8 @@ describe("project service registry", () => {
 
     const service = createProjectService(
       { projects: [
-        { id: "live", name: "Alter Name", description: "Alt", path: join(root, "live-project"), enabled: true, sortOrder: 1, previews: [] },
-        { id: "removed", name: "Entfernt", description: "Alt", path: join(root, "removed-project"), enabled: true, sortOrder: 2, previews: [] },
+        { id: "live", name: "Alter Name", description: "Alt", path: join(root, "live-project"), enabled: true, sortOrder: 1 },
+        { id: "removed", name: "Entfernt", description: "Alt", path: join(root, "removed-project"), enabled: true, sortOrder: 2 },
       ] },
       [],
       { enabled: true, rootDirectory: root },
