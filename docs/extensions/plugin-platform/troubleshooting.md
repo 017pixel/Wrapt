@@ -47,7 +47,7 @@ Codezugriff nicht.
 nächsten Serverstart ausführbare persönliche Plugins einschließlich ihrer UI.
 Die Registry und Quellen bleiben erhalten. Ein notwendiger Workbench-Neustart
 braucht eine ausdrückliche Nutzeranweisung; niemals einen laufenden Agenten oder
-Nutzer-Preview ungefragt neu starten.
+Devserver ungefragt neu starten.
 
 ## Nachweise für Agenten
 
@@ -61,6 +61,6 @@ funktioniert. Prüfe mindestens:
 - aufgeräumte Beiträge nach Deaktivierung;
 - bei Migrationen den Fehlerfall und Rollback mit eigener Datenkopie.
 
-Prüfe in einer getrennten Instanz mit eigenen Daten und Ports. Nutzer-Previews,
+Prüfe in einer getrennten Instanz mit eigenen Daten und Ports. Laufende Devserver,
 Sessions, tmux-Sitzungen und die Hauptinstanz sind keine Testfixtures. Screenshots
 gehören nach `/temp`, keine persönlichen Inhalte in Berichte kopieren.

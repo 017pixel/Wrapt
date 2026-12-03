@@ -43,9 +43,6 @@ verwendet `ctx.host.call(name, input)`. Für HTTP gilt
 | `terminal.create` | `{ projectId?, cwd?, cols?, rows? }`, Shell öffnen |
 | `terminal.write` | `{ sessionId, data }` |
 | `terminal.close` | `{ sessionId }` |
-| `previews.list` | keine, eigene Zuordnung, fremde Slots nur als belegt |
-| `previews.open` | `previewSessionRequestSchema` |
-| `previews.close` | `{ sessionId }` |
 
 Die exakten Datenverträge stehen in `packages/contracts/src/`. Nicht jedes
 fachliche Update ist ein allgemeiner JSON-Patch. Revisionsprüfungen, Pfadgrenzen
@@ -62,7 +59,7 @@ ctx.log.info("Journal erstellt", { noteId: created.note.id });
 
 Die REST-Oberflächen für Projekte, Dateiverwaltung und Notizen durchlaufen dieselben
 Operationen. Binäre Downloads und Upload-Streams bleiben in der vorhandenen
-Datei-API. Terminal- und Preview-Operationen nutzen die besitzerprüfenden Broker;
+Datei-API. Terminal-Operationen nutzen die besitzerprüfenden Broker;
 sie übernehmen die echte Aufrufidentität. Hintergrundjobs arbeiten unter der
 Identität ihres Plugins und bekommen damit keine fremden Nutzersitzungen.
 Die eigenen Wrapt-Flächen um T3, Hermes und andere eingebettete Werkzeuge sind

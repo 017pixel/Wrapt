@@ -111,7 +111,7 @@ Erst nachdem der lokale Health-Check funktioniert, konfiguriere Tailscale Serve:
 bash deploy/proxy/configure-tailscale-serve.sh
 ~~~
 
-Hostname, HTTPS-Port und Preview-Slots stammen aus **config/wrapt.local.json**. Das Skript sichert den bisherigen Serve-Status und benötigt intern **sudo** für den Tailscale-Befehl. Wrapt und integrierte Dienste bleiben auf Loopback. Veröffentliche die Ports nicht zusätzlich direkt im Router und aktiviere keinen Funnel.
+Hostname und HTTPS-Port der Workbench stammen aus **config/wrapt.local.json**. Previews veröffentlicht der Agent später auf eigenen Ports; das Setup legt dafür keine Slots an. Das Skript sichert den bisherigen Serve-Status und benötigt intern **sudo** für den Tailscale-Befehl. Wrapt und integrierte Dienste bleiben auf Loopback. Veröffentliche die Ports nicht zusätzlich direkt im Router und aktiviere keinen Funnel.
 
 ## 7. Installation prüfen
 

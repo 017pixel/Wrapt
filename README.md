@@ -1,7 +1,7 @@
 # Wrapt
 
 Die selbst gehostete Remote-Development-Workbench für den privaten Arbeitsplatz im Browser.
-Wrapt verbindet Projekte, Terminals, Editoren, Coding-Agenten, Previews, Dateien,
+Wrapt verbindet Projekte, Terminals, Editoren, Coding-Agenten, lokale Previews, Dateien,
 Automatisierungen und Systemdiagnose in einer Oberfläche.
 
 **Aktuelle Version 2.22.2 · MIT · Node.js 22+ · pnpm 10 · [Changelog](CHANGELOG.md)**
@@ -16,7 +16,7 @@ vorgesehen; öffentliche Freigaben per Funnel gehören bewusst nicht zum Betrieb
 - Browserbasierte Werkzeuge für T3 Code, den offiziellen VS-Code-Editor, code-server, Codex, OpenCode und Claude Code.
 - Globale Tastenkürzel für Seitenwahl und Direktziele, einstellbar und zwischen Clients abgeglichen.
 - Persistente PTY-Terminals mit tmux-Supervisor, Wiederaufnahme und Projektbindung.
-- Direkte Development-Previews und einen Dateimanager.
+- Lokale Dev-Previews über den Agenten-Skill und einen Dateimanager.
 - [Notizen](docs/notes.md) mit Unterseiten, Favoriten, eigenen Ordnern und sortierbarer Seitenleiste.
 - Hermes Agent mit offizieller Verwaltung und optionaler [nativer V2-Fläche](docs/hermes-v2.md) für Chat, Sitzungsorganisation, Cron, Skills, Memory und Diagnose.
 - Benachrichtigungen, Nutzungsanalyse, Accountwechsel und lokale Systemdiagnose.
@@ -62,6 +62,10 @@ Richte Wrapt auf diesem Server ein. Repository: https://github.com/017pixel/Wrap
    ein, damit er Adminrechte erhält.
    Persönliche Pfade gehören nicht in die `.env`. Secrets niemals ausgeben oder committen.
 5. Führe bash scripts/install-deps.sh aus.
+   Frage mich danach, ob die Wrapt-Projekt-Skills global in OpenCode, Claude Code,
+   Codex und Hermes verlinkt werden sollen. Zeige zuerst
+   `bash scripts/install-skills.sh --check`; installiere nur bei Zustimmung mit
+   `bash scripts/install-skills.sh`.
 6. Richte den Dienst mit bash deploy/systemd/install.sh ein. Frage mich vorher,
    ob der Dienstwechsel jetzt stattfinden darf.
 7. Prüfe `curl -f http://127.0.0.1:3010/api/v1/health`. Öffne die Oberfläche
@@ -224,8 +228,8 @@ Auch ein externer Lauf mit `WRAPT_E2E_URL` baut einmal lokal, weil Persona- und
 Workspace-Specs eigene Server starten. `WRAPT_E2E_WEB_OUT_DIR` kann einen fertigen
 Build vorgeben. Der Lauf schreibt das Server-Dist im aktuellen Checkout neu; führe ihn
 deshalb vorzugsweise aus einer separaten Arbeitskopie aus. E2E-Tests gehören auf ihre
-eigene Instanz und dürfen weder eine Nutzer-Preview als `WRAPT_E2E_URL` verwenden noch
-gegen Preview-Ports laufen. Details stehen in
+eigene Instanz und dürfen weder einen laufenden Devserver als `WRAPT_E2E_URL` verwenden noch
+gegen fremde Dev-Ports laufen. Details stehen in
 [Hardening und Prüfungen](docs/hardening.md).
 
 Die [Persona-Testinventur](docs/e2e-persona-report.md) beschreibt die vier Nutzertypen,
@@ -247,7 +251,7 @@ Wichtige Regeln:
 - Accounts, Tokens und Browserprofile bleiben auf dem Server und werden nicht im Browserzustand gespeichert.
 - Plugins, Nutzung und weitere lokale Daten liegen außerhalb des Repositorys in SQLite
   beziehungsweise im konfigurierten `dataDir`.
-- Preview-, Terminal-, Datei- und Extension-Zugriffe sind auf serverseitig geprüfte Pfade und
+- Terminal-, Datei- und Extension-Zugriffe sind auf serverseitig geprüfte Pfade und
   deklarierte Berechtigungen begrenzt.
 
 Weitere Details: [Architektur](docs/architecture.md),
@@ -266,7 +270,7 @@ Der vollständige Einstieg nach Zielgruppe steht im [Dokumentationsindex](docs/R
 - [Extension Authoring](docs/extensions/authoring.md)
 - [Architektur](docs/architecture.md)
 - [Terminal](docs/terminal.md)
-- [Previews für Agenten](docs/previews-for-agents.md)
+- [Lokale Previews](docs/previews.md)
 - [Fehlerbehebung](docs/troubleshooting.md)
 - [Changelog](CHANGELOG.md)
 

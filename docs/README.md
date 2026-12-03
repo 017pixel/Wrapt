@@ -29,7 +29,7 @@ README, Installation und Konfiguration.
 
 - [Einstellungen](settings.md)
 - [Terminal](terminal.md)
-- [Previews für Agenten](previews-for-agents.md)
+- [Lokale Previews](previews.md)
 - [Einbettungstest](embedding-test.md)
 - [Web-Push-Abnahme](web-push-acceptance.md)
 - [Screenshot-Regeln](screenshots/README.md)
@@ -42,8 +42,8 @@ README, Installation und Konfiguration.
 - [Extension Server Authority](adr/extension-server-authority.md)
 - [Extension Frontend Registries](adr/extension-frontend-registries.md)
 
-Dateien unter `plans/`, `docs/naechste-schritte.md` und `docs/previews-spikes.md`
-dokumentieren Planung oder historische Entscheidungen. Sie sind keine Installationsanleitung.
+Dateien unter `plans/` und `docs/naechste-schritte.md` dokumentieren Planung oder historische
+Entscheidungen. Sie sind keine Installationsanleitung.
 
 ## Dokumentationsstandard
 

@@ -114,60 +114,21 @@ Settings Sync benötigen Unterstützung im Editor selbst; die geprüfte code-ser
 Installation bietet diese nicht. Diagnose und der vorbereitete alternative Anschluss
 stehen in [GitHub im Editor](editor-authentication.md).
 
-## Preview meldet `PROXY_ERROR`
+## Editor-Proxy meldet `PROXY_ERROR`
 
-- Den Vite-Dienst lokal mit `curl -f http://127.0.0.1:1234/` prüfen.
-- Die Preview-URL muss mit Slash enden: `https://HOST:8443/editor/absproxy/1234/`.
-- Der alte Wrapt-Fetch-Proxy kann relative Assets, Cookies und HMR nicht vollständig abbilden und wird für Panels nicht mehr benutzt.
-- Nach externem Öffnen bleibt das eingebettete Iframe gemountet. Bei einer alten Version Hard-Reload ausführen und danach den neuen Build deployen.
+- Den code-server-Dienst lokal mit `curl -f http://127.0.0.1:<port>/` prüfen.
+- Die Editor-URL muss mit Slash enden: `https://HOST:8443/editor/absproxy/<port>/`.
 - Meldet Firefox für `.ts`, `.tsx` oder Vite-Abhängigkeiten den MIME-Typ `application/json`, den Response-Status und Body prüfen. Eine JSON-Antwort mit `RATE_LIMITED` stammt von einer alten globalen Limitierung; `/editor/**` darf keine `x-ratelimit-*`-Header mehr tragen.
-- Wenn der primäre HMR-Socket unter `wss://HOST:8443/editor/absproxy/...` scheitert und Vite anschließend localhost versucht, zuerst Wrapt-Logs auf 429- oder WebSocket-Payload-Fehler prüfen. Der localhost-Versuch ist nur Vites Fallback.
 
-## Dev-Server im Preview Hub startet nicht
+## Lokale Previews
 
-- Der Hub erkennt Frontend, API und lokale Datenbank anhand der Projektdateien und Skripte. Die erkannte Laufzeit steht vor dem Start unter **Projektlaufzeit**; Abweichungen gehören in `preview.config.json`.
-- `tmux has-session -t <Sitzungsname>` und der Log-Bereich im Preview Hub zeigen, ob die Sitzung noch läuft oder der Prozess beendet wurde.
-- **Alles starten** startet die erkannten Prozesse auch dann, wenn noch kein veröffentlichbarer Preview-Slot frei ist. Erst **Im neuen Tab öffnen** benötigt einen Slot.
-- Automatisch erkannte Dienste erhalten projektübergreifend freie Ports aus der konfigurierten Preview-Port-Palette. Feste Zahlenports in `preview.config.json` bleiben reserviert; bei parallelen Projekten kann Version 2 stattdessen `"port": "auto"` verwenden.
-- `PREVIEW_RUNTIME_PORT_CAPACITY` bedeutet, dass die geöffneten Laufzeiten gemeinsam mehr Browserports benötigen als die Palette noch hergibt. Ein Projekt-Tab kann geschlossen bleiben, seine Laufzeit muss zum Freigeben aber ausdrücklich gestoppt werden.
-- Nach einem Backend-Neustart darf der Prozess nicht neu gestartet werden: Der Hub verbindet sich wieder mit der vorhandenen tmux-Sitzung.
-- Preview-Prozesse laufen dafür auf dem eigenen tmux-Socket `wrapt-previews` in einer separaten systemd-Scope. Sie gehören nicht zur Cgroup des Wrapt-Dienstes.
-- Lässt der Browser kein Popup zu, wird einmalig auf einen neuen Tab zurückgefallen; alternativ den Öffnungsmodus dauerhaft auf „Neuer Tab“ stellen.
+Previews laufen über den Skill `wrapt-previews`. Die Workbench startet keine Devserver mehr.
 
-## Preview-Slot steht in Quarantäne
-
-- Ein Slot wird `quarantined`, wenn ein Storage-Reset nicht nachweislich alles geleert hat.
-  Das ist fail-closed gewollt: Ein fremdes Projekt darf keinen alten Service Worker erben.
-- Zustand prüfen: `bash scripts/preview-doctor.sh --status`.
-- Beim direkten Öffnen versucht der Preview Hub automatisch, einen ungebundenen alten oder
-  quarantänisierten Slot im aktuellen Browser zu leeren und verifiziert wieder freizugeben.
-  Der laufende Schritt wird oberhalb der Öffnen-Aktion angezeigt.
-- In der Preview-Diagnose unter **Preview-Info → Slot-Speicher zurücksetzen** einen neuen,
-  verifizierten Reset auslösen, falls die automatische Wiederherstellung scheitert. Erst ein
-  sauberer Bericht erhöht die `slotGeneration` und gibt den Slot frei.
-- Meldet der Browser keine `indexedDB.databases()`, bleibt der Reset unverifizierbar. Dann
-  hilft nur ein Browser, der die Inventur unterstützt, oder ein anderer Slot.
-
-## Cookies verhalten sich zwischen Slots gleich
-
-- Cookies gelten hostweit; Ports isolieren sie nicht. Das ist keine Fehlfunktion, sondern
-  die Cookie-Spezifikation.
-- Cookies lassen sich über Slot-Ports nicht isolieren. Wer getrennte Cookies braucht, nutzt dafür einen eigenen Browser außerhalb der Workbench.
-
-## Bridge meldet „nicht verfügbar"
-
-- Die Bridge wird nur in `text/html`-Antworten mit UTF-8 unterhalb von
-  `previews.maxInjectableHtmlBytes` injiziert. Größere, streamende oder nicht parsebare
-  Antworten laufen unverändert weiter — nur ohne Client-Diagnose.
-- Blockiert ein strenger CSP das externe Script, ergänzt der Gateway für bestätigte lokale
-  Dienste `script-src 'self'` und protokolliert die Änderung in der Diagnose.
-- Ist `previews.bridgeEnabled` oder `previews.gatewayV2Enabled` aus, gibt es bewusst keine Bridge.
-
-## Vollbild oder Geräteansicht funktioniert nicht
-
-- Vollbild wird vom Panel selbst gesteuert und mit Escape beendet; Browser-Vollbildrechte sind am Iframe freigegeben.
-- Die Geräteauswahl erscheint nur bei Preview-Panels. `Responsive` füllt den Raum, feste Geräte verwenden exakte CSS-Viewports und lassen sich drehen.
-- Auf Mobilgeräten ist die Panel-Aktionsleiste dauerhaft unten sichtbar und berücksichtigt die Safe Area.
+- Port belegt: nächsten freien Port wählen, nicht den fremden Prozess beenden.
+- Tailscale-Zertifikat: kurz warten und erneut prüfen.
+- Devserver ignoriert `PORT`: den tatsächlichen Port aus dem Log nehmen.
+- Leere Seite: Browser-Konsole und Devserver-Log prüfen; kein Pfad-Prefix erzwingen.
+- Details: [previews.md](previews.md).
 
 ## User-Dienste starten zu früh
 

@@ -259,8 +259,8 @@ intern `sudo` für `tailscale serve`. Wrapt, code-server und die integrierten Pr
 bleiben auf Loopback; Tailscale Serve übernimmt den privaten HTTPS-Zugang. Funnel und
 öffentliche Portweiterleitungen bleiben deaktiviert.
 
-Preview-Slot-Ports werden getrennt konfiguriert. Änderungen daran erfordern eine bewusste
-erneute Proxy-Konfiguration; Details stehen in [configuration.md](configuration.md).
+Lokale Previews werden nicht mehr über den Proxy eingerichtet. Der Skill `wrapt-previews` setzt
+pro Preview einen eigenen HTTPS-Port. Details stehen in [previews.md](previews.md).
 
 ## Optionale Integrationen
 

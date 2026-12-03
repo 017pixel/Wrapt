@@ -13,7 +13,7 @@ Vertrauenswürdiger Code läuft je Plugin in einer eigenen Prozessgruppe.
 - Wrapt-Backend und gebautes Frontend laufen gemeinsam auf `127.0.0.1:3010`; Tailscale Serve veröffentlicht diesen Dienst privat auf HTTPS 8443.
 - Client-Einstellungen (Startseite, Navigation, Dashboard-Sichtbarkeit, Layout, Nutzungsdarstellung und Transparenz) liegen pro Identität in der Tabelle `ui_settings` der Wrapt-SQLite. Jeder Schlüssel trägt seine eigene Revision; der Browser cached den Stand in `localStorage` und gleicht ihn per REST sowie über `/api/v1/settings/ws` live ab. Serverweite Werte aus `config/wrapt.local.json` melden Änderungen über denselben Socket.
 - code-server bindet ausschließlich an `127.0.0.1:8080`. Fastify leitet `/editor/*` inklusive WebSocket-Upgrades dorthin weiter. Dieser datenintensive Pfad ist nicht Teil des API-Request-Limits; der WebSocket-Transport erlaubt die größeren Initialisierungsframes von VS Code.
-- Lokale Development-Server binden ebenfalls nur an Loopback. 60 interne Preview-Listener auf den konfigurierten `previews.slotPorts` leiten HTTP und WebSocket am Root an zugewiesene Devserver weiter. Tailscale Serve veröffentlicht sie 1:1 auf getrennten HTTPS-Ports; Preview-Sessions reservieren Haupt- und bestätigte Projekt-Begleitdienste atomar und überbrücken deren lokale URLs.
+- Lokale Development-Server binden ebenfalls nur an Loopback. Der Agent startet sie selbst und veröffentlicht sie über `tailscale serve` auf einem eigenen HTTPS-Port. Die Workbench enthält dafür keine Slots, keine Datenbank und keine eigene Proxy-Schicht.
 - Ein kurzzeitig gecachter Port-Scanner ermittelt lokale TCP-Listener, prüft HTTP und HTTPS und stellt erreichbare Dienste als Schnellstart bereit. Angezeigt werden nur Projekt-Devserver: privilegierte Ports unter 1024, bekannte Systemprozesse und Listener ohne HTTP-Antwort bleiben ausgeblendet. Prozessdetails bleiben auf Name und Port begrenzt.
 - Es gibt weder Funnel noch öffentliche Router-Portweiterleitungen. Tailscale authentifiziert den Benutzer und ergänzt die Identitätsheader für das Terminal.
 
@@ -135,22 +135,19 @@ Das Terminal besteht aus xterm.js im Browser, einem versionierten JSON-WebSocket
 
 ## Lokale Previews
 
-Das eigenständige Preview-Werkzeug ist die Kommandozentrale für ein Projekt. Es verwaltet den
-festen Befehl `npm run dev` in einer tmux-Sitzung, zeigt dessen Zustand und redigierten Log-Ausschnitt,
-speichert den gewählten Hauptport und baut daraus die Tailscale-Slot-URL. Da tmux den Prozess
-besitzt, übernimmt ein neuer Backendprozess dieselbe Sitzung, statt den Dev-Server neu zu starten.
-Das Standardziel ist ein eigenes Browserfenster; ein persistierter Tab-Modus ist optional. Die
-Route `/previews/live` zeigt dieselbe lokale Preview als Xcode-artige Gerätefläche ohne App-Shell.
-
-Slot-Zuordnungen liegen in SQLite und überleben Backend-Neustarts. Die API `/api/v1/previews/slots` weist freie Slots atomar zu, kann ein Ziel bewusst teilen und gibt Slots wieder frei.
+Lokale Previews laufen vollständig im Agenten. Der Skill `wrapt-previews` startet einen Devserver
+in tmux, wählt einen freien Loopback-Port und veröffentlicht ihn mit `tailscale serve` unter
+`https://<tailscale-host>:<port>/`. Das funktioniert für den Main-Stand, für Branch-Worktrees und
+für Pull Requests. Die Workbench selbst besitzt dafür keine Slots, keine Preview-Datenbank und
+keine eingebetteten Preview-Panels. Details: [Lokale Previews](previews.md).
 
 ## Projekte
 
-Alle direkten, nicht versteckten Verzeichnisse unter `PROJECTS_ROOT` werden bei der Abfrage erkannt. `projects.local.json` überschreibt diese Erkennung nicht, sondern ergänzt explizite Metadaten und Preview-URLs. Eine gecachte Aktivitätsanalyse kombiniert den letzten Wrapt-Zugriff, die jüngste relevante Dateiänderung und den letzten Git-Commit. Die Sidebar zeigt daraus nur die neuesten Projekte; eine Suche stellt weiterhin sämtliche verfügbaren Verzeichnisse bereit. Projektpfade werden nur serverseitig erzeugt; der Browser übermittelt Projekt-IDs.
+Alle direkten, nicht versteckten Verzeichnisse unter `PROJECTS_ROOT` werden bei der Abfrage erkannt. `projects.local.json` überschreibt diese Erkennung nicht, sondern ergänzt explizite Metadaten. Eine gecachte Aktivitätsanalyse kombiniert den letzten Wrapt-Zugriff, die jüngste relevante Dateiänderung und den letzten Git-Commit. Die Sidebar zeigt daraus nur die neuesten Projekte; eine Suche stellt weiterhin sämtliche verfügbaren Verzeichnisse bereit. Projektpfade werden nur serverseitig erzeugt; der Browser übermittelt Projekt-IDs.
 
 Besuchte React-Routen bleiben im persistenten Outlet gemountet, solange sie im Routen-Cache liegen. Eingebettete Werkzeuge behalten dadurch ihren Zustand bei Seitenwechseln.
 
-T3 Code, OpenCode Web und code-server bleiben bewusst in Iframes: Sie sind eigenständige Webanwendungen mit eigenen Routern, CSP-Regeln, Cookies und WebSocket-Verbindungen. Entwicklungs-Previews sind davon getrennt und verwenden Slot-iframes.
+T3 Code, OpenCode Web und code-server bleiben bewusst in Iframes: Sie sind eigenständige Webanwendungen mit eigenen Routern, CSP-Regeln, Cookies und WebSocket-Verbindungen. Lokale Previews laufen dagegen außerhalb der Workbench über eigene Tailscale-URLs.
 
 Nicht besuchte Routen werden als getrennte Vite-Chunks gebaut und bei Browser-Leerlauf vorab geladen. Der Build erzeugt Brotli- und Gzip-Dateien vorab, damit die Server-CPU sie nicht bei jedem ersten Abruf neu berechnen muss. Gehashte Assets erhalten immutable Browser-Caches; HTML und Service Worker bleiben revalidierbar, damit neue Releases sofort erkannt werden.
 
@@ -238,7 +235,7 @@ Event-Loop-Verzögerung über `monitorEventLoopDelay` und verwaltet einen aktive
 Wrapt-Mutationen; Request-Bodies und Secrets werden nie übernommen. Das Dashboard verdichtet
 diese Werte mit Hostfakten und Laufwerken in einer Kennzahlenleiste samt Verlauf
 (`dashboardRuntime.ts` gruppiert lokale Ports und Terminal-Sessions pro Projekt) und führt im
-Bereich „Wrapt-Diagnose" Bereitschaftsprüfungen, Betriebshinweise, Audit und Preview-Slots.
+Bereich „Wrapt-Diagnose" Bereitschaftsprüfungen, Betriebshinweise und Audit.
 
 ## Monorepo
 
@@ -246,7 +243,7 @@ Bereich „Wrapt-Diagnose" Bereitschaftsprüfungen, Betriebshinweise, Audit und 
 - `packages/extension-contracts`: versionierte Extension IDs, öffentliche Extension-Verträge
   und Compatibility-Schemas; wird vor Server und Web gebaut.
 - `apps/server`: API, PTY-, Browser- und Hermes-Manager, Systemmetriken, Port- und Projekterkennung, Reverse Proxys und statische Web-Auslieferung.
-- `apps/web`: React-Oberfläche, Navigation, xterm.js, Browser- und Preview-Geräteansicht, Hermes-Chat sowie persistentes Layout.
+- `apps/web`: React-Oberfläche, Navigation, xterm.js, Browser-Ansicht, Hermes-Chat sowie persistentes Layout.
 - `config`: zentrale Laufzeitwerte sowie committete Beispiele und lokal ignorierte Serverkonfigurationen.
 - `deploy`: System- und User-systemd-Units sowie Tailscale-Serve-Skripte.
 
@@ -264,8 +261,8 @@ Die Accountregistry speichert nur Anzeigenamen, Provider und lokale Profilpfade.
 - Terminalzugriff erfordert einen erlaubten Tailscale-Login und akzeptiert ausschließlich typisierte Protokollnachrichten.
 - Browserzugriff erfordert dieselbe erlaubte Tailscale-Identität und einen passenden Origin; DevTools und dauerhafte Profile sind nicht direkt über das Netzwerk erreichbar.
 - Projekt-CWDs müssen innerhalb der konfigurierten Wurzelverzeichnisse liegen; freie Shell-Pfade werden kanonisch geprüft.
-- Editor und Wrapt teilen ihren privaten HTTPS-Origin; Preview-Slots erhalten bewusst eigene private HTTPS-Origins für getrennte Web-Storage-Sitzungen.
-- CSP-Framequellen entstehen ausschließlich aus validierten Service- und Preview-Konfigurationen.
+- Editor und Wrapt teilen ihren privaten HTTPS-Origin.
+- CSP-Framequellen entstehen ausschließlich aus validierten Service-Konfigurationen.
 - Der Hermes-Dashboard-Port bleibt Loopback-only; `/hermes` ist identitätsgeschützt, mutierende Aktionen verlangen zusätzlich Same-Origin.
 - Hermes-Freigaben stehen auf `ask`; die offizielle SPA bietet keine dauerhafte globale Freigabe für destruktive Befehle.
 - Fehlerantworten enthalten keine Secrets, Umgebungsvariablen oder internen Stacktraces.

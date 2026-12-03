@@ -1,42 +1,42 @@
-# Previews und Slots
+# Lokale Previews
 
-Previews zeigen eine laufende lokale Entwicklungsanwendung in Wrapt. Der Preview-Hub sammelt die Laufzeiten der Projekte.
+Wrapt zeigt keine eingebettete Preview-Oberfläche mehr. Ein Coding-Agent startet den Devserver
+und veröffentlicht ihn über Tailscale. Das funktioniert für den Main-Stand, für Branch-Worktrees
+und für Pull Requests.
 
-## Vorschau öffnen
+## Ablauf
 
-### Über den Preview-Hub
+1. Der Agent wählt den Stand: Main, Worktree oder PR.
+2. Er startet den Devserver in tmux auf einem freien Loopback-Port.
+3. Er veröffentlicht ihn mit `tailscale serve` auf einem eigenen HTTPS-Port.
+4. Die URL ist kurz und stabil aufgebaut: `https://<tailscale-host>:<port>/`.
+5. Der Agent prüft die Seite im Browser und meldet URL, Branch und Port.
 
-1. Öffne **Previews** und wähle ein verfügbares Projekt.
-2. Starte bei Bedarf die konfigurierte Projektlaufzeit und warte, bis Wrapt den Status aktualisiert.
-3. Wähle ein konfiguriertes Preview-Ziel oder einen erkannten Web-Port.
-4. Öffne es eingebettet, in einem neuen Browser-Tab oder in einem separaten Preview-Werkzeugfenster.
+Der vollständige Ablauf steht im Skill
+[`wrapt-previews`](https://github.com/017pixel/Wrapt/blob/master/.agents/skills/wrapt-previews/SKILL.md).
 
-Der Hub kann mehrere Projekte als Tabs halten. Einen Hub-Tab zu schließen schließt nur diesen Tab; die Projektlaufzeit läuft weiter. Starten, Stoppen und Neustarten der Laufzeit sind getrennte Aktionen.
+## Worktrees und Pull Requests
 
-## Was ein Slot isoliert
+Ein Worktree oder PR bekommt eine eigene Arbeitskopie außerhalb des Haupt-Repos, eigene
+Abhängigkeiten und einen eigenen Port. Der Main-Stand bleibt unberührt. Worktree-Previews sind
+zum Ansehen gedacht, nicht zum Bearbeiten.
 
-Jeder zugewiesene Slot hat eine eigene Browser-Origin. `localStorage` und IndexedDB sind damit pro Slot getrennt. Cookies gelten hostweit und sind nicht pro Port oder Slot isoliert.
+## Grenzen
 
-Preview-Endpunkte verlangen eine erlaubte Tailscale-Identität; schreibende Aktionen verlangen zusätzlich eine passende Same-Origin-Anfrage. Lässt sich ein Browser-Reset vor der erneuten Slot-Vergabe nicht prüfen, bleibt der Slot in Quarantäne, bis das sicher möglich ist.
-
-## Externe Ziele und Gerätevorschau
-
-Externe URLs öffnet der echte Browser des Geräts; sie laufen nie durch den lokalen Preview-Gateway. Die Gerätevorschau simuliert vor allem Viewportgröße und Ausrichtung. Sie emuliert keine vollständige Gerätehardware, Browser-Engine, Pixeldichte oder Safe-Area.
-
-Previews unterstützen typische Webanwendungen samt HTTP, WebSocket und EventSource. Sie sind kein allgemeiner Webbrowser und liefern keine vollständige DevTools-Netzwerkaufzeichnung; die Diagnose bleibt eine Hilfe, keine vollständige Messung.
-
-## Projektlaufzeiten und Kapazität
-
-Eine Preview kann aus mehreren Diensten bestehen, etwa Frontend und API. Erkannte Kandidaten sind Vorschläge; Wrapt verbindet sie erst nach ausdrücklicher Auswahl. Vor dem Speichern prüft der Hub, ob genügend Slots frei sind. Reicht die Kapazität nicht, wird der Dienstgraph nicht teilweise aktiviert.
-
-Der Betreiber legt interne und öffentliche Ports sowie Preview-Funktionen in der lokalen Instanzkonfiguration fest. Änderungen an Port-Zuordnungen können eine Anpassung am privaten Proxy erfordern. Details stehen in der [Konfigurationsreferenz](https://github.com/017pixel/Wrapt/blob/master/docs/configuration.md).
+- Keine Slot-Isolation und keine getrennten Storage-Profile. `localStorage` und IndexedDB hängen
+  am Port; Cookies gelten hostweit.
+- Kein vollständiger Geräteemulator. Die Prüfung im Browser ersetzt keine echte Hardware.
+- Kein Tailscale Funnel. Previews bleiben im Tailnet.
+- Laufende Devserver des Nutzers werden nie beendet.
 
 ## Wenn eine Preview nicht erreichbar ist
 
-Prüfe zuerst, ob die Projektlaufzeit als **Läuft** angezeigt wird. Ist sie gestoppt oder fehlgeschlagen, kontrolliere Dienststatus und Projektkonfiguration. „Preview nicht aktiv“ oder „nicht erreichbar“ heißt nicht, dass der Slot neu zugewiesen werden muss. Die sichere Diagnose für Administratoren steht im [Preview-Guide für Agenten](https://github.com/017pixel/Wrapt/blob/master/docs/previews-for-agents.md).
+Prüfe zuerst den Devserver und den veröffentlichten Port. Ein belegter Port wird gewechselt,
+nicht freigekämpft. Tailscale-Zertifikate brauchen beim ersten Aufruf kurz Zeit. Der Agent liest
+bei Bedarf das Devserver-Log und nennt die konkrete Ursache.
 
 ## Weiterlesen
 
 - [Coding-Werkzeuge](./werkzeuge.md)
-- [Preview-Diagnose und Grenzen](https://github.com/017pixel/Wrapt/blob/master/docs/previews-for-agents.md)
 - [Konfigurationsreferenz](https://github.com/017pixel/Wrapt/blob/master/docs/configuration.md)
+- [Lokale Previews im Repository](https://github.com/017pixel/Wrapt/blob/master/docs/previews.md)

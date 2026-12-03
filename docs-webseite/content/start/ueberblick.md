@@ -5,7 +5,7 @@ Wrapt ist eine Workbench für Entwicklung im Browser. Sie läuft auf einem eigen
 :::flow
 **Deine Geräte** | Browser auf Rechner, Tablet oder Handy
 **Wrapt-Server** | Oberfläche, Zugriffsschutz, Projekte und laufende Sitzungen
-**Werkzeuge** | T3 Code, Terminals, code-server, Hermes Agent und Previews
+**Werkzeuge** | T3 Code, Terminals, code-server und Hermes Agent; lokale Previews über den Agenten-Skill
 :::
 
 ## Was Wrapt ist

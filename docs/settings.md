@@ -68,8 +68,8 @@ Escape bricht die Aufnahme ab; doppelte Wrapt-Belegungen werden abgelehnt.
 
 Aktive Wrapt-Kürzel haben Vorrang vor den kontrollierten eingebetteten Werkzeugen und dem
 Terminal. Normale Werkzeug-Eingaben bleiben erhalten. Browser- und Systemkürzel können Vorrang
-haben, insbesondere unter Windows/Linux bei Ctrl + Shift + N, P oder S. In fremden Preview-Seiten
-und separaten Werkzeugfenstern übernimmt Wrapt keine Tastatureingaben. Die Kürzel sind Teil der
+haben, insbesondere unter Windows/Linux bei Ctrl + Shift + N, P oder S. In eingebetteten
+Fremdseiten und separaten Werkzeugfenstern übernimmt Wrapt keine Tastatureingaben. Die Kürzel sind Teil der
 synchronisierten App-Einstellungen. Eine Änderung unter Windows, etwa Alt + Shift + K für
 Plugins, wird auf macOS als Command + Shift + K verwendet und umgekehrt. Auch die Zahlenwahl
 und deaktivierte Aktionen werden gemeinsam abgeglichen. Bisher getrennte Windows-Belegungen

@@ -19,7 +19,6 @@ Konfigurationsquelle für alles Umgebungsspezifische:
 - `contextMenu` — globale Rechtsklick-Menüs, Schnellaktionen, Surface-Schalter und Statusleisten-Darstellung.
 - `plugins` — optionale lokale Dateiquellen für Plugin-Werkzeuge, insbesondere `wraptPluginsSkillPath` für die in der Oberfläche lesbare und herunterladbare `$wrapt-plugins`-Anleitung.
 - `notifications` — Aufbewahrung, Erkennungsschwellen sowie Push-Regeln pro Quelle.
-- `previews` — interne Loopback-Listener, zugehörige öffentliche Tailscale-HTTPS-Ports und die Feature-Flags der Preview-Laufzeit (siehe unten).
 - `hermes` — Loopback-Dashboard, ACP-Chat, User-Units, Updatezeit und serverseitige Betriebsgrenzen.
 - `opencodeWeb` — optionale offizielle OpenCode-Web-UI als Loopback-Dienst hinter `/opencode`; standardmäßig aus.
 
@@ -94,7 +93,7 @@ Ein erneuter Installationslauf setzt den Modus wieder auf Bypass.
 
 Die Installationsroutine erkennt CLI, Checkout, virtuelle Python-Umgebung und `HERMES_HOME` und
 schreibt die erkannten Pfade atomar in die lokale Config. `host` muss Loopback sein, `port` darf
-nicht mit Wrapt, T3 oder Preview-Ports kollidieren. Die Verwaltung läuft über den geschützten
+nicht mit Wrapt, T3 oder OpenCode Web kollidieren. Die Verwaltung läuft über den geschützten
 Pfad `/hermes`; deren sichtbarer Chat verwendet die offiziellen Hermes-WebSockets unter
 `/hermes/api/pty`, `/hermes/api/ws` und `/hermes/api/events`. Die ACP-Bridge unter
 `/api/v1/hermes/chat` bleibt für interne Hintergrundaufgaben verfügbar und ist kein
@@ -253,8 +252,8 @@ Navigation-IDs. Die Surface `host.context-menu.empty` steht für freie Host-Flä
 `statusBar.fontSizePx` erlaubt 10 bis 20 Pixel. Das frühere Feld `alwaysShowLimits` bleibt für vorhandene Konfigurationen lesbar, beeinflusst die kompakte Anzeige aber nicht mehr. Änderungen über Einstellungen → Rechtsklick werden atomar in
 `config/wrapt.local.json` gespeichert und wirken ohne Neustart.
 
-Eingebettete Anwendungen wie T3 Code, Hermes, Code-Server, Preview-Runtime und Plugin-Frames
-bleiben ausgenommen und verwenden ihr eigenes Kontextmenü.
+Eingebettete Anwendungen wie T3 Code, Hermes, Code-Server und Plugin-Frames bleiben ausgenommen
+und verwenden ihr eigenes Kontextmenü.
 
 ## Appearance und lokale Plugins
 
@@ -281,7 +280,7 @@ WEBSOCKET_MAX_PAYLOAD_BYTES=16777216
 
 ## Projekte
 
-Alle direkten Unterordner aus `paths.projectsRoot` in `config/wrapt.local.json` werden automatisch als Projekte erkannt. Die Projekte-Seite fragt diese Liste live über die API ab und benötigt keine hardcodierten Projektnamen. `config/projects.local.json` wird von Git ignoriert und kann für ausgewählte Projekte ergänzend feste IDs, Anzeigenamen, Beschreibungen, Reihenfolge und Previews liefern. Jede explizite Projekt-ID muss lowercase kebab-case und eindeutig sein; Pfade müssen absolut sein. Mit `PROJECT_DISCOVERY_ENABLED=false` kann die automatische Erkennung abgeschaltet werden.
+Alle direkten Unterordner aus `paths.projectsRoot` in `config/wrapt.local.json` werden automatisch als Projekte erkannt. Die Projekte-Seite fragt diese Liste live über die API ab und benötigt keine hardcodierten Projektnamen. `config/projects.local.json` wird von Git ignoriert und kann für ausgewählte Projekte ergänzend feste IDs, Anzeigenamen, Beschreibungen und Reihenfolge liefern. Jede explizite Projekt-ID muss lowercase kebab-case und eindeutig sein; Pfade müssen absolut sein. Mit `PROJECT_DISCOVERY_ENABLED=false` kann die automatische Erkennung abgeschaltet werden.
 
 ```dotenv
 PROJECT_DISCOVERY_ENABLED=true
@@ -306,31 +305,17 @@ umgezogen werden.
 
 Manuell ausgewählte Ordner werden in der lokalen `DATABASE_PATH`-SQLite-Datei gespeichert. Ihre stabilen Projekt-IDs bleiben über Browser- und Serverneustarts erhalten. Die erlaubte Browser-Root muss absolut sein; die Seitengröße liegt zwischen 1 und 500.
 
-Projekt-Previews können entweder eine öffentliche `url` oder einen lokalen `targetPort` plus optionalen Root-Pfad enthalten. Lokale Ziele laufen immer direkt im iframe über einen freien Preview-Slot am Root. Das ältere Feld `runtime` wird aus Kompatibilitätsgründen weiterhin akzeptiert, beeinflusst die Preview-Laufzeit aber nicht mehr. Vite benötigt weder `base` noch einen gepflegten `allowedHosts`-Eintrag, weil der Proxy den Host-Header auf `127.0.0.1:PORT` umschreibt.
+## Lokale Previews
 
-Der Preview Hub erkennt die Projektlaufzeit aus Paketmanager, Workspaces, `package.json`-Scripts
-und bekannten Framework-Abhängigkeiten. Frontend, Backend, API, WebSocket, lokale Datenbank und
-Worker können als getrennte Prozesse gemeinsam in einer benutzer- und projektgebundenen
-tmux-Sitzung laufen. Diese Sitzung bleibt bei einem Backend-Neustart aktiv; alle Dienstfenster
-werden einzeln überwacht. Reicht die Erkennung nicht aus, beschreibt `preview.config.json` im
-Projektroot die Dienste explizit; das Format steht im Agenten-Skill `preview-config-json`.
+Previews sind kein Teil der Workbench mehr. Die Workbench startet keine Devserver, verwaltet
+keine Slots und liefert keine eingebetteten Preview-Frames. Der Agent startet den Devserver
+selbst und veröffentlicht ihn über Tailscale. Der vollständige Ablauf steht im Skill
+[`wrapt-previews`](../.agents/skills/wrapt-previews/SKILL.md) und in
+[Lokale Previews](previews.md).
 
-Der Hub hält mehrere Projekt-Tabs gleichzeitig offen. Automatisch erkannte Browserdienste erhalten
-beim Start freie Ports aus `previews.allowedProjectPorts`; die tatsächliche Zuordnung liegt an der
-tmux-Sitzung und bleibt bei einem Backend-Neustart erhalten. Explizite Konfigurationen der Version 1
-behalten feste Zahlenports. Version 2 erlaubt `"port": "auto"`, wenn auch ein manuell beschriebener
-Dienst konfliktfrei neben anderen Projekten laufen soll. Das Schließen eines Tabs gibt seine Preview-Veröffentlichung frei und beendet deren Erneuerung; die Projektlaufzeit bleibt aktiv. Gemeinsam genutzte Slots bleiben bis zur letzten zugehörigen Session belegt.
-
-Das Hauptziel wird pro Benutzer gespeichert und beim Öffnen zusammen mit seinen HTTP- und
-WebSocket-Abhängigkeiten über Preview-Slots veröffentlicht. „Im neuen Tab öffnen“ verwendet die
-direkte Tailscale-/Slot-URL. Die Wrapt-Hülle mit Gerätewerkzeugen bleibt eine erweiterte
-Option. Als Dienstport ist nur ein Wert aus `previews.allowedProjectPorts` oder die Auto-Zuweisung
-einer Version-2-Konfiguration zulässig.
-
-Die Arrays `previews.slotPorts` und `previews.publicPorts` müssen gleich lang und jeweils eindeutig sein. Nach einer Änderung muss `deploy/proxy/configure-tailscale-serve.sh` einmal mit sudo ausgeführt werden. Der Projektportpool enthält die zehn bisherigen Ports plus `16000–16039`. Die voreingestellten 60 Paare sind `3901–3960` intern und `8451–8462` sowie `8511–8558` öffentlich; die ersten zwölf Zuordnungen bleiben erhalten. Bestätigte Begleitdienste eines Projekts erhalten eigene HTTPS-Slots; die Haupt-Preview schreibt lokale HTTP-, Fetch-, XHR-, EventSource- und WebSocket-Ziele auf diese Tailscale-Adressen um. Web Storage ist portgetrennt; Cookies kennen keine Ports und bleiben auf demselben Host geteilt.
-
-Bei Multi-Page-Apps kann `path` direkt auf den gewünschten Einstieg zeigen, zum Beispiel
-`/anmeldung/`. Der Devserver bleibt trotzdem am Root des jeweiligen Slot-Origins erreichbar.
+Kurz: Pro Preview gibt es einen freien Loopback-Port und einen eigenen HTTPS-Port. Die URL ist
+`https://<tailscale-host>:<port>/`, ohne Pfad und ohne Token. Main, Branch-Worktree und PR werden
+gleich behandelt. `preview.config.json` wird nicht mehr gelesen.
 
 ## Dienste
 
@@ -386,90 +371,6 @@ OPENCODE_SHARED_HOME=/home/your-user/.local/share/opencode
 ```
 
 Die SQLite-Datei und angelegte Profile enthalten lokale, nicht zu veröffentlichende Laufzeitdaten. Ein Account-Entfernen verändert nur die Registry und die CodexBar-Profilzuordnung; vorhandene CLI-Credentials werden nie gelöscht.
-
-## Lokale Ports
-
-Die lokale Portübersicht ist zentral konfiguriert:
-
-```dotenv
-LOCAL_PORT_CACHE_MS=5000
-LOCAL_PORT_PROBE_TIMEOUT_MS=450
-```
-
-Der Port-Scanner liest ausschließlich lokale TCP-Listener und prüft sie gegen Loopback. Er öffnet keine externen Netzwerkziele. Die Terminal-WebSockets benötigen eine erlaubte Tailscale-Identität und einen identischen Wrapt-Origin.
-
-## Preview-Slots, Gateway und Diagnose
-
-Lokale Previews laufen als direkte iframes über dedizierte Slot-Origins. Alle Teilfunktionen
-lassen sich einzeln aktivieren und wieder zurückrollen, ohne Daten zu verlieren:
-
-```json
-{
-  "previews": {
-    "allowedProjectPorts": [1234, 1223, 8000, 8080, 8888, 4444, 1233, 6000, 6060, 4040, 16000, 16001, 16002, 16003, 16004, 16005, 16006, 16007, 16008, 16009, 16010, 16011, 16012, 16013, 16014, 16015, 16016, 16017, 16018, 16019, 16020, 16021, 16022, 16023, 16024, 16025, 16026, 16027, 16028, 16029, 16030, 16031, 16032, 16033, 16034, 16035, 16036, 16037, 16038, 16039],
-    "npmExecutable": "npm",
-    "devServerLogBytes": 131072,
-    "devServerStartTimeoutMs": 15000,
-    "slotPorts": [3901, 3902, 3903, 3904, 3905, 3906, 3907, 3908, 3909, 3910, 3911, 3912, 3913, 3914, 3915, 3916, 3917, 3918, 3919, 3920, 3921, 3922, 3923, 3924, 3925, 3926, 3927, 3928, 3929, 3930, 3931, 3932, 3933, 3934, 3935, 3936, 3937, 3938, 3939, 3940, 3941, 3942, 3943, 3944, 3945, 3946, 3947, 3948, 3949, 3950, 3951, 3952, 3953, 3954, 3955, 3956, 3957, 3958, 3959, 3960],
-    "publicPorts": [8451, 8452, 8453, 8454, 8455, 8456, 8457, 8458, 8459, 8460, 8461, 8462, 8511, 8512, 8513, 8514, 8515, 8516, 8517, 8518, 8519, 8520, 8521, 8522, 8523, 8524, 8525, 8526, 8527, 8528, 8529, 8530, 8531, 8532, 8533, 8534, 8535, 8536, 8537, 8538, 8539, 8540, 8541, 8542, 8543, 8544, 8545, 8546, 8547, 8548, 8549, 8550, 8551, 8552, 8553, 8554, 8555, 8556, 8557, 8558],
-    "gatewayV2Enabled": false,
-    "bridgeEnabled": false,
-    "diagnosticsEnabled": false,
-    "storageSyncMode": "off",
-    "slotResetEnabled": false,
-    "maxInjectableHtmlBytes": 2097152,
-    "diagnosticRetentionDays": 7,
-    "diagnosticMaxEventBytes": 65536,
-    "diagnosticMaxBatchBytes": 262144,
-    "localStorageMaxBytes": 262144,
-    "localStorageMaxKeys": 1000
-  }
-}
-```
-
-- `gatewayV2Enabled` — atomarer Routing-Snapshot, gezielte Embedding-Anpassung statt pauschalem
-  Entfernen von CSP und `X-Frame-Options`, Header- und Redirect-Regeln. `false` verwendet den
-  bisherigen Gateway.
-- `bridgeEnabled` — injiziert das externe Bridge-Script `/__wrapt/preview-bridge.v1.js`
-  in HTML-Antworten (nur zusammen mit `gatewayV2Enabled`).
-- `diagnosticsEnabled` — Client- und Gatewaydiagnose samt redigierten JSONL-Logs unter
-  `<paths.dataDir>/preview-logs/` (Verzeichnis `0700`, Dateien `0600`).
-- `storageSyncMode` — `off` oder `opt-in`. Nur `opt-in` erlaubt localStorage-Snapshots, und
-  auch dann bleiben sie pro Preview standardmäßig aus.
-- `slotResetEnabled` — erlaubt den verifizierten Storage-Reset einer Slot-Origin. Ohne
-  bestandene Verifikation bleibt der Slot in Quarantäne.
-- `allowedProjectPorts` — einzige Ports, die beaufsichtigte HTTP- und WebSocket-Dienste verwenden
-  dürfen; die Reihenfolge bestimmt zugleich die automatische Vergabe.
-- `npmExecutable` — bleibt als kompatibles Altfeld akzeptiert. Die neue Erkennung wählt npm,
-  pnpm, Yarn oder Bun aus `packageManager` und Lockdatei des Projekts.
-- `devServerLogBytes` — maximale Größe des pro Dienst aus dem tmux-Pane gelesenen Log-Ausschnitts.
-- `devServerStartTimeoutMs` — Zeitfenster für Supervisor- und optionale Setup-Schritte.
-
-Jeder Wert lässt sich per Umgebungsvariable überschreiben (`PREVIEW_GATEWAY_V2`,
-`PREVIEW_BRIDGE`, `PREVIEW_DIAGNOSTICS`, `PREVIEW_STORAGE_SYNC_MODE`, `PREVIEW_SLOT_RESET`,
-`PREVIEW_MAX_INJECTABLE_HTML_BYTES`, `PREVIEW_DIAGNOSTIC_RETENTION_DAYS`,
-`PREVIEW_DIAGNOSTIC_MAX_EVENT_BYTES`, `PREVIEW_DIAGNOSTIC_MAX_BATCH_BYTES`,
-`PREVIEW_LOCAL_STORAGE_MAX_BYTES`, `PREVIEW_LOCAL_STORAGE_MAX_KEYS`,
-`PREVIEW_DEV_SERVER_LOG_BYTES`,
-`PREVIEW_DEV_SERVER_START_TIMEOUT_MS`).
-
-Zwei Werte sind ausschließlich für Entwicklung und Tests gedacht und gehören in die
-aufrufende Shell, nicht in die `.env`:
-
-```bash
-# Slot-Origins als http://127.0.0.1:<internalPort> ausgeben statt HTTPS über Tailscale
-PREVIEW_PUBLIC_ORIGIN_MODE=loopback-http
-# Identität ohne vorgeschalteten Tailscale-Proxy
-WRAPT_DEV_TAILSCALE_USER=user@example.com
-```
-
-Preview-Endpunkte verlangen immer eine erlaubte Tailscale-Identität aus
-`tailscale.allowedUsers`; mutierende Aufrufe zusätzlich eine gültige Same-Origin-Anfrage.
-Der lokale Doctor benutzt stattdessen ein Capability-Token
-(`<paths.dataDir>/preview-agent-capability`, Modus `0600`) und wird nur über Loopback
-akzeptiert. Snapshots werden mit AES-256-GCM verschlüsselt; der Schlüssel liegt in
-`<paths.dataDir>/preview-storage.key`, das Log-Pseudonym nutzt
-`<paths.dataDir>/preview-log-hmac.key`. Beide Dateien werden nie über eine API ausgegeben.
 
 ## Accounts
 

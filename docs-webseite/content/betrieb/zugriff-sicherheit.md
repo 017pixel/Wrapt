@@ -55,7 +55,7 @@ Loopback-Vertrauen unterscheidet nicht zwischen lokalen Prozessen und Betriebssy
 
 Terminals werden vor dem Start gegen **terminalAllowedRoots** geprüft. Verwende möglichst eng begrenzte Roots statt eines pauschalen Zugriffs auf das gesamte Dateisystem.
 
-Preview-Dienste bleiben an ihre Nutzeridentität und ihren Slot gebunden. Cookies gelten hostweit und werden nicht durch unterschiedliche Ports getrennt. Wenn eine Vorschau oder ein Slot nicht erreichbar ist, prüfe zuerst den Status; starte oder beende fremde Preview-Prozesse nicht als Diagnosemaßnahme.
+Preview-Dienste laufen außerhalb der Workbench über den Agenten-Skill. Jede Preview bekommt einen eigenen HTTPS-Port; Cookies gelten hostweit und werden nicht durch unterschiedliche Ports getrennt. Wenn eine Vorschau nicht erreichbar ist, prüfe zuerst Devserver und Port; starte oder beende fremde Devserver nicht als Diagnosemaßnahme.
 
 ## Mehr erfahren
 

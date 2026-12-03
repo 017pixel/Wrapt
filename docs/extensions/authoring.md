@@ -20,7 +20,6 @@ Im Core bleiben nur Fähigkeiten, die mehrere Extensions zuverlässig benötigen
 - Datei-, Git-, Terminal- und Prozess-Infrastruktur
 - Notification Bus, Realtime und sichere Secret-Vermittlung
 - Theme-, Layout- und UI-Primitives
-- Preview-Infrastruktur
 
 Als First-Party-Extension beginnen oder dorthin migrieren sollen dagegen provider- oder workflow-spezifische Funktionen, zum Beispiel T3 Code, Hermes, spezielle Usage Provider und spezialisierte Dashboards.
 
@@ -87,7 +86,7 @@ Für mobile Geräte muss dieselbe Route über die mobile Navigation erreichbar s
 
 ### Neustarts und Agenten
 
-Ein Plugin-Agent darf Frontend oder Backend nach ausdrücklicher Freigabe des Benutzers selbst neu starten. Vorher verlangt der Skill Tests und Build und nennt den nötigen Zielbereich. Nach dem Neustart prüft der Agent Health- und Restart-Status. Laufende Panels, Arbeitsflächen, Terminals und persistierte Daten bleiben erhalten; aktive Previews und Slots werden nicht verändert.
+Ein Plugin-Agent darf Frontend oder Backend nach ausdrücklicher Freigabe des Benutzers selbst neu starten. Vorher verlangt der Skill Tests und Build und nennt den nötigen Zielbereich. Nach dem Neustart prüft der Agent Health- und Restart-Status. Laufende Panels, Arbeitsflächen, Terminals und persistierte Daten bleiben erhalten; laufende Devserver und fremde Ports werden nicht verändert.
 
 ### Öffentliche Verträge
 

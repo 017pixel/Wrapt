@@ -21,7 +21,7 @@ umgesetzt wurden, ihre Konfiguration und ihren Rückbau. Es ergänzt die
 ## Projekt-Code ist vertrauenswürdig (S-006)
 
 - Alles, was als Server-Benutzer (gleiche UID) läuft — Terminal-Befehle,
-  Preview-DevServer, Skill-Hooks — kann die Workbench-API über Loopback
+  Devserver, Skill-Hooks — kann die Workbench-API über Loopback
   erreichen. Der Header `tailscale-user-login` ist ab Loopback fälschbar.
 - Deshalb gilt: Nur Code ausführen, der als Workbench-Admin agieren dürfte.
 - Die Loopback-Prüfung des Open-in-Editor-Kanals nutzt die echte
@@ -30,7 +30,6 @@ umgesetzt wurden, ihre Konfiguration und ihren Rückbau. Es ergänzt die
 ## Ungeschützte API-Pfade (A-010)
 
 - `/api/v1/health` — lesender Liveness-Punkt ohne Identität.
-- `/api/v1/previews/doctor/*` — nur Loopback + Capability-Token.
 - `/api/v1/editor/*` — nur Loopback + Capability-Token (`/editor/ws` zusätzlich
   Same-Origin).
 - Mutationen ohne `Origin`-/`Sec-Fetch-Site`-Header (CLI, systemd, Skripte)
@@ -143,8 +142,8 @@ Bearbeiten und Veröffentlichen sind getrennte Fähigkeiten.
   eigenen tmux-Socket und deaktivierte Host-Integrationen. `pnpm build:e2e` schreibt jedoch
   `apps/server/dist` im aktuellen Checkout. E2E-Läufe deshalb vorzugsweise aus einer separaten
   Arbeitskopie starten, damit ein aktiver Server-Build im normalen Checkout unverändert bleibt.
-- `WRAPT_E2E_URL` ist nur für eine eigens eingerichtete Testinstanz gedacht. Nutzer-Previews
-  dürfen weder als E2E-URL noch als Testziel verwendet werden. Ein externer Server
+- `WRAPT_E2E_URL` ist nur für eine eigens eingerichtete Testinstanz gedacht. Laufende Devserver
+  des Nutzers dürfen weder als E2E-URL noch als Testziel verwendet werden. Ein externer Server
   (`WRAPT_E2E_EXTERNAL=true` oder `WRAPT_E2E_URL`) läuft bewusst ohne Sharding.
   Persona- und Workspace-Specs starten trotzdem eigene lokale Server; dafür baut
   `pnpm test:e2e` einmal lokal oder übernimmt `WRAPT_E2E_WEB_OUT_DIR`.

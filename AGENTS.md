@@ -153,10 +153,11 @@ Neue Projekte gehören unter `paths.projectsRoot` (`/projects`). Wrapt hält daf
 `~/.t3/userdata/settings.json` beobachtet. „Projekt hinzufügen" öffnet damit direkt in `/projects`;
 neue Ordner und Klone landen dort und werden von Wrapt automatisch erkannt.
 
-Ein Projekt außerhalb von `/projects` wird nicht automatisch entdeckt und bekommt keine Preview.
-Dann entweder den Ordner in Wrapt registrieren (`POST /api/v1/projects/register`) oder das Projekt
-nach `/projects` verschieben und den T3-Projektpfad mit `t3_project_update` nachziehen. Niemals
-denselben Code als zweiten Klon an beiden Stellen bearbeiten.
+Ein Projekt außerhalb von `/projects` wird nicht automatisch entdeckt. Der Preview-Skill kann es
+trotzdem starten, wenn der Pfad bekannt ist. Für die Projektübersicht entweder den Ordner in Wrapt
+registrieren (`POST /api/v1/projects/register`) oder das Projekt nach `/projects` verschieben und
+den T3-Projektpfad mit `t3_project_update` nachziehen. Niemals denselben Code als zweiten Klon an
+beiden Stellen bearbeiten.
 
 ## Keine Daten verlieren
 
@@ -197,28 +198,20 @@ scripts/ki-account.sh use claude privat  # bei mehrdeutigen Namen das Werkzeug v
 - Ein gemeinsames Home ist selbst kein Account. Zeigt ein Account noch darauf, bekommt er beim
   ersten Aktivieren automatisch einen eigenen Anmeldespeicher.
 
-## Preview-Slots und Browser
+## Lokale Previews
 
-- Development-Previews verwenden standardmäßig direkte iframes über getrennte HTTPS-Slot-Origins. Die internen Ports stehen in `previews.slotPorts`, die Tailscale-Ports in `previews.publicPorts`.
-- Slot-Zuordnungen liegen in der externen SQLite-Datenbank und überleben Neustarts. HTTP und WebSocket werden am Root weitergeleitet; Vite braucht keinen besonderen `base`.
-- localStorage und IndexedDB sind pro Slot getrennt, Cookies jedoch nicht. Für echte Cookie-Isolation oder blockiertes Embedding einen eigenen Browser außerhalb der Workbench verwenden.
-- **Externe URLs erreichen den lokalen Preview-Gateway nie.** Sie werden im echten Client-Browser geöffnet.
-- Alle Preview-Endpunkte verlangen eine erlaubte Tailscale-Identität, mutierende zusätzlich Same-Origin. Benutzer sehen nur eigene Sessions, Snapshots und Storage-Profile; fremde Slots erscheinen nur als „belegt".
-- Ein Slot, dessen Storage-Reset nicht verifizierbar war, bleibt fail-closed in Quarantäne und wird nicht neu vergeben.
-- Die Feature-Flags stehen unter `previews` in `config/wrapt.local.json` (`gatewayV2Enabled`, `bridgeEnabled`, `diagnosticsEnabled`, `storageSyncMode`, `slotResetEnabled`) — Details in [`docs/configuration.md`](docs/configuration.md).
-- Nach Änderungen an Preview-Ports einmalig `sudo bash deploy/proxy/configure-tailscale-serve.sh` ausführen.
+Previews sind kein Teil der Workbench mehr. Es gibt keine Slots, keine Preview-Datenbank und
+keine eingebetteten Preview-Panels. Der Agent startet Devserver selbst und veröffentlicht sie
+über kurze Tailscale-URLs.
 
-### Doctor und sichere Reparatur
-
-```bash
-bash scripts/preview-doctor.sh --status     # Slots, Routing-Revision, Kandidaten
-bash scripts/preview-doctor.sh --probe      # Dienste erneut prüfen (nur Vorschläge)
-bash scripts/preview-doctor.sh --logs --since 1h --severity error
-```
-
-Der Doctor läuft ohne `sudo`, spricht nur über Loopback und liest sein Capability-Token aus
-`<paths.dataDir>/preview-agent-capability`. Er verändert **keinen** Projektcode, schließt keine
-fremde Session, bestätigt keinen Storage-Reset und liest keine Snapshots.
+- Skill: `.agents/skills/wrapt-previews/SKILL.md` (global als `wrapt-previews`).
+- Main, Branch-Worktree und PR werden gleich behandelt.
+- URL-Form: `https://<tailscale-host>:<port>/`, ein Port pro Preview.
+- Laufende Devserver des Nutzers niemals killen. Nur die eigene tmux-Sitzung aus dem Register
+  beenden, nie `pkill`, `fuser` oder `tmux kill-server`.
+- Kein `tailscale funnel`, kein `tailscale serve reset`, keine fremden Serve-Einträge ändern.
+- Eigene Devserver auf freien Ports starten; fremde Ports zuerst prüfen.
+- Worktree-Previews sind Ansichtskopien, keine Arbeitskopien.
 
 ### Browser-Verifikation durch Coding-Agenten
 
@@ -234,45 +227,12 @@ fremde Session, bestätigt keinen Storage-Reset und liest keine Snapshots.
 - `curl` oder ein API-Smoke-Test kann zusätzlich sinnvoll sein, ersetzt aber bei UI-Änderungen
   nicht die Browser-Verifikation.
 
-### Arbeiten mit aktiven Previews
+### Design-Pflicht für Browser-Komponenten
 
-Preview-Sessions und ihre Devserver gehören dem Nutzer und laufen oft über Stunden. Sie sind
-kein Testmaterial und werden nicht umkonfiguriert. Verbindlich:
-
-- **Niemals** laufende Preview-Devserver stoppen, neu starten oder deren Prozesse killen —
-  weder per tmux (`wrapt-preview-*`), `kill`/`pkill`/`fuser` auf ihren Ports noch per
-  API (`POST /api/v1/previews/dev-servers/:projectId/stop|restart`). Die Workbench startet
-  abgestürzte Devserver selbst wieder; eigene Kills brechen das Preview unnötig ab.
-- **Keinen eigenen Devserver auf einem Port starten**, den ein aktives Preview nutzt. Vorher
-  die lokale Portübersicht prüfen (Dashboard → „Lokale Ports" bzw. `GET /api/v1/local-ports`).
-  Eigene Testserver gehören auf eigene freie Ports.
-- **Keine Preview-Sessions des Nutzers schließen** (`DELETE /api/v1/previews/sessions/...`)
-  und keine direkten Slot-Zuweisungen ändern (`PUT /api/v1/previews/slots`). Der Nutzer gibt
-  Slots über die Oberfläche frei; das System räumt ungenutzte Sessions selbst auf.
-- Der `preview-doctor.sh` dient nur der Diagnose: `--probe` baut lediglich Vorschläge neu.
-- Zeigt ein Preview beim Neuladen „Preview nicht aktiv" oder „nicht erreichbar", **nichts neu
-  konfigurieren**: den Devserver-Status prüfen (`curl -s http://127.0.0.1:3010/api/v1/previews/dev-servers/<projekt-id>`)
-  und das Ergebnis dem Nutzer melden. Der Slot erholt sich meist von selbst, sobald der
-  Devserver wieder läuft.
-
-### Zugriff auf Preview-Logs (max. sieben Tage)
-
-Preview-Logs dürfen gelesen werden, wenn sie für eine **aktuelle** Diagnose nötig sind oder der
-Benutzer es verlangt — nie vorsorglich oder flächendeckend. Zeitraum, Preview und Severity so eng
-wie möglich wählen, Ergebnisse zusammenfassen und keine Secrets, Tokens oder personenbezogenen
-Inhalte in Antworten kopieren. Standardweg ist die redigierte API beziehungsweise der Doctor;
-direkter Dateizugriff auf `<paths.dataDir>/preview-logs/` nur, wenn API/Doctor defekt sind, der
-Logger untersucht wird oder der Benutzer es ausdrücklich verlangt. Logs sind Best-Effort-Diagnose
-und nicht so vollständig wie CDP/Chrome DevTools. Vollständige Anleitung:
-[`docs/previews-for-agents.md`](docs/previews-for-agents.md).
-
-### Design-Pflicht für Preview-UI
-
-Vor Änderungen an Preview-, Diagnose-, Storage-, Quarantäne- oder Browser-Komponenten sind die
-Skills `design-system-guide` und `mobile-design` zu lesen und anzuwenden. Das bestehende
-Wrapt-Design hat Vorrang; einzige Farbquelle bleibt der `@theme`-Block in
-`apps/web/src/index.css`. Keine Gradients, keine Emojis, keine neuen Hex-Farben in Komponenten,
-Touch-Ziele ab 44 × 44 px, Diagnose mobil als Bottom Sheet.
+Vor Änderungen an Browser-, Diagnose- oder Geräte-Komponenten sind die Skills
+`design-system-guide` und `mobile-design` zu lesen und anzuwenden. Das bestehende Wrapt-Design
+hat Vorrang; einzige Farbquelle bleibt der `@theme`-Block in `apps/web/src/index.css`. Keine
+Gradients, keine Emojis, keine neuen Hex-Farben in Komponenten, Touch-Ziele ab 44 × 44 px.
 
 ## Design-System
 

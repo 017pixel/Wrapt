@@ -89,14 +89,9 @@ Die eingebettete Weboberfläche muss über **/opencode** geöffnet werden, damit
 
 ## Vorschau meldet „nicht erreichbar“
 
-Prüfe den Status des zugehörigen Devservers und lies die Vorschau-Diagnose. Der Preview Doctor kann einen Status oder Vorschläge neu ermitteln:
+Previews laufen über den Agenten-Skill `wrapt-previews`. Prüfe zuerst den Devserver und den veröffentlichten Tailscale-Port. Der Skill beschreibt Statusprüfung, Logs, Portwechsel und Aufräumen; er startet keinen zweiten Devserver für denselben Stand.
 
-~~~bash
-bash scripts/preview-doctor.sh --status
-bash scripts/preview-doctor.sh --probe
-~~~
-
-Diese Diagnose verändert keinen Projektcode und startet keine Preview neu. Beende keine aktiven Preview-Prozesse und ändere keine Slot-Zuordnungen als Reparaturversuch; die Workbench verwaltet die laufenden Sitzungen.
+Beende keine fremden Devserver und ändere keine Tailscale-Einträge anderer Previews als Reparaturversuch.
 
 ## Logs sicher teilen
 

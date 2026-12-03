@@ -94,7 +94,7 @@ ein passender Account, zeigt Wrapt die Kontribution nicht als defekten Schalter 
 Der Agent darf Frontend oder Backend selbst neu starten, aber erst nach einer
 expliziten Freigabe des Nutzers für den konkreten Neustart. Vorher führt er Tests und
 Build aus und erklärt, welcher Dienst betroffen ist. Danach verwendet er das passende
-Skript und prüft Health- und Restart-Status. Nutzer-Previews, Slots, Ports und
+Skript und prüft Health- und Restart-Status. Laufende Devserver, fremde Ports und
 laufende Terminals werden nicht verändert.
 
 ## Abgrenzung zu versionierten Extensions

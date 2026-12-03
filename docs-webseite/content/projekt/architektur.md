@@ -31,7 +31,7 @@ Details zu den einzelnen Projekten stehen unter [Open-Source-Projekte](open-sour
 
 Ein Wrapt-Terminal verbindet die Browseranzeige mit einem serverseitigen Pseudoterminal. Für dauerhafte Sitzungen hält tmux den Prozess über Browser- oder Backend-Verbindungen hinweg am Leben. Die Browserseite zeigt den Terminalinhalt mit xterm.js an. Diese Aufteilung erlaubt das Wiederverbinden mit einer laufenden Sitzung, statt bei jedem Seitenwechsel eine neue Shell anzulegen.
 
-Eine Preview zeigt dagegen den Entwicklungsserver eines Projekts. Wrapt merkt sich die Zuordnung zwischen Projekt, lokalem Dienst und Preview-Slot. Für getrennte Web-Speicher können Vorschauen eigene Origins erhalten; Cookies werden dadurch nicht automatisch getrennt. Hinweise zu Sessions und Browserverhalten stehen unter [Previews](../produkt/previews.md).
+Eine Preview zeigt dagegen den Entwicklungsserver eines Projekts. Wrapt selbst startet dafür keinen Dienst mehr: Ein Coding-Agent startet den Devserver, veröffentlicht ihn über Tailscale und gibt eine kurze URL zurück. Main, Worktree und PR werden gleich behandelt; die Workbench speichert keine Slots und keine Preview-Sitzungen. Hinweise zum Ablauf stehen unter [Lokale Previews](../produkt/previews.md).
 
 ## Wo Daten liegen
 
