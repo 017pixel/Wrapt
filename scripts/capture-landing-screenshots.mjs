@@ -180,16 +180,6 @@ async function captureTerminal(options = {}) {
   await shoot(options.output ?? "wrapt-terminal", viewport.width, viewport.height);
 }
 
-async function capturePreviews(options = {}) {
-  const viewport = options.viewport ?? desktopViewport;
-  await page.setViewportSize(viewport);
-  const servers = waitApi("/previews/dev-servers/nordlicht");
-  await open("/wrapt/previews");
-  await servers;
-  await page.waitForTimeout(2500);
-  await shoot(options.output ?? "wrapt-previews", viewport.width, viewport.height);
-}
-
 async function capturePlugins(options = {}) {
   const viewport = options.viewport ?? desktopViewport;
   await page.setViewportSize(viewport);
@@ -326,7 +316,6 @@ async function captureCodeServer(options = {}) {
 const landingTasks = [
   ["dashboard", () => captureDashboard()],
   ["terminal", () => captureTerminal()],
-  ["previews", () => capturePreviews()],
   ["plugins", () => capturePlugins()],
   ["themes", () => captureThemes()],
   ["usage", () => captureUsage()],

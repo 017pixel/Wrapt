@@ -194,10 +194,4 @@ test("keeps T3 Code focused so standard Ctrl+C belongs to the embedded app", asy
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("title"))).toBe("T3 Code");
 });
 
-test("does not grant embedded previews extra clipboard permissions", async ({ page }) => {
-  test.skip(!workbench, "Set WRAPT_E2E_URL to an isolated Wrapt test server.");
-  await page.goto(`${workbench}/previews`);
-  for (const frame of await page.locator('iframe[title*="Preview"]').all()) {
-    expect(await frame.getAttribute("allow")).toBeNull();
-  }
-});
+

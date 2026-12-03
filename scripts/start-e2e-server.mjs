@@ -10,9 +10,6 @@ if (process.env.WRAPT_E2E_EXTERNAL === "true") {
 }
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const fixturePorts = JSON.parse(
-  await readFile(join(repositoryRoot, "tests/fixtures/preview-apps/ports.json"), "utf8"),
-);
 const e2ePort = Number(process.env.WRAPT_E2E_PORT ?? 19310);
 if (!Number.isInteger(e2ePort) || e2ePort < 1 || e2ePort + 130 > 65_535) {
   throw new Error("WRAPT_E2E_PORT muss eine gültige TCP-Portnummer sein.");
@@ -63,7 +60,7 @@ if (e2eT3Channel) config.t3.channel = e2eT3Channel;
 // explizit erlaubte Identität; sie wird für den Lauf aus WRAPT_E2E_USER
 // übernommen und bleibt auf den isolierten Server begrenzt.
 // Die weiteren Test-Identitäten decken die Specs ab, die mit eigener Identität
-// laufen (Dateimanager, Projektbrowser, UI-Check und Preview-Fokus).
+// laufen (Dateimanager, Projektbrowser und UI-Check).
 const e2eAllowedUsers = [
   "user@example.com",
   e2eIdentity,
@@ -85,11 +82,6 @@ config.t3.port = e2ePort + 1;
 // Die E2E-Suite prüft auch die optionale OpenCode-Web-Oberfläche. In der
 // Produktion bleibt sie standardmäßig aus, hier wird sie gezielt aktiviert.
 config.opencodeWeb = { ...config.opencodeWeb, enabled: true, port: e2ePort + 2, host: "127.0.0.1" };
-// Der Portscan des Testservers darf keine realen Workbench-/Host-Ports sichtbar
-// machen. Projektlaufzeiten im E2E-Modus bekommen deshalb einen eigenen Bereich.
-config.previews.allowedProjectPorts = Array.from({ length: 10 }, (_, index) => e2ePort + 30 + index);
-config.previews.slotPorts = Array.from({ length: 12 }, (_, index) => e2ePort + 10 + index);
-config.previews.publicPorts = Array.from({ length: 12 }, (_, index) => e2ePort + 100 + index);
 config.paths = {
   projectsRoot: repositoryRoot,
   projectBrowserRoot: repositoryRoot,
@@ -111,14 +103,6 @@ for (const name of [
 config.codexbar.configPath = join(dataDirectory, "codexbar.json");
 config.codexbar.oauthProfileHomes = [];
 config.plugins = { wraptPluginsSkillPath: creatorSkillPath };
-config.previews = {
-  ...config.previews,
-  gatewayV2Enabled: true,
-  bridgeEnabled: true,
-  diagnosticsEnabled: true,
-  storageSyncMode: "opt-in",
-  slotResetEnabled: true,
-};
 await writeFile(
   join(configDirectory, "wrapt.local.json"),
   `${JSON.stringify(config, null, 2)}\n`,
@@ -133,17 +117,6 @@ const projects = {  projects: [
       path: repositoryRoot,
       enabled: true,
       sortOrder: 1,
-      previews: [
-        {
-          id: "e2e-spa",
-          name: "E2E SPA",
-          url: null,
-          targetPort: fixturePorts.spa,
-          path: "/",
-          mode: "hybrid",
-          dependencies: [],
-        },
-      ],
     },
     {
       id: "chappie",
@@ -152,7 +125,6 @@ const projects = {  projects: [
       path: join(repositoryRoot, "tests/fixtures"),
       enabled: true,
       sortOrder: 2,
-      previews: [],
     },
   ],
 };
@@ -200,7 +172,6 @@ const child = spawn(process.execPath, ["apps/server/dist/index.js"], {
     LOG_LEVEL: process.env.LOG_LEVEL ?? "warn",
     PROJECT_DISCOVERY_ENABLED: "false",
     TERMINAL_SUPERVISOR: "direct",
-    PREVIEW_TMUX_SOCKET: `wrapt-e2e-${process.pid}`,
     TMUX_TMPDIR: tmuxDirectory,
     // Die .env des Repos enthält produktive Pfade (Terminal-Roots,
     // Codexbar, KI-Profile). Der isolierte Testserver darf diese NICHT erben:
@@ -227,11 +198,9 @@ const child = spawn(process.execPath, ["apps/server/dist/index.js"], {
     TERMINAL_DEFAULT_CWD: temporaryRoot,
     // Die .env des Repos setzt TERMINAL_ALLOWED_USERS für die Produktion; der
     // isolierte Testserver nutzt stattdessen seine Testidentitäten.
-    // api.spec und die Shell-Tests melden sich als user@example.com an, die
-    // Preview-Szenarien als e2eIdentity.
+    // api.spec und die Shell-Tests melden sich als user@example.com an.
     TERMINAL_ALLOWED_USERS: e2eAllowedUsers.join(","),
     WRAPT_DEV_TAILSCALE_USER: e2eIdentity,
-    PREVIEW_PUBLIC_ORIGIN_MODE: "loopback-http",
     PORT: String(e2ePort),
     // Der offizielle VS-Code-Editor ist der getestete Editor; er erhält die
     // Shortcut-Brücke über die Workbench-Antwort. Die CI hat keine .env und

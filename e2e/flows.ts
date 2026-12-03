@@ -10,7 +10,6 @@ export const mainPages = [
   { path: "/files", listbox: "Dateien und Ordner" },
   { path: "/plugins", heading: "Plugins" },
   { path: "/ki-skills", button: "Neuen Skill anlegen" },
-  { path: "/previews", tablist: "Preview-Projekte" },
   { path: "/terminal", button: "Terminal öffnen" },
   { path: "/codex", button: "Codex öffnen" },
   { path: "/claude", button: "Claude Code öffnen" },
@@ -37,7 +36,6 @@ export async function visitMainPages(page: Page) {
     if ("heading" in entry) await expect(page.getByRole("heading", { name: entry.heading, exact: true })).toBeVisible();
     else if ("button" in entry) await expect(page.getByRole("button", { name: entry.button, exact: true }).first()).toBeVisible();
     else if ("listbox" in entry) await expect(page.getByRole("listbox", { name: entry.listbox })).toBeVisible();
-    else if ("tablist" in entry) await expect(page.getByRole("tablist", { name: entry.tablist })).toBeVisible();
     else if ("testId" in entry) await expect(page.getByTestId(entry.testId)).toBeVisible();
     else {
       const content = page.getByRole("main");

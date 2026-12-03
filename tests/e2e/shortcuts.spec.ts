@@ -62,7 +62,7 @@ test.beforeEach(async ({ request, page }) => {
   });
 });
 
-test("nummeriert zehn Seiten in Sidebar-Reihenfolge und wechselt mit 0 zur zehnten", async ({ page }) => {
+test("nummeriert neun Seiten in Sidebar-Reihenfolge und wechselt mit 9 zur letzten", async ({ page }) => {
   await page.goto("/wrapt/");
   const sidebar = page.locator(".sidebar-shell");
   await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
@@ -74,12 +74,12 @@ test("nummeriert zehn Seiten in Sidebar-Reihenfolge und wechselt mit 0 zur zehnt
   await expect(sidebar.getByRole("link", { name: "Einstellungen", exact: true }).locator("kbd")).toHaveText("E");
   await expect(sidebar.getByRole("link", { name: "Plugins", exact: true }).locator("kbd")).toHaveText("P");
   expect(await positions()).toEqual(before);
-  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(10);
+  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(9);
   await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true }).locator("kbd")).toHaveText("1");
-  const tenth = sidebar.locator("a[data-navigation-id]").nth(9);
-  const target = await tenth.getAttribute("href");
-  await expect(tenth.locator("kbd")).toHaveText("0");
-  await page.keyboard.press("Digit0");
+  const ninth = sidebar.locator("a[data-navigation-id]").nth(8);
+  const target = await ninth.getAttribute("href");
+  await expect(ninth.locator("kbd")).toHaveText("9");
+  await page.keyboard.press("Digit9");
   await page.keyboard.up("Shift"); await page.keyboard.up("Control");
   await expect(page).toHaveURL(new RegExp(target!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
   await expect(sidebar.locator(".sidebar-shortcut-badge")).toHaveCount(0);
@@ -88,7 +88,7 @@ test("nummeriert zehn Seiten in Sidebar-Reihenfolge und wechselt mit 0 zur zehnt
 test("vergibt bei weniger als zehn Seiten keine Zahlen an Account und System", async ({ page, request }) => {
   const response = await request.put("/api/v1/settings/ui", {
     data: { clientId: "shortcut-account-e2e", changes: [
-      { key: "sidebarPreferences", value: { version: 6, state: { hiddenPages: ["ki-skills", "files", "previews"] } } },
+      { key: "sidebarPreferences", value: { version: 6, state: { hiddenPages: ["ki-skills", "files"] } } },
     ] },
   });
   expect(response.ok()).toBe(true);
@@ -209,7 +209,7 @@ test("aktualisiert Nummern nach Drag-and-drop und zeigt eingeklappte Gruppen nur
   await page.waitForTimeout(400);
   const before = await positions();
   await page.keyboard.down("Control"); await page.keyboard.down("Shift");
-  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(10);
+  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(9);
   expect(await positions()).toEqual(before);
   await page.keyboard.up("Shift"); await page.keyboard.up("Control");
 });
@@ -221,7 +221,7 @@ test("verwendet unter Windows Alt und Shift für Zahlen, Direktkürzel und Einst
   const sidebar = page.locator(".sidebar-shell");
   await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
   await page.keyboard.down("Alt"); await page.keyboard.down("Shift");
-  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(10);
+  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(9);
   await expect(sidebar.getByRole("link", { name: "Einstellungen", exact: true }).locator("kbd")).toHaveText("E");
   await page.keyboard.press("Digit2");
   await expect(page).toHaveURL(/\/wrapt\/notizen$/);

@@ -100,7 +100,7 @@ async function writeProjectFiles(projectsRoot) {
     "",
     "- [ ] Kurzbefehl für Notizen",
     "- [ ] Farbschema für Diagramme",
-    "- [x] Preview-Slots testen",
+    "- [x] Devserver prüfen",
     "",
   ].join("\n"));
 }
@@ -153,7 +153,7 @@ async function ensureFollowUp(projectPath, message, write) {
   await gitFollowUp(projectPath, message, write);
 }
 
-export async function writeFixtureData({ root, repositoryRoot, basePort }) {
+export async function writeFixtureData({ root, repositoryRoot }) {
   const projectsRoot = join(root, "projects");
   const configDirectory = join(root, "config");
   const dataDirectory = join(root, "data");
@@ -214,10 +214,9 @@ export async function writeFixtureData({ root, repositoryRoot, basePort }) {
         path: join(projectsRoot, "nordlicht"),
         enabled: true,
         sortOrder: 1,
-        previews: [{ id: "web", name: "Web", url: null, targetPort: basePort + 30, path: "/", mode: "hybrid", dependencies: [] }],
       },
-      { id: "feldnotiz", name: "Feldnotiz", description: "Notizen-API", path: join(projectsRoot, "feldnotiz"), enabled: true, sortOrder: 2, previews: [] },
-      { id: "sandkasten", name: "Sandkasten", description: "Experimente", path: join(projectsRoot, "sandkasten"), enabled: true, sortOrder: 3, previews: [] },
+      { id: "feldnotiz", name: "Feldnotiz", description: "Notizen-API", path: join(projectsRoot, "feldnotiz"), enabled: true, sortOrder: 2 },
+      { id: "sandkasten", name: "Sandkasten", description: "Experimente", path: join(projectsRoot, "sandkasten"), enabled: true, sortOrder: 3 },
     ],
   };
   await writeFile(join(configDirectory, "projects.local.json"), `${JSON.stringify(projects, null, 2)}\n`, { mode: 0o600 });

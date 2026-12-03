@@ -56,8 +56,8 @@ async function readPid(path) {
   try { return Number((await readFile(path, "utf8")).trim()); } catch { return null; }
 }
 
-/** Beendet nur den eigenen Preview-tmux-Server (Socket `wrapt-screenshots`). */
-function stopPreviewSupervisor() {
+/** Beendet nur den eigenen Screenshot-tmux-Server (Socket `wrapt-screenshots`). */
+function stopScreenshotSupervisor() {
   try {
     execFileSync("tmux", ["-L", "wrapt-screenshots", "kill-server"], { stdio: "ignore", env: { ...process.env, TMUX_TMPDIR: "/tmp" } });
   } catch {
@@ -70,7 +70,7 @@ async function stopAll() {
     const pid = await readPid(path);
     if (pid && Number.isInteger(pid)) stopProcess(pid);
   }
-  stopPreviewSupervisor();
+  stopScreenshotSupervisor();
   console.log("Screenshot-Instanz gestoppt (Root bleibt erhalten).");
 }
 
@@ -85,8 +85,8 @@ for (const pid of [previousCodexbarPid, previousServerPid]) {
   if (pid && Number.isInteger(pid)) stopProcess(pid);
 }
 if (previousServerPid || previousCodexbarPid) await new Promise((done) => setTimeout(done, 800));
-// Eigene Preview-Sessions eines früheren Laufs freigeben (dedizierter Socket).
-stopPreviewSupervisor();
+// Eigene Screenshot-Sitzungen eines früheren Laufs freigeben (dedizierter Socket).
+stopScreenshotSupervisor();
 if (process.argv.includes("--reset")) {
   await rm(root, { recursive: true, force: true });
 }
@@ -109,17 +109,6 @@ config.tailscale.adminUsers = ["demo@example.com", SCREENSHOT_IDENTITY];
 config.t3.port = basePort + 1;
 config.opencodeWeb = { ...config.opencodeWeb, port: basePort + 2, host: "127.0.0.1" };
 config.hermes = { ...config.hermes, port: basePort + 3 };
-config.previews = {
-  ...config.previews,
-  allowedProjectPorts: Array.from({ length: 10 }, (_, index) => basePort + 30 + index),
-  slotPorts: Array.from({ length: 12 }, (_, index) => basePort + 10 + index),
-  publicPorts: Array.from({ length: 12 }, (_, index) => basePort + 100 + index),
-  gatewayV2Enabled: true,
-  bridgeEnabled: true,
-  diagnosticsEnabled: true,
-  storageSyncMode: "opt-in",
-  slotResetEnabled: true,
-};
 config.paths = {
   projectsRoot,
   terminalAllowedRoots: [root],
@@ -173,7 +162,6 @@ const sharedEnvironment = {
   METRICS_CACHE_MS: process.env.METRICS_CACHE_MS ?? "1000",
   PROJECT_DISCOVERY_ENABLED: "false",
   TERMINAL_SUPERVISOR: "direct",
-  PREVIEW_TMUX_SOCKET: "wrapt-screenshots",
   // Kurzer Socket-Pfad: der Fixture-Root ist für sockaddr_un unter macOS zu lang.
   TMUX_TMPDIR: "/tmp",
   TMUX_PATH: tmuxExecutable,
@@ -206,7 +194,6 @@ const sharedEnvironment = {
   WRAPT_LOCAL_USERNAME: SCREENSHOT_IDENTITY,
   WRAPT_LOCAL_LOOPBACK_TRUST: "true",
   WRAPT_DEV_TAILSCALE_USER: SCREENSHOT_IDENTITY,
-  PREVIEW_PUBLIC_ORIGIN_MODE: "loopback-http",
   PORT: String(basePort),
   WEB_DIST_DIR: webDistDirectory,
 };
@@ -228,7 +215,7 @@ await writeFile(pidPath, String(serverPid));
 const cleanupOnSignal = () => {
   stopProcess(serverPid);
   stopProcess(codexbarPid);
-  stopPreviewSupervisor();
+  stopScreenshotSupervisor();
   process.exit(1);
 };
 process.once("SIGINT", cleanupOnSignal);

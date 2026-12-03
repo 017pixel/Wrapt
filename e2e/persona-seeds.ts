@@ -33,7 +33,7 @@ export function personaStorage(name: PersonaName, origin: string) {
       hiddenPages: ["projects"], explicitlyVisibleDefaultPages: ["codex", "opencode", "claude"],
       navigationReorderEnabled: true,
       navigationOrder: ["notizen", "settings", "dashboard"],
-      collapsedSections: { workspace: true, tools: true, previews: true, blocks: true },
+      collapsedSections: { workspace: true, tools: true, blocks: true },
     } };
   }
   return { cookies: [], origins: [{ origin, localStorage: Object.entries(entries).map(([name, value]) => ({ name, value: JSON.stringify(value) })) }] };

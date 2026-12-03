@@ -12,7 +12,7 @@ async function api(baseUrl, path, { method = "GET", body, identity = SCREENSHOT_
       accept: "application/json",
       "tailscale-user-login": identity,
       "x-wrapt-sync-version": "2",
-      // Mutierende Preview-Aufrufe verlangen Same-Origin; der Seed spricht die
+      // Mutierende API-Aufrufe verlangen Same-Origin; der Seed spricht die
       // isolierte Instanz direkt an.
       origin: new URL(baseUrl).origin,
       "sec-fetch-site": "same-origin",
@@ -30,12 +30,12 @@ const notes = [
     title: "Arbeitsbereich",
     content: "# Arbeitsbereich\n\nAlles, was gerade auf dem Tisch liegt. Untergeordnete Notizen sind hier gebündelt.\n",
     children: [
-      { title: "Onboarding-Checkliste", content: "Bereit für die erste Session.\n\n## Setup\n\n- [x] Tailscale-Gerät verbinden\n- [x] Erstes Projekt registrieren\n- [ ] T3 Code koppeln\n- [ ] Erste Preview öffnen\n\n## Nächster Schritt\n\nThread am Handy öffnen und den letzten Commit prüfen.\n\n> Notizen und Preview bleiben direkt im Workspace.\n" },
+      { title: "Onboarding-Checkliste", content: "Bereit für die erste Session.\n\n## Setup\n\n- [x] Tailscale-Gerät verbinden\n- [x] Erstes Projekt registrieren\n- [ ] T3 Code koppeln\n- [ ] Erste Preview öffnen\n\n## Nächster Schritt\n\nThread am Handy öffnen und den letzten Commit prüfen.\n\n> Notizen bleiben im Workspace, Previews erreichst du im ganzen Tailnet.\n" },
       { title: "Release 1.23 vorbereiten", content: "## Ziele\n\n- [x] Changelog schreiben\n- [ ] Screenshots erneuern\n- [ ] Landingpage bauen\n\n> Der Stichtag ist Donnerstag, 14 Uhr.\n" },
     ],
   },
   { title: "T3-Code Tastenkürzel", content: "# T3-Code Tastenkürzel\n\n| Kürzel | Wirkung |\n| --- | --- |\n| Strg + K | Befehlspalette |\n| Strg + P | Datei öffnen |\n\n> Alles bleibt lokal, es gehen keine Daten an Dritte.\n" },
-  { title: "Preview-Slots: Ideen", content: "# Preview-Slots: Ideen\n\n- [ ] Feste Slots pro Projekt\n- [ ] Getrennte Storage-Profile\n- [x] Log-Ansicht je Dienst\n\n> Cookies bleiben gemeinsam, Storage ist getrennt.\n" },
+  { title: "Agent-Skills: Ideen", content: "# Agent-Skills: Ideen\n\n- [x] Preview-Ablauf als Skill\n- [ ] Projekt-Skills beim Setup verlinken\n- [x] Skills auf beiden Servern gleich halten\n\n> Anleitungen liegen im Repo, die Harnesses verlinken nur dorthin.\n" },
   { title: "Kundenportal Nordlicht", content: "# Kundenportal Nordlicht\n\nZählerstände, Rechnungen und Störungsmeldungen an einem Ort.\n\n- [x] Prototyp\n- [ ] Feinschliff der Startseite\n" },
   { title: "Wochenrückblick KW 39", content: "# Wochenrückblick KW 39\n\n- Terminal-Design verbessert\n- Nutzungslimits sichtbar gemacht\n- Notizstruktur aufgeräumt\n" },
 ];
@@ -104,9 +104,6 @@ export async function seedScreenshotData({ baseUrl, root, profilePaths }) {
   for (const projectId of ["nordlicht", "feldnotiz", "sandkasten"]) {
     await api(baseUrl, `/projects/${projectId}/activity`, { method: "POST" }).catch(() => undefined);
   }
-  // Echter Dev-Server für ein lebendiges Preview-Bild; scheitert er, bleibt die
-  // gefüllte Hub-Ansicht als Rückfall.
-  await api(baseUrl, "/previews/dev-servers/nordlicht/start", { method: "POST", body: {} }).catch(() => undefined);
   await writeFile(marker, new Date().toISOString());
   return { skipped: false };
 }

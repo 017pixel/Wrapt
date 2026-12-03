@@ -4,36 +4,12 @@ test.use({ extraHTTPHeaders: { "tailscale-user-login": "user@example.com" } });
 
 const routes = [
   "", "projects", "settings", "usage",
-  "terminal", "previews", "code-editor", "t3-code", "codex", "opencode", "claude", "notizen",
+  "terminal", "code-editor", "t3-code", "codex", "opencode", "claude", "notizen",
 ];
 
 function usesTabletLandscapeSidebar(page: Page): boolean {
   const viewport = page.viewportSize();
   return Boolean(viewport && viewport.width >= 1_024 && viewport.width > viewport.height);
-}
-
-async function mockPreviewSlots(page: Page) {
-  const slots = Array.from({ length: 6 }, (_, index) => ({
-    id: index + 1,
-    internalPort: 3_901 + index,
-    publicPort: 8_451 + index,
-    targetPort: null as number | null,
-    publicUrl: `https://preview-${index + 1}.example.test/`,
-    updatedAt: null as string | null,
-  }));
-  await page.route("**/api/v1/previews/slots", async (route) => {
-    let assignedSlotId: number | null = null;
-    if (route.request().method() === "PUT") {
-      const input = route.request().postDataJSON() as { slotId?: number | null; targetPort: number | null };
-      assignedSlotId = input.slotId ?? slots.find((slot) => slot.targetPort === null)?.id ?? null;
-      const slot = slots.find((candidate) => candidate.id === assignedSlotId);
-      if (slot) {
-        slot.targetPort = input.targetPort;
-        slot.updatedAt = new Date().toISOString();
-      }
-    }
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ slots, assignedSlotId }) });
-  });
 }
 
 test("uses mobile navigation or the iPad landscape sidebar for the viewport", async ({ page }) => {
@@ -112,7 +88,6 @@ test("keeps route floating controls behind the navigation page", async ({ page }
 
 test("keeps all main routes inside the viewport", async ({ page }) => {
   test.setTimeout(90_000);
-  await mockPreviewSlots(page);
   for (const route of routes) {
     await page.goto(`/wrapt/${route}`);
     await expect(page.locator(".app-shell")).toBeVisible();

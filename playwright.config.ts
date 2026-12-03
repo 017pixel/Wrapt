@@ -58,7 +58,6 @@ if (process.env.WRAPT_E2E_URL && process.env.WRAPT_E2E_ISOLATED !== "true") {
 // übernommen.
 const desktopTestIgnore = [
   /responsive-shell\.spec\.ts/,
-  /preview-start-performance\.spec\.ts$/,
 ];
 
 export default defineConfig<object, { personaName: "frisch" | "normal" | "heavy" | "konfiguriert" }>({

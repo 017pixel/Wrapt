@@ -139,6 +139,7 @@ test("zeigt [[-Vorschläge und Slash-Menüs im richtigen Editor", async ({ page 
   // Vom Dashboard aus öffnen: Auf der Notizseite würde derselbe Datensatz
   // gleichzeitig im Haupteditor und in der Quick Note liegen.
   await page.goto(`${workbenchUrl}/`);
+  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
   await page.keyboard.press("Control+N");
   const quick = page.getByRole("dialog", { name: "Quick Note", exact: true });
   const editor = quick.locator(".note-editor-content");

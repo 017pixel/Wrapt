@@ -11,7 +11,7 @@ test("keeps the information-dense desktop shell without a topbar", async ({ page
   await expect(page.locator(".status-bar")).toBeVisible();
   await expect(page.getByRole("button", { name: "Navigation öffnen" })).toHaveCount(0);
 
-  for (const route of ["", "projects", "usage", "settings", "files", "previews", "t3-code", "code-editor"]) {
+  for (const route of ["", "projects", "usage", "settings", "files", "t3-code", "code-editor"]) {
     await page.goto(`/wrapt/${route}`);
     await expect(page.locator(".topbar")).toHaveCount(0);
     await expect(page.locator("#topbar-tool-actions")).toHaveCount(0);
@@ -63,7 +63,7 @@ test("öffnet Schnellaktionen im freien Bereich der linken Sidebar", async ({ pa
 });
 
 test("zeigt Plugin-Topbar und globale Werkzeugaktionen nirgends", async ({ page }) => {
-  for (const route of ["files", "settings", "previews", "t3-code", "code-editor"]) {
+  for (const route of ["files", "settings", "t3-code", "code-editor"]) {
     await page.goto(`/wrapt/${route}`);
     await expect(page.locator(".plugin-topbar-stack")).toHaveCount(0);
     await expect(page.locator(".topbar-right-actions")).toHaveCount(0);

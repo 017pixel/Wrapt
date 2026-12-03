@@ -30,8 +30,6 @@ config.tailscale.allowedUsers = [];
 // abgeleitet. Dadurch kollidiert ein lokaler Lauf nicht mit der laufenden
 // Workbench oder einem anderen Testprozess.
 config.t3.port = e2ePort + 1;
-config.previews.slotPorts = Array.from({ length: 12 }, (_, index) => e2ePort + 10 + index);
-config.previews.publicPorts = Array.from({ length: 12 }, (_, index) => e2ePort + 100 + index);
 config.paths = {
   projectsRoot: repositoryRoot,
   orbitProjectBrowserRoot: repositoryRoot,
@@ -49,14 +47,6 @@ config.paths = {
 };
 config.codexbar.configPath = join(dataDirectory, "codexbar.json");
 config.codexbar.oauthProfileHomes = [];
-config.previews = {
-  ...config.previews,
-  gatewayV2Enabled: true,
-  bridgeEnabled: true,
-  diagnosticsEnabled: true,
-  storageSyncMode: "opt-in",
-  slotResetEnabled: true,
-};
 await writeFile(
   join(configDirectory, "wrapt.local.json"),
   `${JSON.stringify(config, null, 2)}\n`,
@@ -72,7 +62,6 @@ const projects = {
       path: repositoryRoot,
       enabled: true,
       sortOrder: 1,
-      previews: [],
     },
     {
       id: "chappie",
@@ -81,7 +70,6 @@ const projects = {
       path: join(repositoryRoot, "tests/fixtures"),
       enabled: true,
       sortOrder: 2,
-      previews: [],
     },
   ],
 };

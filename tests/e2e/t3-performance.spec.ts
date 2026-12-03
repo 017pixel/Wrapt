@@ -80,7 +80,6 @@ test.describe("T3-Performance", () => {
       ["KI-Skills", "/wrapt/ki-skills"],
       ["Hermes Agent", "/wrapt/hermes-agent"],
       ["Code-Server", "/wrapt/code-editor"],
-      ["Previews", "/wrapt/previews"],
       ["Terminal", "/wrapt/terminal"],
       ["OpenCode", "/wrapt/opencode"],
       ["Codex", "/wrapt/codex"],
