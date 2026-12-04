@@ -38,6 +38,15 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
     aliases: ["Release", "Build", "App-Version", "Versionierung", "Changelog", "PWA", "App installieren", "Update", "Aktualisieren", "GitHub", "neueste Version", "Update installieren"],
   },
   {
+    id: "about",
+    title: "Über Wrapt",
+    description: "Einführung erneut anzeigen, Seitentipps verwalten, Credits",
+    category: "Allgemein",
+    tab: "allgemein",
+    anchor: "settings-general-about",
+    aliases: ["Einführung", "Willkommen", "Tour", "Onboarding", "Tipps", "Seitentipps", "Credits", "Benjamin", "T3 Code", "GitHub", "Open Source"],
+  },
+  {
     id: "update",
     title: "Update von GitHub",
     description: "Neueste Version ziehen, neu bauen und neu starten",

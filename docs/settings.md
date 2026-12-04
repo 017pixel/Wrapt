@@ -8,7 +8,7 @@ clientweite Einstellungen und verbundene Wrapt-Instanzen:
 
 - **Client-weit** enthält Allgemein, Design, Navigation, Rechtsklick, Benachrichtigungen, System,
   Plugin-Berechtigungen, Nutzung & Limits, Experimente und Easter Eggs.
-- **Allgemein** bündelt Status, Verknüpfungen, App-Installation und Version. Updates und Neustart liegen gemeinsam unter **System**.
+- **Allgemein** bündelt Status, Verknüpfungen, App-Installation und Version. Die Karte **Über Wrapt** zeigt die persönliche Einführung und schaltet die Seitentipps. Updates und Neustart liegen gemeinsam unter **System**.
 - **Design** verwaltet Theme-Vorlagen und eigene Farbrollen. Änderungen werden sofort auf der
   Workbench angewendet und über den Server an alle Clients verteilt; ein heller Modus gehört
   nicht zum Produktvertrag.

@@ -25,6 +25,7 @@ import { WorkspaceRegistrySync } from "./workspaces/WorkspaceRegistrySync";
 import { WorkspaceRegistryServerSync } from "./workspaces/WorkspaceRegistryServerSync";
 import { WorkspaceSwitchTransition } from "./workspaces/WorkspaceSwitchTransition";
 import { PwaInstallHint } from "./mobile/PwaInstallHint";
+import { IntroHost } from "./intro/IntroHost";
 
 /** Meldet die sichtbare Chat-Ansicht an den Server (siehe useViewPresence). */
 function ViewPresenceReporter() {
@@ -133,6 +134,7 @@ export function AppShell() {
       <TerminalSessionsSync />
       <NotificationCenter />
       <ViewPresenceReporter />
+      <IntroHost />
       {showsNavigationSidebar ? <ErrorBoundary label="Navigation"><Sidebar
         collapsed={sidebar.collapsed}
         width={hasTabletSidebar ? Math.max(SIDEBAR_WIDTH_MIN, Math.min(sidebar.width, Math.round(responsive.width * 0.22))) : sidebar.width}

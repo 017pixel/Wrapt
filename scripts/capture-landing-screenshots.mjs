@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import { seedDashboardArtwork } from "./lib/screenshot-artwork.mjs";
+import { synthesizeMetricsHistory } from "./lib/screenshot-metrics-fixture.mjs";
 import { warmMetricsHistory } from "./lib/screenshot-metrics-warmup.mjs";
 import { scaleImage } from "./lib/screenshot-scale.mjs";
 
@@ -44,6 +45,23 @@ context.route("**/api/v1/server/summary*", async (route) => {
   const payload = await response.json();
   // Der reale Hostname gehört nicht in ein öffentliches Bild.
   if (payload && typeof payload === "object") payload.serverName = "demo-server";
+  await route.fulfill({ response, json: payload });
+});
+// Die Einführung würde jede Aufnahme mit einem Dialog überdecken. Sie ist
+// außerdem pro Browser einmalig und gehört nicht in Produktbilder.
+await context.addInitScript(() => {
+  try {
+    globalThis.window.localStorage.setItem("wrapt.intro.v1", JSON.stringify({
+      state: { welcomeSeen: true, pageTipsEnabled: false, seenPages: [] },
+      version: 1,
+    }));
+  } catch {
+    // Gesperrter Speicher: Aufnahme entsteht ohne Einführung.
+  }
+});
+context.route("**/api/v1/server/metrics*", async (route) => {
+  const response = await route.fetch();
+  const payload = synthesizeMetricsHistory(await response.json());
   await route.fulfill({ response, json: payload });
 });
 await seedDashboardArtwork(context);
@@ -107,10 +125,8 @@ async function captureDashboard(options = {}) {
   await Promise.all([summary, metrics, projects]);
   await page.waitForTimeout(3_000);
   await page.evaluate(() => globalThis.window.scrollTo(0, 0));
-  // Leicht scrollen, damit auch die Dienstliste unter „Zuletzt aktiv“ sichtbar ist.
-  await page.mouse.move(900, 500);
-  await page.mouse.wheel(0, 60);
-  await page.waitForTimeout(400);
+  // Nicht scrollen: Der Seitenkopf beginnt direkt am oberen Rand, ein Versatz
+  // würde die Überschrift anschneiden.
   await shoot(options.output ?? "wrapt-dashboard", viewport.width, viewport.height);
 }
 

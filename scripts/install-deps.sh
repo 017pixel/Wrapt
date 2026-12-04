@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Wrapt — Abhängigkeiten prüfen/installieren und Projekt bauen.
 # Idempotent: mehrfaches Ausführen ist unschädlich. Wird vom Agent-Setup
-# (docs/agent-setup.md) oder manuell aufgerufen.
+# (SETUP.md) oder manuell aufgerufen.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,7 +35,13 @@ if ! command -v pnpm >/dev/null 2>&1; then
   err "pnpm konnte nicht bereitgestellt werden. Bitte manuell installieren: npm i -g pnpm@10"
   exit 1
 fi
-log "pnpm $(pnpm -v) ok."
+pnpm_version="$(pnpm -v)"
+pnpm_major="${pnpm_version%%.*}"
+if [[ "$pnpm_major" =~ ^[0-9]+$ ]] && (( pnpm_major < 10 )); then
+  err "pnpm >= 10 erforderlich, gefunden: ${pnpm_version}."
+  exit 1
+fi
+log "pnpm ${pnpm_version} ok."
 
 # --- Optionale Systemwerkzeuge (nur Hinweise) --------------------------------
 command -v tmux     >/dev/null 2>&1 || warn "tmux fehlt — wird für Terminal-Sessions benötigt (apt install tmux)."

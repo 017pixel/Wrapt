@@ -1,9 +1,12 @@
 # Installation
 
+> Der Agenten-Weg steht in [SETUP.md](../SETUP.md). Diese Seite beschreibt die manuelle
+> Installation.
+
 Diese Anleitung beschreibt die geprüften Installationswege für den aktuellen Stand. Der
 empfohlene Dauerbetrieb nutzt Linux und systemd-User-Units. Für Entwicklung und lokalen
 Vordergrundbetrieb wird macOS unterstützt. Wer die Einrichtung einem Coding-Agenten
-überlassen will, nimmt den kopierbaren Prompt aus der [README](../README.md#mit-einem-coding-agenten-empfohlen).
+überlassen will, nimmt den kopierbaren Prompt aus der [README](../README.md#mit-ki-agent-einrichten).
 
 ## Voraussetzungen
 
@@ -87,7 +90,7 @@ Das Skript ist idempotent und führt folgende Schritte aus:
 - Node- und pnpm-Version prüfen,
 - fehlende lokale Vorlagen einmalig anlegen,
 - `pnpm install` ausführen,
-- App-Icons, Extension Contracts, Contracts, Backend und Frontend bauen.
+- App-Icons, Extension Contracts, Plugin SDK, Contracts, Backend und Frontend bauen.
 
 Ein manueller, reproduzierbarer CI-naher Lauf lautet:
 

@@ -1,6 +1,7 @@
 import { usePwaInstall } from "../../lib/usePwaInstall";
 import { Card } from "../../components/Card";
 import { DownloadIcon, GitBranchIcon, RefreshIcon } from "../../components/icons";
+import { SettingsAbout } from "./SettingsAbout";
 
 interface SettingsGeneralProps {
   readonly version: string | undefined;
@@ -46,6 +47,8 @@ export function SettingsGeneral({ version, healthStatus }: SettingsGeneralProps)
           ) : null}
         </Card>
       </div>
+
+      <SettingsAbout />
     </>
   );
 }

@@ -16,6 +16,15 @@ describe("settingsSearch", () => {
     expect(searchSettings("Farben ändern")[0]?.entry.id).toBe("design-colors");
   });
 
+  it("findet die persönliche Einführung und die Seitentipps", () => {
+    expect(searchSettings("Einführung")[0]?.entry).toMatchObject({
+      id: "about",
+      tab: "allgemein",
+      anchor: "settings-general-about",
+    });
+    expect(searchSettings("Seitentipps")[0]?.entry.id).toBe("about");
+  });
+
   it("findet Workspaces und entfernt alte Einstellungsziele aus der Suche", () => {
     for (const query of ["Layout", "Start-App"]) {
       expect(searchSettings(query).some((result) => ["layout", "startup"].includes(result.entry.id))).toBe(false);

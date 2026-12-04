@@ -10,8 +10,6 @@ In Wrapt öffnest du mehrere Coding-Umgebungen an einem Ort. Die Werkzeuge bleib
 | [code-server](https://github.com/coder/code-server) | VS-Code-ähnlicher Editor im Browser | code-server-Seite und Projektfläche |
 | Codex und Claude Code | CLI-Werkzeuge in einer interaktiven PTY-Sitzung | Eigene Terminalbereiche |
 
-![T3 Code im Dark Mode ohne angemeldetes Konto](../assets/04-t3-code.png)
-
 ## Werkzeug auswählen
 
 1. Wähle links das gewünschte Werkzeug oder öffne ein Projekt.
@@ -42,8 +40,6 @@ Die sichtbare Chatoberfläche kommt aus der Hermes-Webanwendung. Wrapts Chat- un
 ## code-server
 
 code-server bringt eine VS-Code-ähnliche Umgebung in den Browser. Öffne die code-server-Seite oder starte den Editor aus einem Projekt. Wrapt übergibt den Projektordner; Dateien und Erweiterungen bearbeitest du anschließend im eingebetteten Editor.
-
-![code-server ohne persönliche Dateien](../assets/05-code-server.png)
 
 Die Projektbindung setzt voraus, dass der Editor auf dem Server installiert ist und der angeforderte Ordner innerhalb der freigegebenen Projektpfade liegt. code-server hat eine eigene Erweiterungs- und Anmeldelogik.
 

@@ -1,7 +1,7 @@
 # Dokumentation
 
 Dieser Index ordnet die Wrapt-Dokumentation nach Aufgabe. Für den ersten Start genügen
-README, Installation und Konfiguration.
+README, die Agenten-Anleitung in `SETUP.md`, Installation und Konfiguration.
 
 ## Einstieg
 
@@ -9,7 +9,7 @@ README, Installation und Konfiguration.
 | --- | --- |
 | Projektüberblick und Schnellstart | [README](../README.md) |
 | Manuelle Installation und Betrieb | [Installation](installation.md) |
-| Einrichtung durch einen Coding-Agenten | [Agent-Setup](agent-setup.md) |
+| Einrichtung durch einen Coding-Agenten | [Agent-Setup](../SETUP.md) |
 | Lokale Werte und Integrationen | [Konfiguration](configuration.md) |
 | Häufige Fehler und Diagnose | [Fehlerbehebung](troubleshooting.md) |
 | Sicherheitsgrenzen, Budgets und Rollback | [Absicherung](hardening.md) |
