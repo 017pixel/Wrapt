@@ -11,7 +11,22 @@ export async function scaleImage(target, width, height) {
     execFileSync("sips", ["-z", String(height), String(width), target], { stdio: "ignore" });
     return;
   } catch {
-    // Kein macOS: weiter mit ffmpeg.
+    // Kein macOS: weiter mit Pillow.
+  }
+  // Pillow ist auf den Linux-Hosts vorhanden und kann PNG zuverlässig lesen.
+  // Das Playwright-ffmpeg ist auf Video spezialisiert und scheitert an PNG.
+  try {
+    const script = [
+      "import sys",
+      "from PIL import Image",
+      "path, width, height = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])",
+      "image = Image.open(path).convert('RGB')",
+      "image.resize((width, height), Image.LANCZOS).save(path, optimize=True)",
+    ].join("; ");
+    execFileSync("python3", ["-c", script, target, String(width), String(height)], { stdio: "ignore" });
+    return;
+  } catch {
+    // Kein Pillow: letzter Versuch mit ffmpeg.
   }
   const temp = join(tmpdir(), `wrapt-shot-${Date.now()}.png`);
   const candidates = ["ffmpeg", join(homedir(), ".cache/ms-playwright/ffmpeg-1011/ffmpeg-linux")];

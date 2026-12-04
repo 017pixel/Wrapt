@@ -3,8 +3,7 @@
 Die einzige gepflegte Bildquelle für Doku und README ist
 `docs-webseite/assets/`. Die README im Repository-Wurzelverzeichnis bindet
 dieselben Dateien direkt ein; Aufnahmen entstehen über den Skill
-„docs/readme Screenshots updaten“ unter
-`.agents/skills/docs-webseite-screenshots/SKILL.md`.
+`wrapt-screenshots` unter `.agents/skills/wrapt-screenshots/SKILL.md`.
 
 Desktop-Motive sind 1728 × 1117 Pixel groß, mobile Motive 390 × 844.
 

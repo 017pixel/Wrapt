@@ -65,7 +65,7 @@ andere statische Server, zum Beispiel `npx serve dist`.
 
 Die Assets unter `assets/` stammen aus einer isolierten Wrapt-Instanz mit reinen
 Dummy-Daten (Port 3410). Sie berührt die laufende Workbench nicht. Der komplette
-Ablauf für Agenten steht im Skill `.agents/skills/landingpage-screenshots/`.
+Ablauf für Agenten steht im Skill `.agents/skills/wrapt-screenshots/`.
 
 ```bash
 WRAPT_E2E_WEB_OUT_DIR="$TMPDIR/wrapt-screenshots-web" pnpm build   # isolierter Web-Build
