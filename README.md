@@ -1,6 +1,6 @@
-<img align="right" width="128" src="docs-webseite/assets/benjamin.png" alt="Benjamin Becker">
-
 # Wrapt
+
+<img align="right" width="128" src="docs-webseite/assets/benjamin.png" alt="Benjamin Becker">
 
 **Companion-App zu T3 Code.**
 
