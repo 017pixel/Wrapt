@@ -10,12 +10,12 @@ afterEach(async () => {
   for (const directory of temporaryDirectories.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
-async function createFixtureDatabase(): Promise<string> {
+async function createFixtureDatabase(table: "session" | "session_v2" = "session"): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "opencode-usage-test-"));
   temporaryDirectories.push(directory);
   const path = join(directory, "opencode.db");
   const db = new DatabaseSync(path);
-  db.exec(`CREATE TABLE session (
+  db.exec(`CREATE TABLE ${table} (
     id TEXT PRIMARY KEY, project_id TEXT NOT NULL, slug TEXT NOT NULL, directory TEXT NOT NULL,
     title TEXT NOT NULL, version TEXT NOT NULL, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL,
     model TEXT, cost REAL DEFAULT 0 NOT NULL, tokens_input INTEGER DEFAULT 0 NOT NULL,
@@ -23,7 +23,7 @@ async function createFixtureDatabase(): Promise<string> {
     tokens_cache_read INTEGER DEFAULT 0 NOT NULL, tokens_cache_write INTEGER DEFAULT 0 NOT NULL
   )`);
   const now = Date.now();
-  const insert = db.prepare(`INSERT INTO session (id, project_id, slug, directory, title, version, time_created, time_updated, model, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write)
+  const insert = db.prepare(`INSERT INTO ${table} (id, project_id, slug, directory, title, version, time_created, time_updated, model, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   insert.run("s1", "p1", "a", "/home/user/projects/alpha", "A", "1", now - 86_400_000, now - 86_400_000, JSON.stringify({ id: "deepseek-v4-flash", providerID: "opencode-go" }), 0.25, 1_000, 500, 200, 8_000, 100);
   insert.run("s2", "p1", "b", "/home/user/projects/alpha", "B", "1", now - 86_400_000, now - 86_400_000, JSON.stringify({ id: "deepseek-v4-flash", providerID: "opencode-go" }), 0.75, 2_000, 1_000, 0, 12_000, 0);
@@ -53,5 +53,15 @@ describe("readOpenCodeUsage", () => {
   it("unterscheidet fehlende Datenbank von unlesbarer (ok/reason statt null)", () => {
     const missing = readOpenCodeUsage(join(tmpdir(), "definitiv-nicht-vorhanden", "opencode.db"));
     expect(missing).toMatchObject({ ok: false, reason: "missing" });
+  });
+
+  it("liest die neue session_v2-Tabelle nach dem OpenCode-Schemawechsel", async () => {
+    const result = readOpenCodeUsage(await createFixtureDatabase("session_v2"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const byModel = new Map(result.payload.daily.flatMap((day) => day.modelBreakdowns).map((item) => [item.modelName, item]));
+    expect(byModel.get("deepseek-v4-flash")).toMatchObject({ totalTokens: 24_800, cost: 1.0 });
+    expect(byModel.get("claude-sonnet-5")).toMatchObject({ totalTokens: 24_500, cost: 1.5 });
+    expect(result.payload.projects).toContainEqual(expect.objectContaining({ projectPath: "/home/user/projects/alpha", totalTokens: 24_800 }));
   });
 });

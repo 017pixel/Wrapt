@@ -2,6 +2,13 @@
 
 Alle relevanten Änderungen werden in kurzen Stichpunkten dokumentiert.
 
+## [4.0.1] - 2026-12-04
+
+### Behoben
+- Die Nutzungsübersicht liest die OpenCode-Datenbank nach dem Schemawechsel wieder und zeigt Token- und Kostenverlauf erneut an.
+
+---
+
 ## [4.0.0] - 2026-12-03
 
 ### Entfernt

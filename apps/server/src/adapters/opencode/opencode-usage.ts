@@ -15,6 +15,21 @@ function failure(reason: "missing" | "unreadable", error: unknown): OpenCodeUsag
   return { ok: false, reason, message: message.slice(0, 500) };
 }
 
+type SessionTable = "session" | "session_v2";
+
+/**
+ * OpenCode hat die Session-Tabelle mit einem Schemawechsel in `session_v2`
+ * umbenannt. Neuere Datenbanken enthalten nur noch `session_v2`, ältere nur
+ * `session`. Wenn beide existieren, gilt die neue Tabelle.
+ */
+function resolveSessionTable(db: DatabaseSync): SessionTable {
+  const rows = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('session', 'session_v2')").all() as Array<{ name: string }>;
+  const names = new Set(rows.map((row) => row.name));
+  if (names.has("session_v2")) return "session_v2";
+  if (names.has("session")) return "session";
+  throw new Error("OpenCode-Datenbank enthält keine Session-Tabelle (session/session_v2)");
+}
+
 /**
  * Liest die lokale OpenCode-SQLite-Datenbank (komplette Session-Historie) und
  * überführt Modell- und Projektnutzung in das gemeinsame Kostenformat. Die
@@ -25,6 +40,7 @@ export function readOpenCodeUsage(databasePath: string): OpenCodeUsageResult {
   try {
     const db = new DatabaseSync(databasePath, { readOnly: true, timeout: 3_000 });
     try {
+      const sessionTable = resolveSessionTable(db);
       const breakdowns = db.prepare(`
       SELECT date(time_created / 1000, 'unixepoch') AS date,
               json_extract(model, '$.id') AS model,
@@ -34,7 +50,7 @@ export function readOpenCodeUsage(databasePath: string): OpenCodeUsageResult {
               SUM(tokens_cache_write) AS cacheCreationTokens,
               SUM(tokens_input + tokens_output + tokens_reasoning + tokens_cache_read + tokens_cache_write) AS totalTokens,
               SUM(cost) AS totalCost
-       FROM session
+       FROM ${sessionTable}
        WHERE model IS NOT NULL AND model != ''
        GROUP BY date, model
        ORDER BY date
@@ -46,7 +62,7 @@ export function readOpenCodeUsage(databasePath: string): OpenCodeUsageResult {
       SELECT directory AS projectPath,
               SUM(tokens_input + tokens_output + tokens_reasoning + tokens_cache_read + tokens_cache_write) AS totalTokens,
               SUM(cost) AS totalCost
-       FROM session
+       FROM ${sessionTable}
        WHERE directory IS NOT NULL AND directory != ''
        GROUP BY directory
        HAVING totalTokens > 0 OR totalCost > 0
