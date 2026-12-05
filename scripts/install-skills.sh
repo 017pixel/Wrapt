@@ -64,6 +64,32 @@ link_target_path() {
   esac
 }
 
+frontmatter_name() {
+  awk '/^---$/{count++; next} count==1 && /^name:/{sub(/^name:[[:space:]]*/, ""); gsub(/^"|"$/, ""); print; exit}' "$1"
+}
+
+# Hermes führt Skills in mehreren Kategorien. Ein Projekt-Skill mit gleichem
+# Frontmatter-Namen würde einen vorhandenen Hermes-Skill mehrdeutig machen.
+# Dann lieber überspringen und den vorhandenen Skill unangetastet lassen.
+hermes_conflict() {
+  local skill_name="$1" target_root="$2" hermes_root file candidate
+  hermes_root="$(dirname "$target_root")"
+  # Das Glob folgt auch Symlinks, damit die aus dem zentralen Skill-Repo
+  # verlinkten Hermes-Skills erkannt werden.
+  for file in "$hermes_root"/*/*/SKILL.md; do
+    [ -f "$file" ] || continue
+    case "$file" in
+      "$target_root"/*) continue ;;
+    esac
+    candidate="$(frontmatter_name "$file")"
+    if [ "$candidate" = "$skill_name" ]; then
+      printf '%s\n' "${file#"$hermes_root"/}" | sed 's#/SKILL\.md$##'
+      return 0
+    fi
+  done
+  return 1
+}
+
 source_resolved="$(resolve_path "$source_root")"
 
 # Ziele dynamisch bestimmen. Ein Ziel zählt, wenn sein Ordner schon existiert
@@ -99,9 +125,9 @@ declare -a skill_dirs=()
 for skill in "$source_root"/*/; do
   [ -f "$skill/SKILL.md" ] || continue
   name="$(basename "$skill")"
-  frontmatter_name="$(awk '/^---$/{count++; next} count==1 && /^name:/{sub(/^name:[[:space:]]*/, ""); gsub(/^"|"$/, ""); print; exit}' "$skill/SKILL.md")"
-  if [ "$frontmatter_name" != "$name" ]; then
-    warn "Übersprungen: $name (Frontmatter-Name '${frontmatter_name:-fehlt}' passt nicht zum Ordner)"
+  skill_name="$(frontmatter_name "$skill/SKILL.md")"
+  if [ "$skill_name" != "$name" ]; then
+    warn "Übersprungen: $name (Frontmatter-Name '${skill_name:-fehlt}' passt nicht zum Ordner)"
     continue
   fi
   skill_names+=("$name")
@@ -156,6 +182,21 @@ for index in "${!target_dirs[@]}"; do
     target="$target_root/$name"
     source_path="$(resolve_path "$skill_dir")"
 
+    if [ "$target_name" = "Hermes" ] && conflict="$(hermes_conflict "$name" "$target_root")"; then
+      if [ "$mode" = "check" ]; then
+        warn "würde überspringen: $target_name/$name (Namenskollision mit $conflict)"
+        skipped=$((skipped + 1))
+      elif [ -L "$target" ] && [ "$(link_target_path "$target")" = "$source_path" ]; then
+        rm -f "$target"
+        log "entfernt: $target_name/$name (Namenskollision mit $conflict)"
+        removed=$((removed + 1))
+      else
+        warn "Übersprungen: $target_name/$name (Namenskollision mit $conflict)"
+        skipped=$((skipped + 1))
+      fi
+      continue
+    fi
+
     if [ -L "$target" ]; then
       if [ "$(link_target_path "$target")" = "$source_path" ]; then
         [ "$mode" = "check" ] && log "ok: $target_name/$name"
@@ -182,7 +223,7 @@ for index in "${!target_dirs[@]}"; do
 done
 
 case "$mode" in
-  install) log "Fertig: $linked neu verlinkt, $skipped übersprungen." ;;
+  install) log "Fertig: $linked neu verlinkt, $removed entfernt, $skipped übersprungen." ;;
   check) log "Prüfung beendet: $linked fehlen, $skipped übersprungen." ;;
   uninstall) log "Entfernt: $removed Links, $skipped fremde Links übersprungen." ;;
 esac
