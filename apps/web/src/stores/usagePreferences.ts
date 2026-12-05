@@ -57,7 +57,6 @@ export interface UsagePreferences {
   showEmail: boolean;
   showPlan: boolean;
   showProvider: boolean;
-  showActiveBadge: boolean;
   showDataStatus: boolean;
   showLimitChips: boolean;
 
@@ -106,7 +105,6 @@ export function defaultUsagePreferences(): UsagePreferencesData {
     showEmail: false,
     showPlan: false,
     showProvider: true,
-    showActiveBadge: true,
     showDataStatus: false,
     showLimitChips: true,
     providerFilter: "all",
@@ -208,7 +206,7 @@ export function sanitizeUsagePreferences(raw: unknown): UsagePreferencesData {
     "showDetailedProviderCards", "showForecasts", "showResetCredits", "showTimelineLegend",
     "showPastWindows", "showProjections", "showNowLine", "showWeekends",
     "showResetCreditMarkers", "showWindowLabels", "showAccountsWithoutReset",
-    "showEmail", "showPlan", "showProvider", "showActiveBadge", "showDataStatus", "showLimitChips",
+    "showEmail", "showPlan", "showProvider", "showDataStatus", "showLimitChips",
     "providerFilter", "onlyActive", "onlyProblematic", "hideAccountsWithoutData", "hiddenAccountIds",
     "sortBy", "groupByProvider", "warningThreshold",
   ];

@@ -49,7 +49,7 @@ import { registerNotesPluginApi } from "../plugins/host-notes.js";
 import { registerWorkspacePluginApi } from "../plugins/host-workspace.js";
 import { registerIntegrationPluginApi } from "../plugins/host-integrations.js";
 import { createRuntimeDependencies } from "./runtime-dependencies.js";
-import { readConfiguredT3Channel } from "../config/wrapt-config.js";
+import { readConfiguredT3Channel, readUsageCurrency } from "../config/wrapt-config.js";
 import { resolveT3ServiceUrls } from "../services/t3HostedApp.js";
 
 export async function createAppDependencies(app: FastifyInstance) {
@@ -156,7 +156,7 @@ export async function createAppDependencies(app: FastifyInstance) {
     monitoring: () => usageMonitoringService.get(),
     ...(settings.codexOauthPrimaryFallbackEnabled ? { primaryWindowFallback: new CodexOAuthPrimaryWindowFallback({ profileHomes: settings.codexOauthProfileHomes, configPath: settings.codexbarConfigPath, timeoutMilliseconds: settings.codexOauthTimeoutMilliseconds }) } : {}),
   });
-  const analytics = new UsageAnalyticsService({ database: usageDatabase, client: codexbarClient, live: liveUsage, intervalMilliseconds: settings.usageSnapshotIntervalMilliseconds, monitoring: () => usageMonitoringService.get(), opencodeUsagePath: join(settings.sharedHomes.opencode.sharedHome, "opencode.db") });
+  const analytics = new UsageAnalyticsService({ database: usageDatabase, client: codexbarClient, live: liveUsage, intervalMilliseconds: settings.usageSnapshotIntervalMilliseconds, monitoring: () => usageMonitoringService.get(), opencodeUsagePath: join(settings.sharedHomes.opencode.sharedHome, "opencode.db"), currency: readUsageCurrency(settings.configDirectory) });
   const accounts = new AccountService({ database: usageDatabase, allowedRoots: settings.terminalAllowedRoots, profilesRoot: settings.wraptProfilesRoot, codexbarConfigPath: settings.codexbarConfigPath, codexbarCliPath: settings.codexbarCliPath, claudeCliPath: settings.claudeCliPath, sharedHomes: settings.sharedHomes, restartCodexRuntime: () => restartCodexRuntimeForAccountSwitch({ serviceUnit: settings.t3ServiceUnit, host: settings.t3Host, port: settings.t3Port }) });
   const usageTimeline = new UsageTimelineService({ accounts, client: codexbarClient, live: liveUsage, database: usageDatabase, ttlMilliseconds: settings.codexbarCacheMilliseconds });
   // Die Timeline ist eine Ableitung des Live-Caches: Nach jedem Refreshtakt wird

@@ -32,7 +32,7 @@ export class UsageAnalyticsService {
   private syncing: Promise<void> | undefined;
   /** Fehlerzähler je Sync-Unterzweig (D-014): Zähler plus letzte Meldung mit Alter. */
   private readonly syncErrors = new Map<string, { count: number; lastMessage: string; lastAt: string }>();
-  constructor(private readonly options: { database: UsageDatabase; client: CodexbarClient; live: CodexbarUsageService; intervalMilliseconds: number; monitoring: () => UsageMonitoring; opencodeUsagePath?: string }) {}
+  constructor(private readonly options: { database: UsageDatabase; client: CodexbarClient; live: CodexbarUsageService; intervalMilliseconds: number; monitoring: () => UsageMonitoring; opencodeUsagePath?: string; currency: { code: "EUR"; eurPerUsd: number } }) {}
 
   start() { void this.sync(); this.timer = setInterval(() => void this.sync(), this.options.intervalMilliseconds); this.timer.unref(); }
   async stop() { if (this.timer) clearInterval(this.timer); await this.syncing; }
@@ -99,6 +99,6 @@ export class UsageAnalyticsService {
     // deaktivierte Anbieter bleiben sie ausgeblendet, statt aus alten Messreihen weiterzulaufen.
     const forecasts = enrichAndDeduplicateForecasts(this.options.database.forecasts(), live)
       .filter((forecast) => monitoring[forecast.providerId]);
-    return { live, range, ...history, forecasts, resetCredits: this.options.database.resetCredits() };
+    return { live, range, ...history, forecasts, resetCredits: this.options.database.resetCredits(), currency: this.options.currency };
   }
 }

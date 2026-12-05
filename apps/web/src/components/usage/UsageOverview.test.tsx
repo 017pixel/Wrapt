@@ -17,6 +17,10 @@ beforeEach(() => {
 
 const now = new Date(2026, 6, 29, 12, 0, 0).getTime();
 
+function openFilters() {
+  fireEvent.click(screen.getByRole("button", { name: /^Filter\d*$/ }));
+}
+
 function timelineData(over: Partial<UsageTimelineResponse> = {}): UsageTimelineResponse {
   return {
     lanes: [
@@ -83,13 +87,13 @@ function timelineData(over: Partial<UsageTimelineResponse> = {}): UsageTimelineR
 }
 
 describe("UsageOverview", () => {
-  it("zeigt die Statuszeile mit Accounts, niedrigen und Aktualisierung", () => {
+  it("zeigt die Statuszeile mit Accounts und niedrigen Limits", () => {
     render(<UsageOverview timeline={timelineData()} now={now} />);
     const summary = screen.getByLabelText("Zusammenfassung der Limits");
     expect(within(summary).getByText("4")).toBeTruthy();
     // Bei 20 % Schwelle ist nur Arbeit (4 %) niedrig; OpenCode hat keine Daten.
     expect(within(summary).getByText("1")).toBeTruthy();
-    expect(within(summary).getByText(/aktualisiert/)).toBeTruthy();
+    expect(within(summary).queryByText(/aktualisiert/)).toBeNull();
     expect(within(summary).queryByText(/nächster Reset/)).toBeNull();
   });
 
@@ -103,11 +107,11 @@ describe("UsageOverview", () => {
     expect(within(table).getByText("26 %")).toBeTruthy();
   });
 
-  it("zeigt persönliche Banked Resets mit Status und Ablaufdatum", () => {
+  it("zeigt persönliche Banked Resets mit Ablaufdatum", () => {
     render(<UsageOverview timeline={timelineData()} now={now} />);
     const panel = screen.getByRole("region", { name: "Banked Resets" });
     expect(within(panel).getByText("Vollständiger Limit-Reset")).toBeTruthy();
-    expect(within(panel).getByText("1 verfügbar")).toBeTruthy();
+    expect(within(panel).queryByText(/verfügbar/)).toBeNull();
     expect(within(panel).getByText(/Gültig bis/)).toBeTruthy();
     expect(within(panel).getByText(/Kostenloser Reset deiner Codex-Limits/)).toBeTruthy();
   });
@@ -124,16 +128,18 @@ describe("UsageOverview", () => {
     };
     render(<UsageOverview timeline={timelineData()} codexResetHistory={{ data: history, isPending: false, isError: false }} now={now} />);
     const panel = screen.getByRole("region", { name: "Tibo-Reset-Historie" });
-    expect(within(panel).getByText("Letzter Stand")).toBeTruthy();
-    expect(within(panel).getByText("Banked")).toBeTruthy();
+    expect(within(panel).queryByText("Letzter Stand")).toBeNull();
+    expect(within(panel).queryByText("Banked")).toBeNull();
     expect(within(panel).getByText("Verbindung unterbrochen")).toBeTruthy();
     expect(within(panel).getByRole("link", { name: /Quelle auf X/ }).getAttribute("href")).toBe(history.resets[0]!.sourceUrl);
     expect(within(panel).getByText(/keine Bestätigung für deinen persönlichen Account/)).toBeTruthy();
   });
 
-  it("markiert den aktiven Account in der Liste", () => {
+  it("markiert den aktiven Account ohne Badge in der Liste", () => {
     render(<UsageOverview timeline={timelineData()} now={now} />);
-    expect(screen.getAllByText("Aktiv").length).toBeGreaterThan(0);
+    const row = screen.getByRole("button", { name: "Privat Details" }).closest(".uat-row");
+    expect(row?.className).toContain("is-active");
+    expect(screen.queryByText("Aktiv")).toBeNull();
   });
 
   it("zeigt die Statuszeile statt der KPI-Karten standardmäßig (Standardansicht)", () => {
@@ -151,6 +157,7 @@ describe("UsageOverview", () => {
 
   it("filtert nach Provider über die Filterleiste", () => {
     render(<UsageOverview timeline={timelineData()} now={now} />);
+    openFilters();
     const select = screen.getByLabelText(/Provider/);
     fireEvent.change(select, { target: { value: "claude" } });
     const table = screen.getByRole("table", { name: "Aktuelle Limits je Account" });
@@ -161,7 +168,8 @@ describe("UsageOverview", () => {
 
   it("filtert nach aktivem Account", () => {
     render(<UsageOverview timeline={timelineData()} now={now} />);
-    fireEvent.click(screen.getByLabelText(/Nur aktiv/));
+    openFilters();
+    fireEvent.click(screen.getByLabelText(/Nur aktive Accounts/));
     const table = screen.getByRole("table", { name: "Aktuelle Limits je Account" });
     expect(within(table).getByText("Privat")).toBeTruthy();
     expect(within(table).queryByText("Arbeit")).toBeNull();
@@ -241,9 +249,9 @@ describe("UsageOverview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Arbeit Details" }));
     const dialog = screen.getByRole("dialog", { name: "Arbeit · Limits" });
     expect(within(dialog).queryByText("arbeit@example.com")).toBeNull();
-    expect(within(dialog).getByText("4 % verbleibend")).toBeTruthy();
-    expect(within(dialog).getByText("96 % verbraucht")).toBeTruthy();
-    expect(within(dialog).getByText("Letzter Limitabruf")).toBeTruthy();
+    expect(within(dialog).getAllByText("4 %").length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText("96 %").length).toBeGreaterThan(0);
+    expect(within(dialog).getByText(/Letzter Abruf/)).toBeTruthy();
   });
 
   it("zeigt die E-Mail im Dialog, wenn aktiviert", () => {
@@ -257,6 +265,6 @@ describe("UsageOverview", () => {
     render(<UsageOverview timeline={timelineData()} now={now} />);
     fireEvent.click(screen.getByRole("button", { name: "Arbeit Details" }));
     const dialog = screen.getByRole("dialog", { name: "Arbeit · Limits" });
-    expect(within(dialog).getByText("4 % verbleibend")).toBeTruthy();
+    expect(within(dialog).getAllByText("4 %").length).toBeGreaterThan(0);
   });
 });

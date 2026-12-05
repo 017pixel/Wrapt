@@ -148,7 +148,8 @@
     },
     "codexResetHistory": {
       "enabled": false
-    }
+    },
+    "eurPerUsd": 0.92584
   },
   "contextMenu": {
     "enabled": true,

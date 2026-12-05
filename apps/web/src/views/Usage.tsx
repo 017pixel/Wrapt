@@ -1,52 +1,58 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DiscoveredAccount, ManagedAccount, UsageBreakdown, UsageDailyPoint, UsageForecast, UsageProviderId, UsageRange, UsageWindow } from "@wrapt/contracts";
-import { ActivityIcon, ClockIcon, CloseIcon, CoinsIcon, DatabaseIcon, EyeOffIcon, KeyIcon, NutzungIcon, PlusIcon, RefreshIcon, WarningIcon } from "../components/icons";
+import type { ProviderUsage, UsageForecast, UsageRange, UsageWindow } from "@wrapt/contracts";
 import { useMemo, useRef, useState, useEffect } from "react";
+import { ActivityIcon, ClockIcon, CoinsIcon, DatabaseIcon, EyeOffIcon, NutzungIcon, PlusIcon, RefreshIcon, WarningIcon } from "../components/icons";
 import { QueryBoundary } from "../components/QueryBoundary";
-import { WebTerminal } from "../components/terminal/WebTerminal";
-import { Badge } from "../components/primitives";
 import { apiClient } from "../lib/apiClient";
-import { formatRelativeTime } from "../lib/format";
-import { useNow } from "../lib/useNow";
 import { formatUsageReset } from "../lib/usage";
 import { wraptQueries } from "../lib/queryOptions";
 import { TabBar } from "../components/TabBar";
-import { ConfirmDialog, ModalFrame, PromptDialog } from "../components/ModalDialog";
 import { useRouteActivity } from "../lib/routeActivity";
 import { useHashTab } from "../lib/hashTabs";
 import { useUsagePreferences } from "../stores/usagePreferences";
+import { formatUsageCost, usageCurrency } from "../lib/usageMoney";
 import { UsageOverview } from "../components/usage/UsageOverview";
-import { AccountList } from "../components/usage/AccountList";
-import { useResponsiveShell, usesTabletSidebar } from "../lib/useResponsiveShell";
+import { UsageAccountsTab } from "../components/usage/UsageAccountsTab";
+import { UsageHistoryChart } from "../components/usage/UsageHistoryChart";
+import { UsageBreakdownPanels } from "../components/usage/UsageBreakdownPanels";
 import "./usage-range-summary.css";
 
-type Tab = "overview"|"history"|"breakdown"|"accounts";
-const tabs: Array<{id:Tab;label:string}> = [{id:"overview",label:"Übersicht"},{id:"history",label:"Verlauf"},{id:"breakdown",label:"Projekte & Modelle"},{id:"accounts",label:"Accounts"}];
+type Tab = "overview" | "history" | "breakdown" | "accounts";
+const tabs: Array<{ id: Tab; label: string }> = [
+  { id: "overview", label: "Übersicht" },
+  { id: "history", label: "Verlauf" },
+  { id: "breakdown", label: "Projekte & Modelle" },
+  { id: "accounts", label: "Accounts" },
+];
 const TAB_HASH_PREFIX = "nutzung:";
-const ranges: UsageRange[] = ["7d","30d","90d","365d","all"];
+const ranges: UsageRange[] = ["7d", "30d", "90d", "365d", "all"];
 const rangeLabel: Record<UsageRange, string> = { "7d": "7 T", "30d": "30 T", "90d": "90 T", "365d": "365 T", all: "Gesamt" };
 const number = new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 });
-const money = new Intl.NumberFormat("de-DE", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 
-function LiveDatenstand({ iso }: { iso: string }) {
-  const now = useNow(undefined, 1000);
-  return <span style={{ fontVariantNumeric: "tabular-nums" }}>{`Datenstand ${formatRelativeTime(iso, now)}`}</span>;
-}
-
-function providerName(provider: UsageProviderId): string {
+function providerName(provider: "codex" | "claude" | "opencode"): string {
   return provider === "codex" ? "Codex" : provider === "claude" ? "Claude Code" : "OpenCode Go";
-}
-
-function providerStatusLabel(status: "available" | "partial" | "unavailable" | "disabled"): string {
-  return status === "available" ? "Aktuell" : status === "partial" ? "Teilweise verfügbar" : status === "disabled" ? "Deaktiviert" : "Nicht verfügbar";
 }
 
 function windowLabel(window: UsageWindow): string {
   return window.windowMinutes === 43_200 ? "Monatslimit" : window.label;
 }
 
-function WindowCard({window}:{window:UsageWindow}) {
-  return <article className="usage-window"><div className="usage-window-heading"><div><p className="usage-window-label">{windowLabel(window)}</p><div className="usage-window-reset"><ClockIcon className="h-3.5 w-3.5"/><span>{formatUsageReset(window.resetsAt)}</span></div></div><div className="usage-window-value"><strong>{window.remainingPercent}%</strong><span>verbleibend</span></div></div><div className="usage-meter" role="progressbar" aria-valuenow={window.usedPercent} aria-valuemin={0} aria-valuemax={100}><span className="usage-meter-fill" style={{width:`${window.usedPercent}%`}}/></div><p className="usage-window-used">{window.usedPercent}% verbraucht</p></article>;
+function WindowCard({ window }: { window: UsageWindow }) {
+  return (
+    <article className="usage-window">
+      <div className="usage-window-heading">
+        <div>
+          <p className="usage-window-label">{windowLabel(window)}</p>
+          <div className="usage-window-reset"><ClockIcon className="h-3.5 w-3.5" /><span>{formatUsageReset(window.resetsAt)}</span></div>
+        </div>
+        <div className="usage-window-value"><strong>{window.remainingPercent}%</strong><span>verbleibend</span></div>
+      </div>
+      <div className="usage-meter" role="progressbar" aria-valuenow={window.usedPercent} aria-valuemin={0} aria-valuemax={100}>
+        <span className="usage-meter-fill" style={{ width: `${window.usedPercent}%` }} />
+      </div>
+      <p className="usage-window-used">{window.usedPercent}% verbraucht</p>
+    </article>
+  );
 }
 
 function ForecastCard({ forecast }: { forecast: UsageForecast }) {
@@ -54,123 +60,239 @@ function ForecastCard({ forecast }: { forecast: UsageForecast }) {
   const projection = forecast.reachesLimitAt
     ? `Limit voraussichtlich ${new Date(forecast.reachesLimitAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}`
     : `${Math.round(Math.min(100, forecast.predictedUsedPercentAtReset))}% Verbrauch zum Reset`;
-  return <article><ClockIcon/><div><strong>{provider} · {forecast.accountLabel} · {forecast.windowLabel}</strong><p>{forecast.message}</p><small>{projection} · Reset {new Date(forecast.resetsAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })} · {forecast.sampleCount} Messpunkte · Konfidenz {forecast.confidence}</small></div></article>;
+  return (
+    <article>
+      <ClockIcon />
+      <div>
+        <strong>{provider} · {forecast.accountLabel} · {forecast.windowLabel}</strong>
+        <p>{forecast.message}</p>
+        <small>{projection} · Reset {new Date(forecast.resetsAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })} · {forecast.sampleCount} Messpunkte · Konfidenz {forecast.confidence}</small>
+      </div>
+    </article>
+  );
 }
 
-function TokenChart({data}:{data:UsageDailyPoint[]}) {
-  const responsive=useResponsiveShell();
-  const sidebarWidth=usesTabletSidebar(responsive.mode,responsive.orientation)?280:32;
-  const width=Math.max(280,Math.min(900,responsive.width-sidebarWidth));
-  const height=260,pad=34;
-  // Die Anzahl der Balken passt sich der verfügbaren Breite an. Bei langen
-  // Zeiträumen werden Tageswerte gebündelt, Summen und Kosten bleiben erhalten.
-  const points=useMemo(()=>{const count=Math.max(8,Math.floor((width-pad*2)/9));if(data.length<=count)return data;const groupSize=Math.ceil(data.length/count);const groups:UsageDailyPoint[]=[];for(let i=0;i<data.length;i+=groupSize){const slice=data.slice(i,i+groupSize);groups.push({date:slice[0]!.date,inputTokens:slice.reduce((sum,point)=>sum+point.inputTokens,0),outputTokens:slice.reduce((sum,point)=>sum+point.outputTokens,0),cacheReadTokens:slice.reduce((sum,point)=>sum+point.cacheReadTokens,0),cacheCreationTokens:slice.reduce((sum,point)=>sum+point.cacheCreationTokens,0),totalTokens:slice.reduce((sum,point)=>sum+point.totalTokens,0),totalCost:slice.reduce((sum,point)=>sum+point.totalCost,0)});}return groups;},[data,width]);
-  const max=Math.max(1,...points.map((d)=>d.totalTokens));
-  if (!data.length) return <p className="usage-empty">Für diesen Zeitraum liegen noch keine Tokenwerte vor.</p>;
-  const total=data.reduce((sum,point)=>sum+point.totalTokens,0);const output=data.reduce((sum,point)=>sum+point.outputTokens,0);const cost=data.reduce((sum,point)=>sum+point.totalCost,0);const peak=data.reduce((best,point)=>point.totalTokens>best.totalTokens?point:best,data[0]!);
-  return <><div className="usage-chart-summary" aria-label="Zusammenfassung des Tokenverlaufs"><div><span>Gesamt</span><strong>{number.format(total)} Tokens</strong></div><div><span>Output</span><strong>{number.format(output)} Tokens</strong></div><div><span>Kosten</span><strong>{money.format(cost)}</strong></div><div><span>Stärkster Tag</span><strong>{new Date(`${peak.date}T12:00:00`).toLocaleDateString("de-DE",{day:"2-digit",month:"short"})}</strong></div></div><div className="usage-chart-scroll"><svg className="usage-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Tokenverbrauch nach Tag"><line x1={pad} y1={height-pad} x2={width-pad} y2={height-pad}/>{points.map((d,i)=>{const slot=(width-pad*2)/points.length;const bar=Math.max(3,slot*.62);const x=pad+i*slot+(slot-bar)/2;const totalHeight=d.totalTokens/max*(height-pad*2);const outputHeight=d.outputTokens/max*(height-pad*2);return <g key={d.date}><rect className="usage-chart-bar" x={x} y={height-pad-totalHeight} width={bar} height={totalHeight}><title>{`${d.date}: ${number.format(d.totalTokens)} Tokens gesamt, ${number.format(d.outputTokens)} Output-Tokens, ${money.format(d.totalCost)}`}</title></rect><rect className="usage-chart-output" x={x} y={height-pad-outputHeight} width={bar} height={outputHeight}/>{(i===0||i===points.length-1||i%Math.ceil(points.length/6)===0)&&<text x={x+bar/2} y={height-10} textAnchor="middle">{new Date(`${d.date}T12:00:00`).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</text>}</g>})}</svg></div></>;
+function ProviderCards({ providers }: { providers: ProviderUsage[] }) {
+  return (
+    <div className="usage-providers">
+      {providers.map((provider) => (
+        <section className="usage-provider" key={provider.providerId}>
+          <header className="usage-provider-heading">
+            <div><h2 className="usage-provider-title">{provider.providerName}</h2></div>
+          </header>
+          {provider.error ? (
+            provider.status === "disabled"
+              ? <p className="usage-disabled-note"><EyeOffIcon className="h-4 w-4" />{provider.error.message}</p>
+              : <div className="usage-alert"><WarningIcon className="h-4 w-4" />{provider.error.message}</div>
+          ) : null}
+          <div className="usage-accounts">
+            {provider.accounts.map((account) => (
+              <section className="usage-account" key={account.id}>
+                <header className="usage-account-heading">
+                  <p className="usage-account-name">{account.email ?? account.label}</p>
+                  {account.plan ? <span className="usage-account-plan">{account.plan}</span> : null}
+                </header>
+                <div className="usage-windows">
+                  {account.windows.map((window) => <WindowCard key={window.id} window={window} />)}
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
 }
 
-function Breakdown({title,items}:{title:string;items:UsageBreakdown[]}) {
-  const max=Math.max(1,...items.map((item)=>item.totalTokens));
-  return <section className="usage-breakdown"><h2>{title}</h2>{items.length?items.slice(0,12).map((item)=><div className="usage-rank" key={item.id}><div className="usage-rank-head"><span>{item.label}</span><strong>{number.format(item.totalTokens)}</strong></div><div className="usage-rank-track"><span style={{width:`${item.totalTokens/max*100}%`}}/></div><small>{money.format(item.totalCost)} · {item.quality==="exact"?"exakt":item.quality==="derived"?"abgeleitet":"nicht zugeordnet"}</small></div>):<p className="usage-empty">Noch keine aufgeschlüsselten Daten verfügbar.</p>}</section>;
-}
+// Die Provider-Karten zeigen zusätzlich die einzelnen Limitfenster je Account.
 
-const accountGroupOrder: UsageProviderId[] = ["codex", "claude", "opencode"];
-
-function groupedAccounts(accounts: DiscoveredAccount[]): Array<[UsageProviderId, DiscoveredAccount[]]> {
-  return accountGroupOrder
-    .map((provider) => [provider, accounts.filter((item) => item.provider === provider)] as [UsageProviderId, DiscoveredAccount[]])
-    .filter(([, items]) => items.length > 0);
-}
-
-function AccountManager({ addOpen, onAddOpen }: { addOpen: boolean; onAddOpen: (open: boolean) => void }) {
-  const routeActive=useRouteActivity();
-  const client=useQueryClient(); const accounts=useQuery({ ...wraptQueries.accounts(), enabled: routeActive }); const discovered=useQuery({ ...wraptQueries.discoveredAccounts(), enabled: routeActive });
-  const [provider,setProvider]=useState<UsageProviderId>("codex"); const [label,setLabel]=useState(""); const [path,setPath]=useState("");   const [login,setLogin]=useState<ManagedAccount|null>(null); const [notice,setNotice]=useState<string|null>(null); const [renameAccount,setRenameAccount]=useState<ManagedAccount|null>(null); const [removeAccount,setRemoveAccount]=useState<ManagedAccount|null>(null); const [removeError,setRemoveError]=useState<string|null>(null);
-  const refresh=()=>void Promise.all([client.invalidateQueries({queryKey:["accounts"]}),client.invalidateQueries({queryKey:["usage"]})]);
-  const create=useMutation({mutationFn:()=>apiClient.createAccount({provider,label,profilePath:path||undefined,source:"local"}),onSuccess:()=>{setLabel("");setPath("");onAddOpen(false);setNotice("Das lokale Profil wurde registriert.");refresh();},onError:(error)=>setNotice(error instanceof Error?error.message:"Account konnte nicht hinzugefügt werden.")});
-  const register=useMutation({mutationFn:(item:DiscoveredAccount)=>apiClient.createAccount({provider:item.provider,label:item.label,profilePath:item.profilePath,source:"local"}),onSuccess:()=>{setNotice("Das gefundene Profil wurde registriert.");refresh();},onError:(error)=>setNotice(error instanceof Error?error.message:"Profil konnte nicht registriert werden.")});
-  const startLogin=useMutation({mutationFn:()=>apiClient.startLogin({provider,label}),onSuccess:(value)=>{if(value?.account)setLogin(value.account);setNotice(null);refresh();},onError:(error)=>setNotice(error instanceof Error?error.message:"Anmeldung konnte nicht gestartet werden.")});
-  const update=useMutation({mutationFn:({id,body}:{id:string;body:{label?:string;enabled?:boolean}})=>apiClient.updateAccount(id,body),onSuccess:()=>{setNotice("Account wurde aktualisiert.");refresh();},onError:(error)=>setNotice(error instanceof Error?error.message:"Account konnte nicht aktualisiert werden.")});
-  const remove=useMutation({mutationFn:(account:ManagedAccount)=>apiClient.deleteAccount(account.id),onSuccess:(_value,account)=>{if(login?.id===account.id)setLogin(null);setRemoveError(null);setRemoveAccount(null);setNotice(`${account.label} wurde aus Wrapt und CodexBar entfernt. Das lokale Profil bleibt erhalten.`);refresh();},onError:(error)=>setRemoveError(error instanceof Error?error.message:"Account konnte nicht entfernt werden.")});
-  const activate=useMutation({mutationFn:(account:ManagedAccount)=>apiClient.activateAccount(account.id),onSuccess:(value,account)=>{const name=value?.account.label??account.label;const tool=providerName(value?.account.provider??account.provider);const detail=value?.migratedTo?` Der Account hat dafür einen eigenen Anmeldespeicher unter ${value.migratedTo} bekommen.`:value?.adoptedInto?` Die zuvor direkt hinterlegten Zugangsdaten wurden nach ${value.adoptedInto} übernommen.`:value?.backupPath?` Die zuvor direkt hinterlegten Zugangsdaten liegen als Sicherung unter ${value.backupPath}.`:"";setNotice(`${name} ist jetzt der aktive ${tool}-Account. Alle neu gestarteten ${tool}-Prozesse nutzen ihn.${detail}`);refresh();},onError:(error)=>setNotice(error instanceof Error?error.message:"Der Account konnte nicht aktiviert werden.")});
-  const closeLogin=()=>{setLogin(null);void apiClient.syncUsage().catch(()=>undefined).finally(refresh);};
-  const accountById=new Map(accounts.data?.accounts.map((account)=>[account.id,account])??[]);
-  return <div className="account-manager">
-    {notice?<div className="usage-alert" role="status"><WarningIcon className="h-4 w-4"/>{notice}</div>:null}
-    <section className="account-discovery"><div className="usage-section-heading account-profile-heading"><h2>Profile</h2></div><AccountList groups={groupedAccounts(discovered.data?.accounts??[])} accountById={accountById} onActivate={(account)=>activate.mutate(account)} activatePending={activate.isPending} onRename={setRenameAccount} onLogin={setLogin} onToggleWatch={(account)=>update.mutate({id:account.id,body:{enabled:!account.enabled}})} onRemove={setRemoveAccount} removePending={remove.isPending} onRegister={(item)=>register.mutate(item)} registerPending={register.isPending}/></section>
-    <ModalFrame open={addOpen} title="Account verbinden" description="Profil registrieren oder eine neue Anmeldung starten." className="account-add-dialog" onClose={() => onAddOpen(false)}>
-      {(requestClose) => <form className="account-form" onSubmit={(event) => { event.preventDefault(); if (label && path) create.mutate(); }}>
-        <label>Werkzeug<select value={provider} onChange={(e)=>setProvider(e.target.value as typeof provider)}><option value="codex">Codex</option><option value="opencode">OpenCode</option><option value="claude">Claude Code</option></select></label>
-        <label>Anzeigename<input value={label} onChange={(e)=>setLabel(e.target.value)} placeholder="Privat, Arbeit …" autoFocus /></label>
-        <label className="account-path">Vorhandener Profilpfad<input value={path} onChange={(e)=>setPath(e.target.value)} placeholder="Optional für lokales Profil" /></label>
-        <div className="account-form-actions"><button type="button" className="quiet-button" onClick={requestClose}>Abbrechen</button><button type="submit" className="quiet-button" disabled={!label||!path||create.isPending}><PlusIcon className="h-4 w-4"/>Profil registrieren</button><button type="button" className="quiet-button-primary" disabled={!label||startLogin.isPending} onClick={()=>{onAddOpen(false);startLogin.mutate();}}><KeyIcon className="h-4 w-4"/>{provider==="codex"?"Mit Gerätecode anmelden":"Neu anmelden"}</button></div>
-      </form>}
-    </ModalFrame>
-    {login?<div className="account-login-overlay" role="dialog" aria-modal="true" aria-label={`${login.label} anmelden`}><div className="account-login-sheet"><header><div><p className="usage-provider-kicker">Remote CLI-Anmeldung</p><h2>{login.label}</h2></div><button className="icon-button" onClick={closeLogin} aria-label="Anmeldung schließen"><CloseIcon className="h-5 w-5"/></button></header><p>{login.provider==="codex"?"Kopiere den einmaligen Code aus dem Terminal und öffne die dort genannte Adresse auf deinem eigenen Gerät. Die Anmeldung benötigt keinen localhost-Rückruf auf diesem Server.":"Folge den Anweisungen im Terminal. Nach dem Schließen werden Status und Limits neu geladen."}</p><div className="account-login-terminal"><WebTerminal instanceId={`login-device-v1-${login.id}`} kind={login.provider} mode="login" accountId={login.id} active={routeActive}/></div></div></div>:null}
-    <PromptDialog open={Boolean(renameAccount)} title="Account umbenennen" label="Anzeigename" initialValue={renameAccount?.label??""} onConfirm={(value)=>{if(renameAccount)update.mutate({id:renameAccount.id,body:{label:value}})}} onClose={()=>setRenameAccount(null)}/>
-    <ConfirmDialog open={Boolean(removeAccount)} title="Account entfernen?" description={`${removeAccount?.label??"Dieser Account"} wird aus Wrapt und CodexBar entfernt. Das lokale Profil und seine Anmeldedaten bleiben erhalten.`} confirmLabel={remove.isPending?"Wird entfernt …":"Account entfernen"} danger confirmPending={remove.isPending} error={removeError} onConfirm={()=>{if(removeAccount)remove.mutate(removeAccount)}} onClose={()=>{setRemoveError(null);setRemoveAccount(null)}}/>
-  </div>;
+function Kpis({ data, activeDays, currency }: { data: { totals: { todayTokens: number; totalTokens: number; totalCost: number } }; activeDays: number; currency: ReturnType<typeof usageCurrency> }) {
+  return (
+    <section className="usage-kpis">
+      <article><ActivityIcon /><span>Tokens heute</span><strong>{number.format(data.totals.todayTokens)}</strong></article>
+      <article><DatabaseIcon /><span>Tokens im Zeitraum</span><strong>{number.format(data.totals.totalTokens)}</strong></article>
+      <article><CoinsIcon /><span>Kosten im Zeitraum</span><strong>{formatUsageCost(data.totals.totalCost, currency)}</strong></article>
+      <article><NutzungIcon /><span>Aktive Tage</span><strong>{activeDays}</strong></article>
+    </section>
+  );
 }
 
 export function Usage() {
-  const routeActive=useRouteActivity();
-  const [tab,setTab]=useHashTab(tabs.map((item)=>item.id) as Tab[], TAB_HASH_PREFIX, "overview"); const [range,setRange]=useState<UsageRange>("30d"); const [accountAddOpen,setAccountAddOpen]=useState(false); const client=useQueryClient();
-  const query=useQuery({ ...wraptQueries.usageDashboard(range), enabled: routeActive });
+  const routeActive = useRouteActivity();
+  const [tab, setTab] = useHashTab(tabs.map((item) => item.id) as Tab[], TAB_HASH_PREFIX, "overview");
+  const [range, setRange] = useState<UsageRange>("30d");
+  const [pendingRange, setPendingRange] = useState<UsageRange | null>(null);
+  const [accountAddOpen, setAccountAddOpen] = useState(false);
+  const client = useQueryClient();
+  const query = useQuery({ ...wraptQueries.usageDashboard(range), enabled: routeActive });
+  const currency = usageCurrency(query.data?.currency);
+
+  // Zeitraumwechsel erst anzeigen, wenn die neue Auswertung im Cache liegt.
+  // So bleibt der alte, noch gültige Chart stehen, statt kurz einen Skeleton
+  // oder die Zahlen des vorherigen Zeitraums unter dem neuen Label zu zeigen.
+  const changeRange = async (next: UsageRange) => {
+    if (next === range || pendingRange !== null) return;
+    setPendingRange(next);
+    try {
+      await client.fetchQuery({ ...wraptQueries.usageDashboard(next), staleTime: 0 });
+    } catch {
+      // Der eigentliche Query zeigt den Fehler nach dem Wechsel verständlich an.
+    }
+    setRange(next);
+    setPendingRange(null);
+  };
   // Der Sync läuft auf dem Server im Hintergrund: Die Mutation antwortet sofort
   // mit dem aktuellsten Stand, danach lädt die Seite nach. Die Limitdaten sind
   // meist deutlich früher fertig als die Auswertung und werden deshalb getrennt
   // nachgeladen, sobald `liveRunning` endet.
-  const [backgroundSyncing,setBackgroundSyncing]=useState(false);
-  const [limitsSyncing,setLimitsSyncing]=useState(false);
-  const liveRefreshApplied=useRef(false);
-  const sync=useMutation({mutationFn:()=>apiClient.syncUsage(),onSuccess:()=>{liveRefreshApplied.current=false;void client.invalidateQueries({queryKey:["usage"],exact:true});setLimitsSyncing(true);setBackgroundSyncing(true);}});
+  const [backgroundSyncing, setBackgroundSyncing] = useState(false);
+  const [limitsSyncing, setLimitsSyncing] = useState(false);
+  const liveRefreshApplied = useRef(false);
+  const sync = useMutation({
+    mutationFn: () => apiClient.syncUsage(),
+    onSuccess: () => { liveRefreshApplied.current = false; void client.invalidateQueries({ queryKey: ["usage"], exact: true }); setLimitsSyncing(true); setBackgroundSyncing(true); },
+  });
   const { mutate: syncUsage } = sync;
-  useEffect(()=>{
-    if(!backgroundSyncing)return;
-    let active=true;
-    const poll=async()=>{
-      try{
-        const status=await apiClient.usageSyncStatus();
-        if(!active)return;
-        if(!status.liveRunning&&!liveRefreshApplied.current){
-          liveRefreshApplied.current=true;
-          // Limits sofort aktualisieren (Statusleiste, Zeitleiste und der
-          // Live-Anteil der Auswertung); die restliche Auswertung folgt am Ende.
+  useEffect(() => {
+    if (!backgroundSyncing) return;
+    let active = true;
+    const poll = async () => {
+      try {
+        const status = await apiClient.usageSyncStatus();
+        if (!active) return;
+        if (!status.liveRunning && !liveRefreshApplied.current) {
+          liveRefreshApplied.current = true;
           setLimitsSyncing(false);
-          void client.invalidateQueries({queryKey:["usage"]});
+          void client.invalidateQueries({ queryKey: ["usage"] });
         }
-        if(!status.running){
+        if (!status.running) {
           setLimitsSyncing(false);
           setBackgroundSyncing(false);
-          void client.invalidateQueries({queryKey:["usage"]});
+          void client.invalidateQueries({ queryKey: ["usage"] });
         }
-      }catch{/* beim nächsten Poll erneut versuchen */}
+      } catch { /* beim nächsten Poll erneut versuchen */ }
     };
     void poll();
-    const timer=setInterval(()=>void poll(),1500);
-    return ()=>{active=false;clearInterval(timer);};
-  },[backgroundSyncing,client]);
-  const timelineQuery=useQuery({ ...wraptQueries.usageTimeline(), enabled: routeActive && tab==="overview" });
-  const codexResetHistoryQuery=useQuery({ ...wraptQueries.codexResetHistory(), enabled: routeActive && tab==="overview" });
-  // Auto-Sync bei jedem Betreten der Seite: Die Routen bleiben geparkt
-  // gemountet, deshalb wird der Marker beim Verlassen zurückgesetzt und beim
-  // nächsten Aktivieren erneut synchronisiert. So sind immer Live-Limits zu sehen.
-  const autoSynced=useRef(false);
-  const syncingRef=useRef(false);
-  syncingRef.current=sync.isPending||backgroundSyncing;
-  useEffect(()=>{
-    if(!routeActive){autoSynced.current=false;return;}
-    if(autoSynced.current||syncingRef.current)return;
-    autoSynced.current=true;
+    const timer = setInterval(() => void poll(), 1500);
+    return () => { active = false; clearInterval(timer); };
+  }, [backgroundSyncing, client]);
+  const timelineQuery = useQuery({ ...wraptQueries.usageTimeline(), enabled: routeActive && tab === "overview" });
+  const codexResetHistoryQuery = useQuery({ ...wraptQueries.codexResetHistory(), enabled: routeActive && tab === "overview" });
+  const autoSynced = useRef(false);
+  const syncingRef = useRef(false);
+  syncingRef.current = sync.isPending || backgroundSyncing;
+  useEffect(() => {
+    if (!routeActive) { autoSynced.current = false; return; }
+    if (autoSynced.current || syncingRef.current) return;
+    autoSynced.current = true;
     syncUsage();
-  },[routeActive,syncUsage]);
-  const prefs=useUsagePreferences();
-  const activeDays=useMemo(()=>query.data?.daily.filter((d)=>d.totalTokens>0).length??0,[query.data]);
-  return <div className="page-scroll"><div className="page-frame usage-page"><header className="usage-hero"><h1>Nutzung und Limits</h1></header><div className="usage-tab-row"><TabBar label="Nutzungsbereiche" items={tabs} activeId={tab} onSelect={setTab}/>{tab==="accounts"?<div className="account-tab-actions"><button type="button" className="quiet-button-primary" onClick={()=>setAccountAddOpen(true)}><PlusIcon className="h-4 w-4"/>Account hinzufügen</button><button type="button" className="icon-button" aria-label="Neu suchen" title="Neu suchen" onClick={()=>void client.invalidateQueries({queryKey:["accounts"]})}><RefreshIcon className="h-4 w-4"/></button></div>:null}</div>
-  {tab!=="accounts"?<QueryBoundary {...query} loadingLabel="Statistiken werden geladen…">{(data)=><><section className="usage-toolbar"><div><DatabaseIcon className="h-4 w-4"/>{limitsSyncing?<span>Limits werden aktualisiert…</span>:data.live.lastSuccessfulFetchAt?<LiveDatenstand iso={data.live.lastSuccessfulFetchAt}/> :<span>Noch kein erfolgreicher Abruf</span>}</div>{(tab==="history"||tab==="breakdown")?<div className="usage-range">{ranges.map((item)=><button className={range===item?"is-active":""} key={item} onClick={()=>setRange(item)}>{rangeLabel[item]}</button>)}</div>:null}<button className="icon-button usage-sync-button" disabled={sync.isPending||backgroundSyncing} aria-busy={sync.isPending||backgroundSyncing} aria-label="Synchronisieren" title="Synchronisieren" onClick={()=>syncUsage()}><RefreshIcon className={sync.isPending||backgroundSyncing?"h-4 w-4 animate-spin":"h-4 w-4"}/></button></section>
-  {tab==="overview"?<>{prefs.showUsageKpis?<section className="usage-kpis"><article><ActivityIcon/><span>Tokens heute</span><strong>{number.format(data.totals.todayTokens)}</strong></article><article><DatabaseIcon/><span>Tokens im Zeitraum</span><strong>{number.format(data.totals.totalTokens)}</strong></article><article><CoinsIcon/><span>Kosten im Zeitraum</span><strong>{money.format(data.totals.totalCost)}</strong></article><article><NutzungIcon/><span>Aktive Tage</span><strong>{activeDays}</strong></article></section>:null}<QueryBoundary {...timelineQuery} loadingLabel="Limits werden geladen…">{(timeline)=><UsageOverview timeline={timeline} codexResetHistory={{data:codexResetHistoryQuery.data,isPending:codexResetHistoryQuery.isPending,isError:codexResetHistoryQuery.isError}}/>}</QueryBoundary>{prefs.showDetailedProviderCards?<div className="usage-providers">{data.live.providers.filter((provider)=>provider.status!=="disabled").map((provider)=><section className="usage-provider" key={provider.providerId}><header className="usage-provider-heading"><div><p className="usage-provider-kicker">{providerStatusLabel(provider.status)}</p><h2 className="usage-provider-title">{provider.providerName}</h2></div><Badge tone={provider.status==="available"?"ok":provider.status==="partial"?"warn":provider.status==="disabled"?"default":"bad"}>{provider.accounts.length} Accounts</Badge></header>{provider.error?provider.status==="disabled"?<p className="usage-disabled-note"><EyeOffIcon className="h-4 w-4"/>{provider.error.message}</p>:<div className="usage-alert"><WarningIcon className="h-4 w-4"/>{provider.error.message}</div>:null}<div className="usage-accounts">{provider.accounts.map((account)=><section className="usage-account" key={account.id}><header className="usage-account-heading"><p className="usage-account-name">{account.email??account.label}</p>{account.plan?<Badge>{account.plan}</Badge>:null}</header><div className="usage-windows">{account.windows.map((window)=><WindowCard key={window.id} window={window}/>)}</div></section>)}</div></section>)}</div>:null}{prefs.showForecasts?<section className="usage-forecast"><div className="usage-section-heading"><div><p className="usage-provider-kicker">Vorausschau</p><h2>Limitprognosen</h2></div></div>{data.forecasts.length?data.forecasts.map((forecast)=><ForecastCard key={`${forecast.providerId}-${forecast.accountId}-${forecast.windowId}`} forecast={forecast}/>):<p className="usage-empty">Mindestens drei Messpunkte desselben aktuellen Limitfensters werden für eine Prognose benötigt.</p>}</section>:null}</>:null}
-  {tab==="history"?<section className="usage-chart-card"><div className="usage-section-heading"><div><p className="usage-provider-kicker">Zeitreihe</p><h2>Tokens nach Tag</h2></div><div className="usage-chart-legend" aria-label="Legende"><span>Gesamt</span><span>Output</span></div></div><TokenChart data={data.daily}/><div className="usage-projection"><span>30-Tage-Hochrechnung</span><strong>{number.format(data.totals.projected30DayTokens)} Tokens · {money.format(data.totals.projected30DayCost)}</strong></div></section>:null}
-  {tab==="breakdown"?<><section className="usage-range-total" aria-label="Gesamtkosten im ausgewählten Zeitraum"><div><strong>Gesamt über alle Projekte und Modelle</strong><span>{range==="all"?"Gesamt":`Letzte ${range.replace("d", " Tage")}`} · Codex, Claude Code und OpenCode</span></div><div><strong>{money.format(data.totals.totalCost)}</strong><span>{number.format(data.totals.totalTokens)} Tokens</span></div></section><div className="usage-breakdown-grid"><Breakdown title={data.projectRange==="all"?"Projekte (alle Zeit)":`Projekte (letzte ${data.projectRange.replace("d", " Tage")})`} items={data.projects}/><Breakdown title={range==="all"?"Modelle (alle Zeit)":"Modelle im gewählten Zeitraum"} items={data.models}/></div></>:null}</>}</QueryBoundary>:<AccountManager addOpen={accountAddOpen} onAddOpen={setAccountAddOpen}/>}</div></div>;
+  }, [routeActive, syncUsage]);
+  const prefs = useUsagePreferences();
+  const activeDays = useMemo(() => query.data?.daily.filter((day) => day.totalTokens > 0).length ?? 0, [query.data]);
+  const syncing = sync.isPending || backgroundSyncing || limitsSyncing;
+
+  return (
+    <div className="page-scroll usage-scroll">
+      <div className="page-frame usage-page">
+        <header className="usage-hero"><h1>Nutzung und Limits</h1></header>
+        <div className="usage-tab-row">
+          <TabBar label="Nutzungsbereiche" items={tabs} activeId={tab} onSelect={setTab} />
+          <div className={tab === "accounts" ? "account-tab-actions is-accounts" : "account-tab-actions"}>
+            <button
+              type="button"
+              className="icon-button usage-sync-button"
+              disabled={syncing}
+              aria-busy={syncing}
+              aria-label="Synchronisieren"
+              title="Synchronisieren"
+              onClick={() => {
+                syncUsage();
+                if (tab === "accounts") void client.invalidateQueries({ queryKey: ["accounts"] });
+              }}
+            >
+              <RefreshIcon className={syncing ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+            </button>
+            {tab === "accounts" ? (
+              <button type="button" className="quiet-button-primary" onClick={() => setAccountAddOpen(true)}><PlusIcon className="h-4 w-4" />Account hinzufügen</button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="usage-tab-panel">
+          {tab !== "accounts" ? (
+            <QueryBoundary {...query} loadingLabel="Statistiken werden geladen…">
+              {(data) => (
+                <>
+                  {(tab === "history" || tab === "breakdown") ? (
+                    <div className="usage-range-row">
+                      <div className="usage-range">
+                        {ranges.map((item) => (
+                          <button
+                            className={range === item ? "is-active" : ""}
+                            key={item}
+                            disabled={pendingRange !== null}
+                            aria-busy={pendingRange === item}
+                            onClick={() => void changeRange(item)}
+                          >
+                            {rangeLabel[item]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {tab === "overview" ? (
+                    <>
+                      {prefs.showUsageKpis ? <Kpis data={data} activeDays={activeDays} currency={currency} /> : null}
+                      <QueryBoundary {...timelineQuery} loadingLabel="Limits werden geladen…">
+                        {(timeline) => (
+                          <UsageOverview
+                            timeline={timeline}
+                            codexResetHistory={{ data: codexResetHistoryQuery.data, isPending: codexResetHistoryQuery.isPending, isError: codexResetHistoryQuery.isError }}
+                          />
+                        )}
+                      </QueryBoundary>
+                      {prefs.showDetailedProviderCards ? <ProviderCards providers={data.live.providers.filter((provider) => provider.status !== "disabled")} /> : null}
+                      {prefs.showForecasts ? (
+                        <section className="usage-forecast">
+                          <div className="usage-section-heading"><div><p className="usage-provider-kicker">Vorausschau</p><h2>Limitprognosen</h2></div></div>
+                          {data.forecasts.length
+                            ? data.forecasts.map((forecast) => <ForecastCard key={`${forecast.providerId}-${forecast.accountId}-${forecast.windowId}`} forecast={forecast} />)
+                            : <p className="usage-empty">Mindestens drei Messpunkte desselben aktuellen Limitfensters werden für eine Prognose benötigt.</p>}
+                        </section>
+                      ) : null}
+                    </>
+                  ) : null}
+
+                  {tab === "history" ? (
+                    <section className="usage-chart-card">
+                      <div className="usage-section-heading"><div><p className="usage-provider-kicker">Zeitreihe</p><h2>Tokens nach Tag</h2></div></div>
+                      <UsageHistoryChart data={data.daily} range={range} currency={currency} />
+                      <div className="usage-projection">
+                        <span>30-Tage-Hochrechnung</span>
+                        <strong>{number.format(data.totals.projected30DayTokens)} Tokens · {formatUsageCost(data.totals.projected30DayCost, currency)}</strong>
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {tab === "breakdown" ? (
+                    <>
+                      <section className="usage-range-total" aria-label="Gesamtkosten im ausgewählten Zeitraum">
+                        <div>
+                          <strong>Gesamt über alle Projekte und Modelle</strong>
+                          <span>{range === "all" ? "Gesamt" : `Letzte ${range.replace("d", " Tage")}`} · Codex, Claude Code und OpenCode</span>
+                        </div>
+                        <div><strong>{formatUsageCost(data.totals.totalCost, currency)}</strong><span>{number.format(data.totals.totalTokens)} Tokens</span></div>
+                      </section>
+                      <UsageBreakdownPanels range={range} projectRange={data.projectRange} projects={data.projects} models={data.models} currency={currency} />
+                    </>
+                  ) : null}
+                </>
+              )}
+            </QueryBoundary>
+          ) : <UsageAccountsTab addOpen={accountAddOpen} onAddOpen={setAccountAddOpen} />}
+        </div>
+      </div>
+    </div>
+  );
 }

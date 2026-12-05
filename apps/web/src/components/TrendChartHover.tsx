@@ -3,6 +3,8 @@ import type { ChartSeries } from "./charts";
 
 const numberFormat = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 
+const TOOLTIP_WIDTH = 260;
+
 function formatTimestamp(timestamp: number): string {
   return new Date(timestamp).toLocaleString("de-DE", {
     day: "2-digit",
@@ -88,7 +90,7 @@ export function TrendChartHover({ series, label = "Messverlauf" }: { series: rea
       {activeTimestamp !== null ? (
         <>
           <span className="chart-hover-line" style={{ left: `${position}%` }} aria-hidden />
-          <div className="chart-tooltip" style={{ left: `clamp(120px, ${position}%, calc(100% - 120px))` }} aria-live="polite">
+          <div className="chart-tooltip" style={{ left: `clamp(0px, calc(${position}% - ${TOOLTIP_WIDTH / 2}px), calc(100% - ${TOOLTIP_WIDTH}px))` }} aria-live="polite">
             <time dateTime={new Date(activeTimestamp).toISOString()}>{formatTimestamp(activeTimestamp)}</time>
             <dl>
               {readouts.map((readout) => (

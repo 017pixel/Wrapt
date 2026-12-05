@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { TimelineLane } from "../../lib/quotaTimeline";
+import type { UsageWindow } from "@wrapt/contracts";
 import { formatUsageReset } from "../../lib/usage";
 import { formatRelativeTime } from "../../lib/format";
-import { formatCountdown, shortWindowLabel, type AccountLimitView } from "../../lib/usageView";
-import { Badge } from "../primitives";
+import { formatCountdown, limitLevel, shortWindowLabel, type AccountLimitView } from "../../lib/usageView";
 import { CoinsIcon, WarningIcon } from "../icons";
 import { ModalFrame } from "../ModalDialog";
 
@@ -13,11 +13,7 @@ const providerName: Record<TimelineLane["providerId"], string> = {
   opencode: "OpenCode Go",
 };
 
-const providerLabel: Record<TimelineLane["providerId"], string> = {
-  codex: "codex",
-  claude: "claude",
-  opencode: "opencode",
-};
+const resetDateTime = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" });
 
 function nextReset(view: AccountLimitView): { at: number; relative: string; exact: string } | null {
   const resets = view.apiLane.windows
@@ -42,35 +38,96 @@ function LimitCell({ label, remaining }: { label: string; remaining: number | nu
   );
 }
 
-function DetailRows({ view, showEmail, showPlan, showDataStatus }: { view: AccountLimitView; showEmail: boolean; showPlan: boolean; showDataStatus: boolean }) {
+function windowDuration(minutes: number | null): string {
+  if (minutes === null) return "unbekannt";
+  if (minutes >= 1_440) return `${Math.round(minutes / 1_440)} Tage`;
+  if (minutes >= 60) return `${Math.round(minutes / 60)} Std.`;
+  return `${minutes} Min.`;
+}
+
+function LimitWindow({ window, warningThreshold }: { window: UsageWindow; warningThreshold: number }) {
+  const radius = 40;
+  const circumference = 2 * Math.PI * radius;
+  const remaining = Math.max(0, Math.min(100, window.remainingPercent));
+  const used = Math.max(0, Math.min(100, window.usedPercent));
+  const level = limitLevel(remaining, warningThreshold);
+  const resetAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
+  const validReset = Number.isFinite(resetAt);
+  const resetIn = validReset && resetAt > Date.now() ? formatCountdown(resetAt, Date.now()) : null;
+  const resetExact = validReset ? resetDateTime.format(new Date(resetAt)) : "unbekannt";
+  return (
+    <article className="uat-limit-window" data-level={level}>
+      <div className="uat-gauge">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle className="uat-gauge-track" cx="50" cy="50" r={radius} />
+          <circle
+            className="uat-gauge-value"
+            cx="50"
+            cy="50"
+            r={radius}
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - remaining / 100)}
+            transform="rotate(-90 50 50)"
+          />
+        </svg>
+        <div className="uat-gauge-label"><strong>{Math.round(remaining)} %</strong><span>frei</span></div>
+      </div>
+      <div className="uat-limit-window-body">
+        <header className="uat-limit-window-head">
+          <div>
+            <h4>{shortWindowLabel(window.label)}</h4>
+          </div>
+          {resetIn ? <span className="uat-limit-window-countdown">noch {resetIn}</span> : null}
+        </header>
+        <div className="uat-limit-meter" role="meter" aria-label={`${shortWindowLabel(window.label)}: frei`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(remaining)}>
+          <div className="uat-limit-meter-head">
+            <span>Frei <strong>{Math.round(remaining)} %</strong></span>
+            <span>Verbraucht <strong>{Math.round(used)} %</strong></span>
+          </div>
+          <div className="uat-limit-meter-track"><span style={{ width: `${remaining}%` }} /></div>
+        </div>
+        <div className="uat-limit-window-facts">
+          <span>Reset <strong>{resetExact}</strong></span>
+          <span>Zeitfenster <strong>{windowDuration(window.windowMinutes)}</strong></span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function statusLabel(status: AccountLimitView["lane"]["status"]): string {
+  return status === "available" ? "Aktuell" : status === "partial" ? "Teilweise" : status === "stale" ? "Veraltet" : status === "disabled" ? "Deaktiviert" : "Nicht verfügbar";
+}
+
+function DetailRows({ view, showEmail, showPlan, showDataStatus, warningThreshold }: {
+  view: AccountLimitView;
+  showEmail: boolean;
+  showPlan: boolean;
+  showDataStatus: boolean;
+  warningThreshold: number;
+}) {
   const { apiLane, lane } = view;
   return (
     <div className="uat-details">
-      <div className="uat-detail-summary">
-        <div><span>Provider</span><strong>{providerName[lane.providerId]}</strong></div>
-        <div><span>Status</span><strong>{lane.status === "available" ? "Aktuell" : lane.status === "partial" ? "Teilweise" : lane.status === "stale" ? "Veraltet" : lane.status === "disabled" ? "Deaktiviert" : "Nicht verfügbar"}</strong></div>
-        <div><span>Letzter Limitabruf</span><strong>{lane.updatedAt ? formatRelativeTime(lane.updatedAt) : "Nicht bekannt"}</strong></div>
-      </div>
+      <p className="uat-detail-meta">
+        <span>{providerName[lane.providerId]}</span>
+        <span>{statusLabel(lane.status)}</span>
+        <span>Letzter Abruf {lane.updatedAt ? formatRelativeTime(lane.updatedAt) : "unbekannt"}</span>
+      </p>
 
       <section className="uat-detail-section">
         <h3>Limitfenster</h3>
-        <dl className="uat-details-limits">
-          {apiLane.windows.length > 0 ? apiLane.windows.map((window) => (
-            <div key={window.id}>
-              <dt>{shortWindowLabel(window.label)}</dt>
-              <dd>
-                <strong>{Math.round(window.remainingPercent)} % verbleibend</strong>
-                <span>{Math.round(window.usedPercent)} % verbraucht</span>
-                <small>{window.resetsAt ? formatUsageReset(window.resetsAt) : "Reset unbekannt"}</small>
-              </dd>
-            </div>
-          )) : <p className="uat-detail-empty">Für diesen Account liegen keine Limitfenster vor.</p>}
-        </dl>
+        {apiLane.windows.length > 0 ? (
+          <div className="uat-limit-windows">
+            {apiLane.windows.map((window) => <LimitWindow key={window.id} window={window} warningThreshold={warningThreshold} />)}
+          </div>
+        ) : <p className="uat-detail-empty">Für diesen Account liegen keine Limitfenster vor.</p>}
       </section>
 
       <section className="uat-detail-section">
         <h3>Accountdaten</h3>
-        <dl className="uat-details-meta">
+        <dl className="uat-account-facts">
+          <div><dt>Provider</dt><dd>{providerName[lane.providerId]}</dd></div>
           <div><dt>Account</dt><dd>{apiLane.accountLabel}</dd></div>
           {showEmail && apiLane.email ? <div><dt>E-Mail</dt><dd title={apiLane.email}>{apiLane.email}</dd></div> : null}
           {showPlan && apiLane.plan ? <div><dt>Plan</dt><dd>{apiLane.plan}</dd></div> : null}
@@ -82,7 +139,7 @@ function DetailRows({ view, showEmail, showPlan, showDataStatus }: { view: Accou
         <p className="uat-detail-error"><WarningIcon className="h-3 w-3" />{lane.error.message}</p>
       ) : null}
       {apiLane.resetCredits.length > 0 ? (
-        <p className="uat-detail-credits"><CoinsIcon className="h-3 w-3" />{apiLane.resetCredits.length} Reset-Guthaben verfügbar</p>
+        <p className="uat-detail-credits"><CoinsIcon className="h-3 w-3" />{apiLane.resetCredits.length} Reset-Guthaben</p>
       ) : null}
     </div>
   );
@@ -91,13 +148,13 @@ function DetailRows({ view, showEmail, showPlan, showDataStatus }: { view: Accou
 export interface UsageAccountTableProps {
   views: AccountLimitView[];
   showProvider: boolean;
-  showActiveBadge: boolean;
   showDataStatus: boolean;
   showEmail: boolean;
   showPlan: boolean;
+  warningThreshold: number;
 }
 
-export function UsageAccountTable({ views, showProvider, showActiveBadge, showDataStatus, showEmail, showPlan }: UsageAccountTableProps) {
+export function UsageAccountTable({ views, showProvider, showDataStatus, showEmail, showPlan, warningThreshold }: UsageAccountTableProps) {
   const [openAccountId, setOpenAccountId] = useState<string | null>(null);
   const openView = openAccountId === null ? null : views.find((view) => view.lane.accountId === openAccountId) ?? null;
 
@@ -128,12 +185,10 @@ export function UsageAccountTable({ views, showProvider, showActiveBadge, showDa
                 aria-label={`${lane.accountLabel} Details`}
               >
                 <span className="uat-account-cell">
-                  <span className={`uat-provider-dot uat-provider-${providerLabel[lane.providerId]}`} aria-hidden="true" />
                   <span className="uat-account-copy">
                     <strong title={lane.accountLabel}>{lane.accountLabel}</strong>
                     <small>{[showProvider ? providerName[lane.providerId] : null, lane.email && lane.email !== lane.accountLabel ? lane.email : null, lane.plan].filter(Boolean).join(" · ") || providerName[lane.providerId]}</small>
                   </span>
-                  {lane.active && showActiveBadge ? <Badge tone="ok">Aktiv</Badge> : null}
                 </span>
                 <span className="uat-cell-limits">
                   {limits.length > 0 ? limits.map((limit) => <LimitCell key={limit.label} label={limit.label} remaining={limit.remaining} />) : <span className="uat-no-limits">Keine Limitdaten</span>}
@@ -156,7 +211,15 @@ export function UsageAccountTable({ views, showProvider, showActiveBadge, showDa
         className="uat-dialog"
         onClose={() => setOpenAccountId(null)}
       >
-        {() => openView ? <DetailRows view={openView} showEmail={showEmail} showPlan={showPlan} showDataStatus={showDataStatus} /> : null}
+        {() => openView ? (
+          <DetailRows
+            view={openView}
+            showEmail={showEmail}
+            showPlan={showPlan}
+            showDataStatus={showDataStatus}
+            warningThreshold={warningThreshold}
+          />
+        ) : null}
       </ModalFrame>
     </>
   );

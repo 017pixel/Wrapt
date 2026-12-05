@@ -76,7 +76,6 @@ describe("usagePreferences defaults", () => {
     expect(prefs.showEmail).toBe(false);
     expect(prefs.showPlan).toBe(false);
     expect(prefs.showProvider).toBe(true);
-    expect(prefs.showActiveBadge).toBe(true);
     expect(prefs.warningThreshold).toBe(20);
     expect(prefs.providerFilter).toBe("all");
     expect(prefs.sortBy).toBe("default");

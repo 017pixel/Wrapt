@@ -27,7 +27,6 @@ const accountOptions: Array<{ key: keyof UsagePreferences; label: string }> = [
   { key: "showProvider", label: "Provider anzeigen" },
   { key: "showPlan", label: "Plan anzeigen" },
   { key: "showEmail", label: "E-Mail anzeigen" },
-  { key: "showActiveBadge", label: "Aktiv-Badge" },
   { key: "showDataStatus", label: "Datenstatus" },
 ];
 
@@ -52,6 +51,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function UsageViewSettings({ prefs }: { prefs: UsagePreferences }) {
   const store = useUsagePreferences();
   const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
+  const [panelMaxHeight, setPanelMaxHeight] = useState<number | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -82,14 +83,31 @@ export function UsageViewSettings({ prefs }: { prefs: UsagePreferences }) {
         className="uvs-trigger"
         aria-label="Ansichtseinstellungen"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!open) {
+            const rect = triggerRef.current?.getBoundingClientRect();
+            if (rect) {
+              const below = window.innerHeight - rect.bottom;
+              const up = below < 440 && rect.top > below;
+              setOpenUp(up);
+              setPanelMaxHeight(window.innerWidth > 640 ? Math.max(280, (up ? rect.top : below) - 20) : undefined);
+            }
+          }
+          setOpen((value) => !value);
+        }}
       >
         <EinstellungenIcon className="h-4 w-4" />
         <span>Ansicht</span>
       </button>
 
       {open ? (<><div className="uvs-backdrop" onPointerDown={() => setOpen(false)} />
-        <div className="uvs-panel" role="dialog" aria-modal="true" aria-label="Ansichtseinstellungen">
+        <div
+          className={`uvs-panel${openUp ? " is-up" : ""}`}
+          style={panelMaxHeight ? { maxHeight: panelMaxHeight } : undefined}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ansichtseinstellungen"
+        >
           <header className="uvs-head"><strong>Ansicht</strong><button type="button" className="icon-button" aria-label="Ansicht schließen" onClick={() => { setOpen(false); triggerRef.current?.focus(); }}><CloseIcon className="h-4 w-4" /></button></header>
           <Section title="Preset">
             <div className="uvs-presets">

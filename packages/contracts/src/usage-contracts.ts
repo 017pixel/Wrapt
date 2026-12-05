@@ -89,6 +89,14 @@ export const usageForecastSchema = z.object({
   message: z.string().min(1),
 });
 
+// Die Kosten in den Usage-Daten stammen aus den Anbieter-APIs und sind in USD.
+// Die Oberfläche rechnet sie mit diesem Kurs in Euro um; der Server bleibt die
+// einzige Quelle für den konfigurierten Kurs, damit alle Flächen denselben Wert zeigen.
+export const usageCurrencySchema = z.object({
+  code: z.literal("EUR"),
+  eurPerUsd: z.number().positive(),
+});
+
 export const usageDashboardResponseSchema = z.object({
   live: usageResponseSchema,
   range: usageRangeSchema,
@@ -98,6 +106,7 @@ export const usageDashboardResponseSchema = z.object({
   models: z.array(usageBreakdownSchema),
   forecasts: z.array(usageForecastSchema),
   resetCredits: z.record(z.string(), z.array(resetCreditSchema)),
+  currency: usageCurrencySchema.default({ code: "EUR", eurPerUsd: 0.92584 }),
   totals: z.object({
     totalTokens: z.number().int().nonnegative(),
     totalCost: z.number().nonnegative(),
@@ -157,6 +166,8 @@ export type UsageDailyPoint = z.infer<typeof usageDailyPointSchema>;
 export type UsageBreakdown = z.infer<typeof usageBreakdownSchema>;
 
 export type UsageForecast = z.infer<typeof usageForecastSchema>;
+
+export type UsageCurrency = z.infer<typeof usageCurrencySchema>;
 
 export type UsageDashboardResponse = z.infer<typeof usageDashboardResponseSchema>;
 

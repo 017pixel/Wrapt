@@ -43,6 +43,10 @@ function limitsTable() {
   return screen.getByRole("table", { name: "Aktuelle Limits je Account" });
 }
 
+function openFilters() {
+  fireEvent.click(screen.getByRole("button", { name: /^Filter\d*$/ }));
+}
+
 beforeEach(() => {
   useUsagePreferences.setState(defaultUsagePreferences());
 });
@@ -55,9 +59,10 @@ afterEach(() => {
 describe("UsageOverview, kombinierte Filter und Datenwechsel", () => {
   it("respektiert manuell ausgeblendete Accounts auch im Problemfilter", () => {
     render(<UsageOverview timeline={timeline()} now={now} />);
-    fireEvent.click(screen.getByRole("button", { name: "Nur problematische" }));
+    openFilters();
+    fireEvent.click(screen.getByRole("button", { name: "Nur problematische Accounts" }));
     fireEvent.click(screen.getByRole("button", { name: "Accounts ausblenden" }));
-    const picker = screen.getByRole("dialog", { name: "Accounts ausblenden" });
+    const picker = screen.getByRole("group", { name: "Accounts ausblenden" });
     fireEvent.click(within(picker).getByRole("checkbox", { name: /Knapp/ }));
 
     expect(within(limitsTable()).queryByRole("button", { name: "Knapp Details" })).toBeNull();
@@ -68,8 +73,9 @@ describe("UsageOverview, kombinierte Filter und Datenwechsel", () => {
 
   it("blendet Accounts ohne Daten auch bei aktivem Problemfilter aus", () => {
     render(<UsageOverview timeline={timeline()} now={now} />);
-    fireEvent.click(screen.getByRole("button", { name: "Nur problematische" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ohne Daten ausblenden" }));
+    openFilters();
+    fireEvent.click(screen.getByRole("button", { name: "Nur problematische Accounts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Accounts ohne Daten ausblenden" }));
 
     expect(within(limitsTable()).getByRole("button", { name: "Knapp Details" })).toBeTruthy();
     expect(within(limitsTable()).queryByRole("button", { name: "Ohne Daten Details" })).toBeNull();
@@ -83,8 +89,9 @@ describe("UsageOverview, kombinierte Filter und Datenwechsel", () => {
     expect(tables).toHaveLength(3);
     expect(within(tables[0]!).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Gesund Details", "Knapp Details"]);
 
+    openFilters();
     fireEvent.change(screen.getByLabelText("Provider"), { target: { value: "claude" } });
-    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Claude Code1"]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Claude Code"]);
     expect(screen.getAllByRole("table", { name: "Aktuelle Limits je Account" })).toHaveLength(1);
     expect(within(limitsTable()).getByRole("button", { name: "Team Details" })).toBeTruthy();
   });
@@ -101,27 +108,30 @@ describe("UsageOverview, kombinierte Filter und Datenwechsel", () => {
       warningThreshold: 30,
     });
     render(<UsageOverview timeline={timeline()} now={now} />);
-    fireEvent.click(screen.getByRole("button", { name: "Filter zurücksetzen" }));
+    openFilters();
+    fireEvent.click(screen.getByRole("button", { name: "Zurücksetzen" }));
 
     expect(screen.getAllByRole("table", { name: "Aktuelle Limits je Account" })).toHaveLength(3);
     expect(screen.getAllByRole("button", { name: /Details$/ })).toHaveLength(4);
     expect((screen.getByLabelText("Provider") as HTMLSelectElement).value).toBe("all");
     for (const select of screen.getAllByLabelText("Sortierung")) expect((select as HTMLSelectElement).value).toBe("name");
-    expect(screen.getByRole("button", { name: "Nur aktiv" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByRole("button", { name: "Nur problematische" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByRole("button", { name: "Ohne Daten ausblenden" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Nur aktive Accounts" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Nur problematische Accounts" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Accounts ohne Daten ausblenden" }).getAttribute("aria-pressed")).toBe("false");
     expect(within(screen.getByLabelText("Zusammenfassung der Limits")).getByText("2")).toBeTruthy();
   });
 
   it("schließt die Account-Auswahl mit Escape und gibt den Fokus an ihren Auslöser zurück", () => {
     render(<UsageOverview timeline={timeline()} now={now} />);
+    openFilters();
     const trigger = screen.getByRole("button", { name: "Accounts ausblenden" });
     fireEvent.click(trigger);
-    const picker = screen.getByRole("dialog", { name: "Accounts ausblenden" });
+    const picker = screen.getByRole("group", { name: "Accounts ausblenden" });
     within(picker).getAllByRole("checkbox")[0]!.focus();
     fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(screen.queryByRole("dialog", { name: "Accounts ausblenden" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Accounts ausblenden" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Filter und Sortierung" })).toBeTruthy();
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -131,7 +141,7 @@ describe("UsageOverview, kombinierte Filter und Datenwechsel", () => {
     const dialog = screen.getByRole("dialog", { name: "Ohne Daten · Limits" });
 
     expect(within(dialog).getByText("Nicht verfügbar")).toBeTruthy();
-    expect(within(dialog).getByText("Nicht bekannt")).toBeTruthy();
+    expect(within(dialog).getByText(/Letzter Abruf unbekannt/)).toBeTruthy();
     expect(within(dialog).getByText("Für diesen Account liegen keine Limitfenster vor.")).toBeTruthy();
     expect(within(dialog).getByText("Der Anbieter konnte keine Limits liefern.")).toBeTruthy();
     expect(within(dialog).queryByText(/% verbleibend/)).toBeNull();

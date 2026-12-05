@@ -5,15 +5,14 @@ import { buildTimelineLane } from "../../lib/quotaTimeline";
 import {
   accountLimitViews,
   bestAvailableAccount,
+  countLowAccounts,
   filterLanes,
   groupLanesByProvider,
   shortWindowLabel,
   sortLanes,
-  summaryLine,
   type UsageFilterState,
 } from "../../lib/usageView";
 import { useNow } from "../../lib/useNow";
-import { formatRelativeTime } from "../../lib/format";
 import { UsageAccountTable } from "./UsageAccountTable";
 import { UsageFilters } from "./UsageFilters";
 import { UsageViewSettings } from "./UsageViewSettings";
@@ -33,9 +32,9 @@ export interface UsageOverviewProps {
 }
 
 /** Zusammenfassende Statuszeile unterhalb der Toolbar (Ebene 1). */
-function LimitSummary({ data, warningThreshold, now }: { data: UsageTimelineResponse; warningThreshold: number; now: number }) {
+function LimitSummary({ data, warningThreshold }: { data: UsageTimelineResponse; warningThreshold: number }) {
   const lanes = useMemo(() => data.lanes.map((lane) => buildTimelineLane(lane)), [data.lanes]);
-  const summary = useMemo(() => summaryLine(data.lanes, lanes, now, warningThreshold), [data.lanes, lanes, now, warningThreshold]);
+  const summary = useMemo(() => ({ accounts: lanes.length, low: countLowAccounts(lanes, warningThreshold) }), [lanes, warningThreshold]);
   const best = useMemo(() => bestAvailableAccount(lanes), [lanes]);
 
   return (
@@ -45,11 +44,6 @@ function LimitSummary({ data, warningThreshold, now }: { data: UsageTimelineResp
         {" · "}
         <strong className={summary.low > 0 ? "usage-summary-low" : undefined}>{summary.low}</strong>{" "}
         {summary.low === 1 ? "niedrig" : "niedrig"}
-        {data.lastSuccessfulFetchAt ? (
-          <>
-            {" · "}aktualisiert <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatRelativeTime(data.lastSuccessfulFetchAt, now)}</span>
-          </>
-        ) : null}
       </p>
       {best !== null ? (
         <p className="usage-limit-summary-best">
@@ -120,7 +114,7 @@ export function UsageOverview({ timeline, codexResetHistory, now: nowProp }: Usa
 
   return (
     <div className="usage-overview">
-      {prefs.showLimitSummary ? <LimitSummary data={trackedTimeline} warningThreshold={prefs.warningThreshold} now={now} /> : null}
+      {prefs.showLimitSummary ? <LimitSummary data={trackedTimeline} warningThreshold={prefs.warningThreshold} /> : null}
       {showTable ? (
         <section className="usage-accounts-now">
           <header className="usage-section-heading">
@@ -137,14 +131,14 @@ export function UsageOverview({ timeline, codexResetHistory, now: nowProp }: Usa
           ) : prefs.groupByProvider ? (
             grouped.map((group) => (
               <div className="uat-group" key={group.provider}>
-                <h3 className="uat-group-title">{providerName[group.provider]}<span>{group.lanes.length}</span></h3>
+                <h3 className="uat-group-title">{providerName[group.provider]}</h3>
                 <UsageAccountTable
                   views={accountLimitViews(group.lanes.map((lane) => apiLaneById.get(lane.accountId)!).filter(Boolean), prefs.warningThreshold)}
                   showProvider={prefs.showProvider}
-                  showActiveBadge={prefs.showActiveBadge}
                   showDataStatus={prefs.showDataStatus}
                   showEmail={prefs.showEmail}
                   showPlan={prefs.showPlan}
+                  warningThreshold={prefs.warningThreshold}
                 />
               </div>
             ))
@@ -152,10 +146,10 @@ export function UsageOverview({ timeline, codexResetHistory, now: nowProp }: Usa
             <UsageAccountTable
               views={views}
               showProvider={prefs.showProvider}
-              showActiveBadge={prefs.showActiveBadge}
               showDataStatus={prefs.showDataStatus}
               showEmail={prefs.showEmail}
               showPlan={prefs.showPlan}
+              warningThreshold={prefs.warningThreshold}
             />
           )}
         </section>

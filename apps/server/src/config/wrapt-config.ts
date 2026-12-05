@@ -113,6 +113,9 @@ export const wraptConfigSchema = z.object({
   usage: z.object({
     monitoring: usageMonitoringSchema.prefault({}),
     codexResetHistory: codexResetHistorySettingsSchema.prefault({}),
+    // Anzeigekurs für die in USD gelieferten Nutzungskosten. Der Wert wird in
+    // `wrapt.local.json` gepflegt; der Default ist ein ruhiger Näherungswert.
+    eurPerUsd: z.number().positive().max(10).default(0.92584),
   }).prefault({}),
   // Globale Rechtsklick-Einstellungen. Fehlende Werte werden vollständig mit
   // sicheren Defaults ergänzt, damit bestehende lokale Configs gültig bleiben.
@@ -285,6 +288,11 @@ export function persistNotificationPreferences(configDirectory: string, preferen
  */
 export function readUsageMonitoring(configDirectory: string): UsageMonitoring {
   return loadWraptConfig(configDirectory).usage.monitoring;
+}
+
+/** Kurs USD → EUR für die Kostenanzeige; frisch von der Platte gelesen. */
+export function readUsageCurrency(configDirectory: string): { code: "EUR"; eurPerUsd: number } {
+  return { code: "EUR", eurPerUsd: loadWraptConfig(configDirectory).usage.eurPerUsd };
 }
 
 /**

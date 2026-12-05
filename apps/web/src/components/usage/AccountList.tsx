@@ -4,6 +4,13 @@ import { MoreIcon, PlusIcon, PowerIcon, UserIcon } from "../icons";
 
 export type AccountGroup = [UsageProviderId, DiscoveredAccount[]];
 
+export interface ExternalAccountRow {
+  provider: UsageProviderId;
+  label: string;
+  email: string | null;
+  plan: string | null;
+}
+
 const groupLabel: Record<UsageProviderId, string> = {
   codex: "Codex",
   claude: "Claude Code",
@@ -22,6 +29,7 @@ function infoFor(item: DiscoveredAccount): Array<[string, string]> {
 
 export interface AccountListProps {
   groups: AccountGroup[];
+  externalAccounts?: ExternalAccountRow[];
   accountById: Map<string, ManagedAccount>;
   onActivate: (account: ManagedAccount) => void;
   activatePending: boolean;
@@ -36,6 +44,7 @@ export interface AccountListProps {
 
 export function AccountList({
   groups,
+  externalAccounts = [],
   accountById,
   onActivate,
   activatePending,
@@ -68,7 +77,7 @@ export function AccountList({
     };
   }, [openKey]);
 
-  if (groups.length === 0) {
+  if (groups.length === 0 && externalAccounts.length === 0) {
     return (
       <div className="account-group-empty">
         <UserIcon className="h-5 w-5" />
@@ -82,10 +91,7 @@ export function AccountList({
     <div className="account-groups">
       {groups.map(([provider, items]) => (
         <section className="account-group" key={provider} aria-label={groupLabel[provider]}>
-          <h3 className="account-group-title">
-            {groupLabel[provider]}
-            <span>{items.length}</span>
-          </h3>
+          <h3 className="account-group-title">{groupLabel[provider]}</h3>
           <ul className="account-rows">
             {items.map((item) => {
               const key = `${item.provider}:${item.profilePath}`;
@@ -98,27 +104,6 @@ export function AccountList({
                     <strong>{email}</strong>
                   </div>
                   <div className="account-row-side">
-                    {account ? (
-                      <button
-                        type="button"
-                        className={item.active ? "account-row-activate is-active" : "account-row-activate"}
-                        disabled={item.active || !item.authenticated || activatePending}
-                        onClick={() => onActivate(account)}
-                      >
-                        <PowerIcon className="h-4 w-4" />
-                        {item.active ? "Aktiv" : "Aktivieren"}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="quiet-button"
-                        disabled={registerPending}
-                        onClick={() => onRegister(item)}
-                      >
-                        <PlusIcon className="h-4 w-4" />
-                        Registrieren
-                      </button>
-                    )}
                     {account ? (
                       <div className="account-row-menu" data-account-menu>
                         <button
@@ -181,10 +166,47 @@ export function AccountList({
                         ) : null}
                       </div>
                     ) : null}
+                    {account ? (
+                      <button
+                        type="button"
+                        className={item.active ? "account-row-activate is-active" : "account-row-activate"}
+                        disabled={item.active || !item.authenticated || activatePending}
+                        onClick={() => onActivate(account)}
+                      >
+                        <PowerIcon className="h-4 w-4" />
+                        {item.active ? "Aktiv" : "Aktivieren"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="quiet-button"
+                        disabled={registerPending}
+                        onClick={() => onRegister(item)}
+                      >
+                        <PlusIcon className="h-4 w-4" />
+                        Registrieren
+                      </button>
+                    )}
                   </div>
                 </li>
               );
             })}
+          </ul>
+        </section>
+      ))}
+      {externalAccounts.map((account) => (
+        <section className="account-group" key={`external-${account.provider}`} aria-label={groupLabel[account.provider]}>
+          <h3 className="account-group-title">{groupLabel[account.provider]}</h3>
+          <ul className="account-rows">
+            <li className="account-row is-external">
+              <div className="account-row-main">
+                <strong>{account.email ?? account.label}</strong>
+                <small>{account.plan ?? "Live-Verbindung"}</small>
+              </div>
+              <div className="account-row-side">
+                <span className="account-row-external">Aktiv</span>
+              </div>
+            </li>
           </ul>
         </section>
       ))}

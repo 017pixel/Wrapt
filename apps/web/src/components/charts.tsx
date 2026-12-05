@@ -191,6 +191,7 @@ export function TrendChart({
             {item.readout ? <strong>{item.readout}</strong> : null}
           </span>
         ))}
+        {hasData && scaleHint ? <span className="chart-scale">{scaleHint}</span> : null}
       </figcaption>
       <div className="chart-plot" style={{ height }}>
         <svg className="chart-svg" viewBox={`0 0 ${VIEW_WIDTH} ${height}`} preserveAspectRatio="none" style={{ height }} aria-hidden>
@@ -258,7 +259,6 @@ export function TrendChart({
         </svg>
         {children}
         {hasSamples ? null : <p className="chart-empty">{emptyHint}</p>}
-        {hasData && scaleHint ? <span className="chart-scale">{scaleHint}</span> : null}
       </div>
       {axisLabels?.length ? (
         <div className="chart-axis">
