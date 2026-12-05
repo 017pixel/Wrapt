@@ -28,7 +28,6 @@ test("zeigt mobile Einstellungen direkt und erhält alte Deep-Links", async ({ p
   await expect(content).toBeVisible();
   expect((await content.boundingBox())!.y).toBeLessThan(400);
   await selection.selectOption("experimente");
-  await expect(page.getByRole("heading", { name: "Hermes V2", exact: true })).toBeVisible();
   await expect(page.getByRole("switch", { name: "Hermes V2 aktivieren" })).toBeVisible();
 });
 

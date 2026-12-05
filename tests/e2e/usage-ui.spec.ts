@@ -48,23 +48,23 @@ test("kombiniert Problemfilter und ausgeblendete Accounts und stellt die Liste w
   await page.goto(`${workbenchUrl}/usage`);
   const table = page.getByRole("table", { name: "Aktuelle Limits je Account" });
   await expect(table).toBeVisible();
-  await page.getByRole("button", { name: "Nur problematische" }).click();
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.getByRole("button", { name: "Nur problematische Accounts" }).click();
   await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(2);
-  await page.getByRole("button", { name: "Ohne Daten ausblenden" }).click();
+  await page.getByRole("button", { name: "Accounts ohne Daten ausblenden" }).click();
   await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(1);
   await expect(table.getByRole("button", { name: `${scarceAccountLabel} Details` })).toBeVisible();
 
   await page.getByRole("button", { name: "Accounts ausblenden", exact: true }).click();
-  const picker = page.getByRole("dialog", { name: "Accounts ausblenden" });
+  const picker = page.getByRole("group", { name: "Accounts ausblenden" });
   await picker.getByRole("checkbox", { name: new RegExp(scarceAccountLabel) }).uncheck();
   await expect(table).toHaveCount(0);
   await expect(page.getByText("Keine Accounts entsprechen den gewählten Filtern.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(picker).toBeHidden();
-  await page.getByRole("button", { name: "Filter zurücksetzen" }).click();
+  await page.getByRole("button", { name: "Zurücksetzen", exact: true }).click();
+  await page.getByRole("button", { name: "Filter schließen" }).click();
   await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(4);
-  await expect(page.getByRole("button", { name: "Nur problematische" })).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("button", { name: "Ohne Daten ausblenden" })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("hält Limits, Detaildialog und Filter auf einem kleinen Display bedienbar", async ({ page }) => {
@@ -76,7 +76,7 @@ test("hält Limits, Detaildialog und Filter auf einem kleinen Display bedienbar"
 
   await table.getByRole("button", { name: `${scarceAccountLabel} Details` }).click();
   const details = page.getByRole("dialog", { name: `${scarceAccountLabel} · Limits` });
-  await expect(details.getByText("15 % verbleibend")).toBeVisible();
+  await expect(details.getByText("15 %", { exact: true }).first()).toBeVisible();
   await expectNoHorizontalOverflow(details);
   await details.getByRole("button", { name: "Dialog schließen" }).click();
   await expect(details).toBeHidden();

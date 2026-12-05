@@ -27,7 +27,7 @@ for (const theme of ["Ember", "Grove", "T3 Code"]) {
 test("entfernte Start-App-Einstellung lässt Dashboard und Kernaktionen erreichbar", async ({ page, api, appErrors }) => {
   await openPage(page, "/settings#einstellungen:start-app");
   await expect(page.getByRole("button", { name: "Start-App", exact: true })).toHaveCount(0);
-  await expect(page.locator("#settings-general-version")).toBeVisible();
+  await expect(page.locator("#settings-general-about")).toBeVisible();
   await visitMainPages(page);
   await noteLifecycle(page, api, "Dashboard-Start");
   await assertHealthy(page, appErrors);
@@ -45,7 +45,7 @@ test("Dashboard-Bereiche: ausgeblendete Widgets lassen Navigation und Kern-Flows
 test("entfernter Layout-Bereich erhält Notizen", async ({ page, api, appErrors, seededNotes }) => {
   await openPage(page, "/settings#einstellungen:layout");
   await expect(page.getByRole("button", { name: "Layout", exact: true })).toHaveCount(0);
-  await expect(page.locator("#settings-general-version")).toBeVisible();
+  await expect(page.locator("#settings-general-about")).toBeVisible();
   await page.reload();
   expect((await getJson(api, "/notes")).notes).toHaveLength(seededNotes.length);
   await assertHealthy(page, appErrors);
@@ -55,7 +55,7 @@ test("Rechtsklick, Schnellaktionen und Statusleisten-Schrift wirken über Seiten
   await settings(page, "Rechtsklick");
   await page.getByRole("button", { name: "Manuell", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Platz 1" })).toBeVisible();
-  await page.getByRole("button", { name: "Schrift vergrößern", exact: true }).click();
+  await page.getByRole("slider", { name: "Statusleisten-Schriftgröße" }).fill("13");
   await expect.poll(async () => (await getJson(api, "/system/context-menu")).contextMenu.statusBar.fontSizePx).toBe(13);
   await page.getByRole("button", { name: "Globale Menüs", exact: true }).click();
   await expect.poll(async () => (await getJson(api, "/system/context-menu")).contextMenu.enabled).toBe(false);
@@ -67,7 +67,7 @@ test("Rechtsklick, Schnellaktionen und Statusleisten-Schrift wirken über Seiten
 
 test("Benachrichtigungen: globaler Push und Quellenwechsel erhalten Navigation und Speichern", async ({ page, api, appErrors }) => {
   await settings(page, "Benachrichtigungen");
-  await page.getByRole("button", { name: /^Server-Push für wichtige Ereignisse/ }).click();
+  await page.getByRole("button", { name: "Server-Push", exact: true }).click();
   await expect.poll(async () => (await getJson(api, "/notifications/settings")).preferences.pushEnabled).toBe(true);
   await page.getByRole("button", { name: "Terminal Push", exact: true }).click();
   await page.reload();
@@ -114,8 +114,10 @@ test("Nutzungsfilter, Warnschwelle und Ansicht: berechnete Liste stimmt auch nac
   await openPage(page, "/usage");
   const table = page.getByRole("table", { name: "Aktuelle Limits je Account" });
   await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(4);
-  await page.getByRole("button", { name: "Nur problematische", exact: true }).click();
-  await page.getByRole("button", { name: "Ohne Daten ausblenden", exact: true }).click();
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.getByRole("button", { name: "Nur problematische Accounts", exact: true }).click();
+  await page.getByRole("button", { name: "Accounts ohne Daten ausblenden", exact: true }).click();
+  await page.getByRole("button", { name: "Filter schließen" }).click();
   await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(1);
   await expect(table.getByRole("button", { name: `${scarceAccountLabel} Details` })).toBeVisible();
   await page.getByRole("button", { name: "Ansichtseinstellungen", exact: true }).click();

@@ -8,7 +8,9 @@ export const personaNames = ["frisch", "normal", "heavy", "konfiguriert"] as con
 export type PersonaName = typeof personaNames[number];
 
 export function personaStorage(name: PersonaName, origin: string) {
-  const entries: Record<string, { version: number; state: unknown }> = {};
+  const entries: Record<string, { version: number; state: unknown }> = {
+    "wrapt.intro.v1": { version: 1, state: { welcomeSeen: true, pageTipsEnabled: false, seenPages: [] } },
+  };
   if (name !== "frisch") {
     entries["wrapt.notes-preferences.v1"] = { version: 2, state: {
       sidebarWidth: name === "konfiguriert" ? 420 : 300,

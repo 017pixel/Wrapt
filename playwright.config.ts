@@ -93,6 +93,10 @@ export default defineConfig<object, { personaName: "frisch" | "normal" | "heavy"
   ],
   use: {
     baseURL: e2eBaseURL,
+    storageState: { cookies: [], origins: [{ origin: e2eBaseURL, localStorage: [{
+      name: "wrapt.intro.v1",
+      value: JSON.stringify({ version: 1, state: { welcomeSeen: true, pageTipsEnabled: false, seenPages: [] } }),
+    }] }] },
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },

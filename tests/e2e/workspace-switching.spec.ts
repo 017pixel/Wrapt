@@ -134,10 +134,10 @@ test("hält die Serverliste sichtbar und schließt beide Menüs per Außenklick 
   await expect(details).toBeHidden();
   await expect(picker).toBeVisible();
   await more.click();
-  await picker.getByText("Testserver", { exact: true }).click();
+  await picker.getByText("Server wechseln", { exact: true }).click();
   await expect(details).toBeHidden();
   await more.click();
-  await page.getByRole("heading", { name: "Version", exact: true }).click();
+  await page.locator("main").click({ position: { x: 700, y: 400 } });
   await expect(picker).toBeHidden();
   await expect(details).toBeHidden();
   await page.getByRole("button", { name: "Workspaces", exact: true }).click();

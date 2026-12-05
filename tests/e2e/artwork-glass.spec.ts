@@ -53,7 +53,8 @@ test("Nutzungspopup und native Auswahl behalten Glas und Tastaturbedienung", asy
   const dialog = page.getByRole("dialog", { name: "Ansichtseinstellungen" });
   await expect(dialog).toHaveCSS("backdrop-filter", /blur\(64px\)/);
   await page.getByRole("button", { name: "Ansicht schließen" }).click();
-  const select = page.locator(".uf-select select").first();
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  const select = page.getByRole("combobox", { name: "Provider" });
   await select.focus();
   await select.selectOption("codex");
   await expect(select).toHaveValue("codex");

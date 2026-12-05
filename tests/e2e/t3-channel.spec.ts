@@ -83,7 +83,7 @@ test("speichert Nightly, startet aber nichts neu und verweist auf die Neustart-B
   await card.getByRole("button", { name: "Zu den Neustart-Buttons" }).click();
   const restartCard = page.locator("#restart-controls");
   await expect(restartCard).toHaveClass(/is-active/);
-  await expect(restartCard.getByTitle("Server neu bauen & neu starten")).toBeInViewport();
+  await expect(restartCard.getByRole("button", { name: "Backend", exact: true })).toBeInViewport();
 });
 
 test("meldet eine fehlende Installation, lässt den Umschalter aber nutzbar", async ({ page }) => {

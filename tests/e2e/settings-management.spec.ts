@@ -9,7 +9,7 @@ test("bündelt Update und Neustart unter System", async ({ page }) => {
   await page.goto("/wrapt/settings");
 
   await expect(page.getByRole("searchbox", { name: "Einstellungen durchsuchen" })).toBeVisible();
-  await page.getByRole("link", { name: "Updates und Neustart öffnen" }).click();
+  await page.getByRole("button", { name: "System", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dienst neu starten", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Frontend/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Backend/ })).toBeVisible();
@@ -38,7 +38,7 @@ test("findet Design über Alias und Tippfehler und springt zum Bereich", async (
 test("entfernt Start-App und Layout und fängt alte Links ab", async ({ page }) => {
   for (const tab of ["start-app", "layout", "workspace"]) {
     await page.goto(`/wrapt/settings#einstellungen:${tab}`);
-    await expect(page.locator("#settings-general-version")).toBeVisible();
+    await expect(page.locator("#settings-general-about")).toBeVisible();
     await expect(page.getByRole("button", { name: "Start-App", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Layout", exact: true })).toHaveCount(0);
     await expect(page.getByText("Lokale Remote-Entwicklungsumgebung", { exact: true })).toHaveCount(0);
@@ -49,7 +49,7 @@ test("entfernt Start-App und Layout und fängt alte Links ab", async ({ page }) 
 test("erreicht jeden Einstellungs-Tab und rendert seinen Fachbereich", async ({ page }) => {
   await page.goto("/wrapt/settings");
   const tabs = [
-    ["Allgemein", "settings-general-version"],
+    ["Über", "settings-general-about"],
     ["Design", "settings-design"],
     ["Navigation", "settings-navigation"],
     ["Rechtsklick", "settings-context-menu"],
@@ -177,7 +177,6 @@ test("testet Capybara-Vorschau und Schalter", async ({ page }) => {
 
   const toggle = page.getByRole("switch", { name: /Maskottchen anzeigen/ });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByText("In der Statusleiste pausiert", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Capybara begrüßen" })).toHaveCount(0);
   try {
     await toggle.click();

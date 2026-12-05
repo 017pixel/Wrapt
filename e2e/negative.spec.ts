@@ -50,7 +50,7 @@ test("Doppelklick und Absenden während Theme-Speichern erzeugen nur eine Mutati
   });
   try {
     await page.getByRole("button", { name: "Theme speichern", exact: true }).click({ clickCount: 2 });
-    const pending = page.getByRole("button", { name: "Speichert", exact: true });
+    const pending = page.getByRole("button", { name: "Speichert …", exact: true });
     await expect(pending).toBeDisabled();
     const box = await pending.boundingBox();
     expect(box).not.toBeNull();
