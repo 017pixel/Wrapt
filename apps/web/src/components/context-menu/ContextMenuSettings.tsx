@@ -7,7 +7,6 @@ import {
   type ContextMenuConfigResponse,
   type ContextMenuConfigSurface,
 } from "@wrapt/contracts";
-import { MinusIcon, PlusIcon } from "../icons";
 import { Card } from "../Card";
 import { useNavigationRegistry } from "../../extensions/useNavigationRegistry";
 import { apiClient } from "../../lib/apiClient";
@@ -87,14 +86,13 @@ export function ContextMenuSettings() {
             <span className={`settings-toggle-switch ${enabled ? "is-on" : ""}`} role="switch" aria-checked={enabled}><span className="settings-toggle-thumb" /></span>
           </button>;
         })}
-        <div className="context-menu-iframe-note"><strong>Eingebettete Anwendungen</strong><span>T3 Code, Hermes-Verwaltung, Code-Server, Preview-Runtime und Plugin-Frames verwenden ihr eigenes Menü.</span></div>
       </div>
     </Card>
 
     <Card title="Statusleiste">
       <div className="context-menu-font-size">
         <span>Schriftgröße</span>
-        <div><button type="button" disabled={saving || config.statusBar.fontSizePx <= 10} onClick={() => void save({ ...config, statusBar: { ...config.statusBar, fontSizePx: Math.max(10, config.statusBar.fontSizePx - 1) } })} aria-label="Schrift verkleinern"><MinusIcon className="h-4 w-4" /></button><input type="range" min={10} max={20} step={1} value={config.statusBar.fontSizePx} disabled={saving} onChange={(event) => void save({ ...config, statusBar: { ...config.statusBar, fontSizePx: Number(event.target.value) } })} aria-label="Statusleisten-Schriftgröße" /><output>{config.statusBar.fontSizePx}px</output><button type="button" disabled={saving || config.statusBar.fontSizePx >= 20} onClick={() => void save({ ...config, statusBar: { ...config.statusBar, fontSizePx: Math.min(20, config.statusBar.fontSizePx + 1) } })} aria-label="Schrift vergrößern"><PlusIcon className="h-4 w-4" /></button></div>
+        <div><input type="range" min={10} max={20} step={1} value={config.statusBar.fontSizePx} disabled={saving} onChange={(event) => void save({ ...config, statusBar: { ...config.statusBar, fontSizePx: Number(event.target.value) } })} aria-label="Statusleisten-Schriftgröße" /><output>{config.statusBar.fontSizePx}px</output></div>
       </div>
     </Card>
     {message ? <p className="context-menu-settings-message" role="status">{message}</p> : null}

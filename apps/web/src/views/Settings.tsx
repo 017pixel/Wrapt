@@ -89,25 +89,10 @@ export function Settings() {
 
         <div className="settings-tab-content">
           <CodePluginSurface surface="settings" target={activeTab} builtins={[{ id: `wrapt.settings.section.${activeTab}`, surface: "settings", title: activeTab, children: <>
-          {activeTab === "allgemein" ? (
-            <SettingsGeneral
-              version={health.data?.version}
-              healthStatus={health.data?.status}
-            />
-          ) : null}
+          {activeTab === "allgemein" ? <SettingsGeneral /> : null}
           {activeTab === "design" ? (
             <div id="settings-design">
-              <section className="document-section">
-                <header className="section-heading">
-                  <div>
-                    <h2 className="section-title">Design</h2>
-                    <p className="section-subtitle">
-                      Themes, Vorlagen und eigene Farben für die gesamte Wrapt-Oberfläche
-                    </p>
-                  </div>
-                </header>
-                <AppearanceSettings />
-              </section>
+              <AppearanceSettings />
             </div>
           ) : null}
           {activeTab === "navigation" ? <SettingsNavigation config={dashboardConfig.data} /> : null}
@@ -120,18 +105,8 @@ export function Settings() {
           ) : null}
           {activeTab === "erweiterungen" ? (
             <div id="settings-extensions">
-              <section className="document-section">
-                <header className="section-heading">
-                  <div>
-                    <h2 className="section-title">Plugin-Berechtigungen</h2>
-                    <p className="section-subtitle">
-                      Installierte Erweiterungspakete und ihre Berechtigungen verwalten
-                    </p>
-                  </div>
-                </header>
-                <Link className="quiet-button min-h-11 settings-plugin-link" to="/plugins">Plugins erstellen und verwalten</Link>
-                <ExtensionSettings />
-              </section>
+              <Link className="quiet-button min-h-11 settings-plugin-link" to="/plugins">Plugins verwalten</Link>
+              <ExtensionSettings />
             </div>
           ) : null}
           {activeTab === "werkzeuge" ? <SettingsUsage /> : null}

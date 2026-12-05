@@ -19,18 +19,6 @@
     padding-top: 0;
   }
 
-  .appearance-color-group > header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  .appearance-color-group header > div {
-    display: grid;
-    gap: var(--space-1);
-  }
-
   .appearance-color-group header h4 {
     color: var(--color-text);
     font-size: var(--text-md);
@@ -45,7 +33,7 @@
 
   .appearance-color-field {
     display: grid;
-    min-height: 64px;
+    min-height: 52px;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2);

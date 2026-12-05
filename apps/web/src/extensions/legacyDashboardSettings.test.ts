@@ -8,17 +8,16 @@ import { legacySettingsCards, registerLegacySettingsCards } from "./legacySettin
 import { SettingsCardRegistry } from "./settingsCardRegistry";
 
 describe("legacyDashboardSections", () => {
-  it("registriert die neun Bereiche in fester Reihenfolge mit Legacy-Aliasen", () => {
+  it("registriert die acht Bereiche in fester Reihenfolge mit Legacy-Aliasen", () => {
     const registry = new DashboardSectionRegistry();
     registerLegacyDashboardSections(registry);
 
     const snapshot = registry.getSnapshot();
-    expect(snapshot.sections).toHaveLength(9);
+    expect(snapshot.sections).toHaveLength(8);
     expect(snapshot.sections.map((section) => section.value.runtime.legacySectionId)).toEqual([
       "quickActions",
       "server",
       "metrics",
-      "wrapt",
       "services",
       "runtime",
       "diagnostics",
@@ -29,7 +28,6 @@ describe("legacyDashboardSections", () => {
       "Zuletzt aktiv",
       "Server",
       "Kennzahlen",
-      "Wrapt im Überblick",
       "Dienste",
       "Laufende Arbeit",
       "Technische Diagnose",

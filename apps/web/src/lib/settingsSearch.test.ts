@@ -16,13 +16,17 @@ describe("settingsSearch", () => {
     expect(searchSettings("Farben ändern")[0]?.entry.id).toBe("design-colors");
   });
 
-  it("findet die persönliche Einführung und die Seitentipps", () => {
-    expect(searchSettings("Einführung")[0]?.entry).toMatchObject({
+  it("findet die Projektinformationen und Updates", () => {
+    expect(searchSettings("Credits")[0]?.entry).toMatchObject({
       id: "about",
       tab: "allgemein",
       anchor: "settings-general-about",
     });
-    expect(searchSettings("Seitentipps")[0]?.entry.id).toBe("about");
+    expect(searchSettings("Version")[0]?.entry).toMatchObject({
+      id: "update",
+      tab: "system",
+      anchor: "settings-system-update",
+    });
   });
 
   it("findet Workspaces und entfernt alte Einstellungsziele aus der Suche", () => {

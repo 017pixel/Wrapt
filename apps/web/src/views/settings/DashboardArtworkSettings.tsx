@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { Card } from "../../components/Card";
-import { ChevronLeftIcon, ChevronRightIcon } from "../../components/icons";
 import { dashboardArtworks, type DashboardArtworkId } from "../../lib/dashboardArtwork";
 import { preloadDashboardArtwork } from "../../lib/dashboardArtworkPreload";
 import { useDashboardPreferences } from "../../stores/dashboardPreferences";
@@ -53,7 +52,7 @@ export function DashboardArtworkSettings() {
   };
 
   return (
-    <Card title="Dashboard-Hintergrund" subtitle="Doku-Motive hinter den Systemwidgets">
+    <Card title="Dashboard-Hintergrund">
       <div className="dashboard-artwork-settings">
         <button
           type="button"
@@ -63,17 +62,14 @@ export function DashboardArtworkSettings() {
           className="settings-toggle-row dashboard-artwork-toggle"
           onClick={() => setArtworkEnabled(!enabled)}
         >
-          <span className="dashboard-artwork-toggle-copy">
-            <strong>Hintergrundbild anzeigen</strong>
-            <small>{enabled ? "Auf dem Dashboard aktiv" : "Auf dem Dashboard ausgeblendet"}</small>
-          </span>
+          <strong>Hintergrundbild anzeigen</strong>
           <span className={`settings-toggle-switch ${enabled ? "is-on" : ""}`} aria-hidden="true">
             <span className="settings-toggle-thumb" />
           </span>
         </button>
 
         <fieldset className="dashboard-artwork-picker">
-          <legend>Motiv auswählen</legend>
+          <legend className="sr-only">Motiv auswählen</legend>
           <div role="region" aria-roledescription="Karussell" aria-label="Dashboard-Hintergründe">
             <div ref={track} className="dashboard-artwork-carousel" onScroll={selectAfterSwipe}>
               {dashboardArtworks.map((artwork) => (
@@ -103,11 +99,11 @@ export function DashboardArtworkSettings() {
               ))}
             </div>
             <div className="dashboard-artwork-controls">
-              <button type="button" className="icon-button" aria-label="Vorheriger Hintergrund" disabled={selectedIndex === 0}
-                onClick={() => chooseArtwork(dashboardArtworks[selectedIndex - 1]!.id)}><ChevronLeftIcon className="h-4 w-4" /></button>
+              <button type="button" className="quiet-button" aria-label="Vorheriger Hintergrund" disabled={selectedIndex === 0}
+                onClick={() => chooseArtwork(dashboardArtworks[selectedIndex - 1]!.id)}>Zurück</button>
               <span role="status" aria-live="polite">{selectedIndex + 1} / {dashboardArtworks.length}</span>
-              <button type="button" className="icon-button" aria-label="Nächster Hintergrund" disabled={selectedIndex === dashboardArtworks.length - 1}
-                onClick={() => chooseArtwork(dashboardArtworks[selectedIndex + 1]!.id)}><ChevronRightIcon className="h-4 w-4" /></button>
+              <button type="button" className="quiet-button" aria-label="Nächster Hintergrund" disabled={selectedIndex === dashboardArtworks.length - 1}
+                onClick={() => chooseArtwork(dashboardArtworks[selectedIndex + 1]!.id)}>Weiter</button>
             </div>
           </div>
         </fieldset>

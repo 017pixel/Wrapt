@@ -6,7 +6,6 @@ import type {
   ExtensionRegistrySummary,
   ExtensionTrustLevel,
 } from "@wrapt/extension-contracts";
-import { CheckIcon, DownloadIcon, LoaderIcon, RefreshIcon, TrashIcon, WarningIcon } from "../icons";
 import { Badge } from "../primitives";
 import { ConfirmDialog } from "../ModalDialog";
 import { apiClient, ApiClientError } from "../../lib/apiClient";
@@ -192,12 +191,10 @@ export function ExtensionSettings() {
     <div className="space-y-3">
       <div className="settings-segment" role="group" aria-label="Extensions-Bereich">
         <button type="button" aria-pressed={tab === "catalog"} onClick={() => setTab("catalog")} className={`settings-segment-option ${tab === "catalog" ? "is-selected" : ""}`}>
-          <span className="flex items-center gap-2 font-medium text-text"><DownloadIcon className="h-3.5 w-3.5" /> Entdecken</span>
-          <span className="text-[11px] text-faint">Lokaler Catalog</span>
+          <span className="font-medium text-text">Entdecken</span>
         </button>
         <button type="button" aria-pressed={tab === "installed"} onClick={() => setTab("installed")} className={`settings-segment-option ${tab === "installed" ? "is-selected" : ""}`}>
-          <span className="flex items-center gap-2 font-medium text-text"><CheckIcon className="h-3.5 w-3.5" /> Installiert</span>
-          <span className="text-[11px] text-faint">{installed.length} {installed.length === 1 ? "Extension" : "Extensions"}</span>
+          <span className="font-medium text-text">Installiert</span>
         </button>
       </div>
 
@@ -205,7 +202,7 @@ export function ExtensionSettings() {
         <div className="extension-list">
           {catalog.isLoading ? <div className="settings-notification-skeleton"><span /><span /><span /></div> : null}
           {catalog.data?.entries.length === 0 && !catalog.isLoading ? (
-            <p className="text-[12px] text-muted">Der lokale Catalog ist leer. Pakete werden im Verzeichnis <code className="font-mono">data/extension-catalog</code> abgelegt.</p>
+            <p className="text-[12px] text-muted">Keine Pakete im lokalen Katalog.</p>
           ) : null}
           {(catalog.data?.entries ?? []).map((entry) => {
             const current = installedById.get(entry.manifest.id);
@@ -215,12 +212,11 @@ export function ExtensionSettings() {
                 <div className="extension-row-copy">
                   <strong>{entry.manifest.name}</strong>
                   <span className="font-mono text-[11px] text-faint">{entry.manifest.publisher} · v{entry.manifest.version}</span>
-                  <small>{entry.manifest.description}</small>
                 </div>
                 <div className="extension-row-actions">
                   {current === undefined ? (
                     <button type="button" disabled={isBusy || catalog.data === undefined || registry.data === undefined} onClick={() => install(entry)} className="quiet-button-primary">
-                      {isBusy ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : <DownloadIcon className="h-3.5 w-3.5" />} Installieren
+                      {isBusy ? "Wird installiert …" : "Installieren"}
                     </button>
                   ) : (
                     <>
@@ -229,12 +225,12 @@ export function ExtensionSettings() {
                       </Badge>
                       {current.lifecycle === "permissions-pending" ? (
                         <button type="button" disabled={isBusy} onClick={() => setReviewExtension(current)} className="quiet-button-primary">
-                          <WarningIcon className="h-3.5 w-3.5" /> Berechtigungen prüfen
+                          Berechtigungen prüfen
                         </button>
                       ) : null}
                       {current.lifecycle === "update-available" ? (
                         <button type="button" disabled={isBusy} onClick={() => update(current, entry)} className="quiet-button">
-                          {isBusy ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : <RefreshIcon className="h-3.5 w-3.5" />} Aktualisieren
+                          {isBusy ? "Wird aktualisiert …" : "Aktualisieren"}
                         </button>
                       ) : null}
                     </>
@@ -248,7 +244,7 @@ export function ExtensionSettings() {
         <div className="extension-list">
           {registry.isLoading ? <div className="settings-notification-skeleton"><span /><span /><span /></div> : null}
           {installed.length === 0 && !registry.isLoading ? (
-            <p className="text-[12px] text-muted">Noch keine Extensions installiert. Im Bereich „Entdecken" findest du den lokalen Catalog.</p>
+            <p className="text-[12px] text-muted">Noch keine Extensions installiert.</p>
           ) : null}
           {installed.map((extension) => {
             const isBusy = busyId === extension.id;
@@ -263,7 +259,6 @@ export function ExtensionSettings() {
                     {extension.publisher} · v{extension.installedVersion ?? "—"}
                     {extension.availableVersion !== undefined && extension.availableVersion !== extension.installedVersion ? ` · verfügbar v${extension.availableVersion}` : ""}
                   </span>
-                  <small>{extension.description}</small>
                   <span className="flex flex-wrap items-center gap-2 pt-1">
                     <Badge tone={lifecycleTone(extension.lifecycle)}>{lifecycleLabels[extension.lifecycle]}</Badge>
                     <span className="text-[11px] text-faint">Vertrauensstufe: {trustLabels[extension.effectiveTrust]}</span>
@@ -272,7 +267,7 @@ export function ExtensionSettings() {
                 <div className="extension-row-actions">
                   {pendingReview !== undefined ? (
                     <button type="button" className="quiet-button-primary" onClick={() => setReviewExtension(extension)}>
-                      <WarningIcon className="h-3.5 w-3.5" /> Berechtigungen prüfen
+                      Berechtigungen prüfen
                     </button>
                   ) : (
                     <>
@@ -289,11 +284,11 @@ export function ExtensionSettings() {
                       </button>
                       {extension.availableVersion !== undefined && extension.availableVersion !== extension.installedVersion ? (
                         <button type="button" disabled={isBusy} onClick={() => { const entry = catalog.data?.entries.find((candidate) => candidate.manifest.id === extension.id); if (entry) update(extension, entry); }} className="quiet-button">
-                          {isBusy ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : <RefreshIcon className="h-3.5 w-3.5" />} Aktualisieren
+                          {isBusy ? "Wird aktualisiert …" : "Aktualisieren"}
                         </button>
                       ) : null}
                       <button type="button" disabled={isBusy} className="quiet-button" onClick={() => setUninstallExtension(extension)}>
-                        <TrashIcon className="h-3.5 w-3.5" /> Deinstallieren
+                        Deinstallieren
                       </button>
                     </>
                   )}
@@ -305,15 +300,10 @@ export function ExtensionSettings() {
       )}
 
       {message ? (
-        <p className={`flex items-start gap-2 text-[12px] ${message.tone === "bad" ? "text-bad" : "text-ok"}`} role="status">
-          {message.tone === "bad" ? <WarningIcon className="h-3.5 w-3.5 shrink-0" /> : <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
-          <span>{message.text}</span>
+        <p className={`text-[12px] ${message.tone === "bad" ? "text-bad" : "text-ok"}`} role="status">
+          {message.text}
         </p>
       ) : null}
-
-      <p className="text-[12px] text-faint">
-        Extensions laufen serverseitig mit eigner Berechtigungsprüfung. Jede neue Berechtigungsanfrage wird vor der Aktivierung einzeln vorgelegt.
-      </p>
 
       {reviewExtension?.permissionReview ? (
         <ExtensionPermissionReviewDialog

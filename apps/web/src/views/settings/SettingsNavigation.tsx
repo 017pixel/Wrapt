@@ -1,7 +1,6 @@
 import { SettingsShortcuts } from "./SettingsShortcuts";
 import { useMemo } from "react";
 import type { DashboardConfig } from "@wrapt/contracts";
-import { EyeIcon } from "../../components/icons";
 import { Card } from "../../components/Card";
 import { useNavigationRegistry } from "../../extensions/useNavigationRegistry";
 import { useDashboardPreferences, useDashboardSections } from "../../stores/dashboardPreferences";
@@ -13,23 +12,12 @@ export function SettingsNavigation({ config }: { config: DashboardConfig | undef
     <div id="settings-navigation">
       <SettingsShortcuts />
       <div id="settings-navigation-dashboard">
-        <Card
-          title="Dashboard"
-          subtitle="Bereiche für alle Clients ein- und ausblenden"
-          action={<EyeIcon className="h-4 w-4 text-faint" />}
-        >
-          <p className="settings-section-note">
-            Die zentrale Config legt Defaults und verfügbare Bereiche fest. Deine Auswahl wird auf dem Server gespeichert und gilt für alle Clients.
-          </p>
+        <Card title="Dashboard">
           <DashboardSectionToggles config={config} />
         </Card>
       </div>
       <div id="settings-navigation-pages">
-        <Card
-          title="Seiten-Sichtbarkeit"
-          subtitle="Navigationselemente global steuern"
-          action={<EyeIcon className="h-4 w-4 text-faint" />}
-        >
+        <Card title="Seiten-Sichtbarkeit">
           <PageVisibilityToggles />
         </Card>
       </div>
@@ -58,11 +46,8 @@ function DashboardSectionToggles({ config }: { config: DashboardConfig | undefin
 
   return (
     <div className="dashboard-settings-toggle-list">
-      <p id="dashboard-order-help" className="settings-section-note">
-        Bereiche ziehen oder mit Alt + ↑/↓ verschieben.
-      </p>
       <div className="dashboard-settings-rows" role="list" aria-label="Dashboard-Bereiche">
-        {orderedSections.map(({ section, label, description }) => {
+        {orderedSections.map(({ section, label }) => {
           const allowed = config?.sections[section] ?? true;
           const enabled = allowed && !hiddenSections.has(section);
           const dropPosition = drag.target?.section === section
@@ -82,7 +67,6 @@ function DashboardSectionToggles({ config }: { config: DashboardConfig | undefin
                 className="dashboard-settings-drag"
                 draggable={false}
                 aria-label={`${label} ziehen, um die Reihenfolge zu ändern`}
-                aria-describedby="dashboard-order-help"
                 aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                 title={`${label} ziehen oder Alt + ↑/↓`}
                 onPointerDown={(event) => drag.onPointerDown(event, section)}
@@ -113,7 +97,6 @@ function DashboardSectionToggles({ config }: { config: DashboardConfig | undefin
               >
                 <span className="dashboard-settings-toggle-copy">
                   <strong>{label}</strong>
-                  <small>{description}{!allowed ? " · in Config deaktiviert" : ""}</small>
                 </span>
                 <span
                   className={`settings-toggle-switch ${enabled ? "is-on" : ""} ${!allowed ? "is-locked" : ""}`}
@@ -145,9 +128,6 @@ function PageVisibilityToggles() {
 
   return (
     <div className="space-y-1">
-      <p className="settings-section-note">
-        Deaktivierte Seiten werden in der Sidebar, der Dashboard-Navigation und der mobilen Navigation ausgeblendet.
-      </p>
       {allPageRoutes.filter((page) => labels.has(page)).map((page) => {
         const isLocked = page === "settings";
         const isHidden = !isLocked && hiddenPages.has(page);
@@ -164,10 +144,7 @@ function PageVisibilityToggles() {
             onClick={() => togglePage(page)}
             title={isLocked ? "Diese Seite bleibt immer sichtbar" : undefined}
           >
-            <span className="text-[13px] text-text">
-              {label}
-              {isLocked ? <span className="ml-2 text-[11px] text-faint">, immer sichtbar</span> : null}
-            </span>
+            <span className="text-[13px] text-text">{label}</span>
             <span
               className={`settings-toggle-switch ${isHidden ? "" : "is-on"} ${isLocked ? "is-locked" : ""}`}
               aria-hidden="true"

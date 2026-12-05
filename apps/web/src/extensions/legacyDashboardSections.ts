@@ -23,16 +23,14 @@ export interface LegacyDashboardSectionOwner {
 }
 
 /**
- * Die Dashboard-Bereiche als Legacy Built-ins. Der wrapt-Bereich ergänzt
- * die bisherige Liste. Sichtbarkeit läuft über den Legacy-Alias auf Config
- * und LocalStorage unverändert weiter.
+ * Die Dashboard-Bereiche als Legacy Built-ins. Sichtbarkeit läuft über den
+ * Legacy-Alias auf Config und LocalStorage unverändert weiter.
  */
 const legacyDashboardSectionDefinitions: readonly LegacyDashboardSectionDefinition[] =
   Object.freeze([
     { id: "wrapt.dashboard.section.quick-actions", title: "Zuletzt aktiv", description: "Zuletzt verwendete Arbeitsbereiche", order: 10, legacySectionId: "quickActions" },
     { id: "wrapt.dashboard.section.server", title: "Server", description: "Status, Version, Uptime, Betriebssystem und Tailscale", order: 20, legacySectionId: "server" },
     { id: "wrapt.dashboard.section.metrics", title: "Kennzahlen", description: "CPU, RAM, Speicher, Last und Temperatur", order: 30, legacySectionId: "metrics" },
-    { id: "wrapt.dashboard.section.wrapt", title: "Wrapt im Überblick", description: "Version, Update, T3 Code, Hermes, Dienste, Build und Ereignisse", order: 40, legacySectionId: "wrapt" },
     { id: "wrapt.dashboard.section.services", title: "Dienste", description: "Konfigurierte Dienste und ihre Erreichbarkeit", order: 50, legacySectionId: "services" },
     { id: "wrapt.dashboard.section.runtime", title: "Laufende Arbeit", description: "Projekte, Ports, Prozesse und Terminal-Sessions", order: 60, legacySectionId: "runtime" },
     { id: "wrapt.dashboard.section.diagnostics", title: "Technische Diagnose", description: "HTTP, Event Loop, Prozessspeicher und Betriebszustand", order: 70, legacySectionId: "diagnostics" },

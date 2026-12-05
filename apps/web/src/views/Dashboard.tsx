@@ -17,7 +17,6 @@ import { ServicesPanel, UsagePanel } from "./DashboardServicePanels";
 import { AdvancedDashboardPanel, CopyButton } from "./DashboardTechnicalPanels";
 import { RuntimePanel } from "./DashboardRuntime";
 import { DashboardRecentProjects } from "./DashboardRecentProjects";
-import { DashboardWraptPanel } from "./DashboardWraptPanel";
 import "./dashboard-artwork.css";
 import { CodePluginSurface } from "../extensions/code-surface";
 
@@ -42,7 +41,6 @@ export function Dashboard() {
 
   const serverVisible = visible("server");
   const metricsVisible = visible("metrics");
-  const wraptVisible = visible("wrapt");
   const diagnosticsVisible = visible("diagnostics");
   const runtimeVisible = visible("runtime");
   const projectActivityVisible = visible("quickActions");
@@ -56,14 +54,9 @@ export function Dashboard() {
   const readiness = useQuery({ ...wraptQueries.readiness(refresh?.summaryMilliseconds), retry: false, refetchOnWindowFocus: true, enabled: routeActive });
   const metrics = useQuery({ ...wraptQueries.serverMetrics(refresh?.metricsMilliseconds), refetchOnWindowFocus: true, enabled: routeActive });
   const diagnostics = useQuery({ ...wraptQueries.operationalMetrics(refresh?.operationalMetricsMilliseconds), enabled: routeActive });
-  const services = useQuery({ ...wraptQueries.services(refresh?.servicesMilliseconds), enabled: routeActive && (servicesVisible || wraptVisible) });
+  const services = useQuery({ ...wraptQueries.services(refresh?.servicesMilliseconds), enabled: routeActive && servicesVisible });
   const projects = useQuery({ ...wraptQueries.projects(), enabled: routeActive && (runtimeVisible || projectActivityVisible) });
   const sessions = useQuery({ ...wraptQueries.terminalSessions(refresh?.terminalSessionsMilliseconds), enabled: routeActive && runtimeVisible });
-  const health = useQuery({ ...wraptQueries.health(refresh?.healthMilliseconds), enabled: routeActive && wraptVisible });
-  const updateStatus = useQuery({ ...wraptQueries.updateStatus(), refetchOnWindowFocus: true, enabled: routeActive && wraptVisible });
-  const t3Channel = useQuery({ ...wraptQueries.t3Channel(), enabled: routeActive && wraptVisible });
-  const hermesStatus = useQuery({ ...wraptQueries.hermesStatus(), enabled: routeActive && wraptVisible });
-  const notifications = useQuery({ ...wraptQueries.notifications(), enabled: routeActive && wraptVisible });
   const usage = useQuery({ ...wraptQueries.usageDashboard("30d", refresh?.usageMilliseconds), enabled: routeActive && usageVisible });
   const commands = useQuery({ ...wraptQueries.commands(), enabled: routeActive && commandsVisible });
   const [selectedCommand, setSelectedCommand] = useState<{ name: string; description: string; command: string } | null>(null);
@@ -109,13 +102,15 @@ export function Dashboard() {
     >
       <div className="page-frame dash">
         <DashboardHeader summary={summary} metrics={metrics} />
-        <DashboardStatus
-          state={systemState}
-          staleSources={staleSources}
-          unavailableSources={unavailableSources}
-          refreshing={summary.isFetching || readiness.isFetching || metrics.isFetching || diagnostics.isFetching}
-          onRetry={retryCoreData}
-        />
+        {systemState.tone !== "ok" || staleSources.length > 0 || unavailableSources.length > 0 ? (
+          <DashboardStatus
+            state={systemState}
+            staleSources={staleSources}
+            unavailableSources={unavailableSources}
+            refreshing={summary.isFetching || readiness.isFetching || metrics.isFetching || diagnostics.isFetching}
+            onRetry={retryCoreData}
+          />
+        ) : null}
         {configQuery.isError ? (
           <div className="dash-notice is-warn" role="status">
             <InfoIcon className="h-4 w-4 shrink-0" />
@@ -134,18 +129,6 @@ export function Dashboard() {
           <CodePluginSurface surface="dashboard" builtins={[
             { id: "wrapt.dashboard.section.server", surface: "dashboard", title: "Server", order: orderFor("server"), children: serverVisible ? <ServerDiagnosticsPanel summary={summary} metrics={metrics} summaryStale={summaryStale} metricsStale={metricsStale} showError={false} /> : null },
             { id: "wrapt.dashboard.section.runtime", surface: "dashboard", title: "Laufende Arbeit", order: orderFor("runtime"), children: runtimeVisible ? <RuntimePanel sessions={sessions} projects={projects} /> : null },
-            { id: "wrapt.dashboard.section.wrapt", surface: "dashboard", title: "Wrapt", order: orderFor("wrapt"), children: wraptVisible ? (
-              <DashboardWraptPanel
-                health={health}
-                updateStatus={updateStatus}
-                t3Channel={t3Channel}
-                hermesStatus={hermesStatus}
-                services={services}
-                operationalMetrics={diagnostics}
-                notifications={notifications}
-                showServices={!servicesVisible}
-              />
-            ) : null },
             { id: "wrapt.dashboard.section.projects", surface: "dashboard", title: "Zuletzt aktiv", order: orderFor("quickActions"), children: projectActivityVisible ? <DashboardRecentProjects projects={projects} /> : null },
             { id: "wrapt.dashboard.section.services", surface: "dashboard", title: "Dienste", order: orderFor("services"), children: servicesVisible ? <ServicesPanel services={services} /> : null },
             { id: "wrapt.dashboard.section.usage", surface: "dashboard", title: "Nutzung", order: orderFor("usage"), children: usageVisible ? <UsagePanel usage={usage} /> : null },

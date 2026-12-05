@@ -1,5 +1,4 @@
-import type { ServerMetrics, ServerSummary } from "@wrapt/contracts";
-import { decimal } from "./dashboardMetrics";
+import type { ServerSummary } from "@wrapt/contracts";
 
 export function formatServerUptime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "nicht verfügbar";
@@ -12,10 +11,6 @@ export function formatServerUptime(seconds: number): string {
   if (days > 0) return `${days} ${days === 1 ? "Tag" : "Tage"}, ${hours} ${hours === 1 ? "Stunde" : "Stunden"}`;
   if (hours > 0) return `${hours} ${hours === 1 ? "Stunde" : "Stunden"}, ${minutes} Min.`;
   return `${minutes} Min.`;
-}
-
-export function formatLoadAverage(values: ServerMetrics["loadAverage"]): string {
-  return values.map((value) => decimal.format(value)).join(" / ");
 }
 
 export function formatTailscaleState(state: ServerSummary["tailscale"]["state"]): string {

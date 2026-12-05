@@ -93,13 +93,13 @@ export function formatDashboardPath(path: string): string {
 
 export type DashboardQuery<T> = UseQueryResult<T, Error>;
 
-export function Facts({ items, min = "132px" }: { items: { label: string; value: string; mono?: boolean }[]; min?: string }) {
+export function Facts({ items, min = "132px" }: { items: { label: string; value: string; title?: string; mono?: boolean }[]; min?: string }) {
   return (
     <dl className="dash-facts" style={{ "--dash-fact-min": min } as CSSProperties}>
       {items.map((item) => (
         <div key={item.label}>
           <dt>{item.label}</dt>
-          <dd className={item.mono === false ? "" : "font-mono"}>{item.value}</dd>
+          <dd className={item.mono === false ? "" : "font-mono"} title={item.title}>{item.value}</dd>
         </div>
       ))}
     </dl>

@@ -3,15 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { T3Channel } from "@wrapt/contracts";
 import { Badge } from "../../components/primitives";
 import { Card } from "../../components/Card";
-import {
-  InfoIcon,
-  LoaderIcon,
-  RefreshIcon,
-  RocketIcon,
-  ShieldIcon,
-  UploadIcon,
-  WarningIcon,
-} from "../../components/icons";
+import { LoaderIcon, WarningIcon } from "../../components/icons";
 import { ConfirmDialog } from "../../components/ModalDialog";
 import { ApiClientError, apiClient } from "../../lib/apiClient";
 import { wraptQueries } from "../../lib/queryOptions";
@@ -23,10 +15,6 @@ const t3ChannelLabels: Record<T3Channel, string> = {
   stable: "Stable",
   nightly: "Nightly",
 };
-const t3ChannelHints: Record<T3Channel, string> = {
-  stable: "Geprüfte Veröffentlichung (t3@latest)",
-  nightly: "Täglicher Vorabbau (t3@nightly)",
-};
 const t3Channels: T3Channel[] = ["stable", "nightly"];
 
 export function SettingsSystem({ onJumpToRestart }: { onJumpToRestart: () => void }) {
@@ -35,44 +23,16 @@ export function SettingsSystem({ onJumpToRestart }: { onJumpToRestart: () => voi
       <div id="settings-system-update"><Card title="Wrapt aktualisieren"><SystemUpdateControls /></Card></div>
       <div id="restart-controls">
         <span id="settings-system-restart" className="settings-anchor-alias" aria-hidden="true" />
-        <Card
-          title="Dienst neu starten"
-          subtitle="Nach Code-Änderungen neu bauen und laden, ohne Datenverlust"
-          action={<RefreshIcon className="h-4 w-4 text-faint" />}
-        >
+        <Card title="Dienst neu starten">
           <SystemRestartControls />
         </Card>
       </div>
       <HermesSettings />
       <div id="settings-system-t3">
-        <Card
-          title="T3 Code Kanal"
-          subtitle="Stable oder Nightly für alle T3-Flächen"
-          action={<RocketIcon className="h-4 w-4 text-faint" />}
-        >
+        <Card title="T3 Code Kanal">
           <T3ChannelControls onJumpToRestart={onJumpToRestart} />
         </Card>
       </div>
-      <Card
-        title="Sicherheit"
-        subtitle="Keine eigene Anmeldung"
-        action={<ShieldIcon className="h-4 w-4 text-faint" />}
-      >
-        <ul className="space-y-2 text-[13px] text-muted">
-          <li className="flex items-start gap-2">
-            <InfoIcon className="h-3.5 w-3.5 shrink-0 text-faint" />
-            Der Zugriff wird über Tailscale und ACLs begrenzt. T3 Code und Code-Server behalten ihre eigene Authentifizierung.
-          </li>
-          <li className="flex items-start gap-2">
-            <InfoIcon className="h-3.5 w-3.5 shrink-0 text-faint" />
-            Es werden keine Tokens, Cookies oder Zugangsdaten im Browserzustand gespeichert.
-          </li>
-          <li className="flex items-start gap-2">
-            <InfoIcon className="h-3.5 w-3.5 shrink-0 text-faint" />
-            Terminals starten ausschließlich serverseitig freigegebene Shell-, Agent- und Anmeldeprozesse.
-          </li>
-        </ul>
-      </Card>
     </div>
   );
 }
@@ -130,7 +90,6 @@ function T3ChannelControls({ onJumpToRestart }: { onJumpToRestart: () => void })
                 {saving === option ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : null}
                 {t3ChannelLabels[option]}
               </span>
-              <span className="text-[11px] text-faint">{t3ChannelHints[option]}</span>
             </button>
           );
         })}
@@ -174,14 +133,10 @@ function T3ChannelControls({ onJumpToRestart }: { onJumpToRestart: () => void })
             </span>
           </div>
           <button type="button" className="quiet-button-primary" onClick={onJumpToRestart}>
-            <UploadIcon className="h-3.5 w-3.5" /> Zu den Neustart-Buttons
+            Zu den Neustart-Buttons
           </button>
         </div>
-      ) : (
-        <p className="text-[12px] text-faint">
-          Alle T3-Flächen nutzen dieselbe Instanz. Threads und Daten bleiben beim Kanalwechsel erhalten.
-        </p>
-      )}
+      ) : null}
       <ConfirmDialog
         open={pendingDowngrade}
         title="Auf Stable wechseln?"

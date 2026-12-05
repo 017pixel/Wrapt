@@ -37,11 +37,10 @@ function rowBounds(top = 100, height = 80): DOMRect {
 }
 
 describe("Dashboard-Bereiche einstellen", () => {
-  it("zeigt die Bereiche luftig mit Ziehgriff und Sortierhinweis", () => {
+  it("zeigt die Bereiche mit Ziehgriff", () => {
     render(<SettingsNavigation config={undefined} />);
 
-    expect(screen.getByText("Bereiche ziehen oder mit Alt + ↑/↓ verschieben.")).not.toBeNull();
-    expect(within(dashboardList()).getAllByRole("listitem")).toHaveLength(9);
+    expect(within(dashboardList()).getAllByRole("listitem")).toHaveLength(8);
     expect(screen.getByRole("button", { name: "Kennzahlen ziehen, um die Reihenfolge zu ändern" })).not.toBeNull();
   });
 

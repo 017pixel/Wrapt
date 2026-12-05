@@ -5,7 +5,6 @@ import { formatBytes } from "../lib/format";
 import { PanelError, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
 import { dashboardHistory, dashboardTrend, type DashboardTrend } from "./dashboardHistory";
 import { decimal, percentOf, realDisks } from "./dashboardMetrics";
-import { formatLoadAverage } from "./DashboardServerFormatting";
 
 const MEGABYTE = 1024 ** 2;
 
@@ -73,7 +72,7 @@ function Vital({
         <span>{label}</span>
         <span className="dash-vital-status" data-tone={tone}>{pending ? "Lädt" : toneLabels[tone]}</span>
       </header>
-      <div className={`dash-vital-value${label === "Systemlast" ? " is-compact" : ""}`}>
+      <div className={`dash-vital-value${label === "Systemlast" ? " is-load" : ""}`}>
         {pending ? (
           <><span className="dash-vital-placeholder dash-skeleton-line" aria-hidden /><span className="sr-only">{label} wird geladen</span></>
         ) : display ?? <>{value}{unit ? <span className="dash-vital-unit">{unit}</span> : null}</>}
@@ -206,12 +205,22 @@ export function VitalsBand({
       />
       <Vital
         label="Systemlast"
-        value={data ? formatLoadAverage(data.loadAverage) : "—"}
-        caption={data ? "1 / 5 / 15 Minuten" : unavailable ? "Nicht verfügbar" : ""}
+        value=""
+        caption={data ? "Durchschnittliche Last" : unavailable ? "Nicht verfügbar" : ""}
         tone={data ? loadLevel(load / coreCount, 1, 2) : "missing"}
         trend={dashboardTrend(history.map((point) => point.loadAverage?.[0] ?? null), (value) => decimal.format(value))}
         directionLabel="Systemlast"
         pending={pending}
+        display={data ? (
+          <dl className="dash-load-values">
+            {data.loadAverage.map((value, index) => (
+              <div key={index}>
+                <dt>{index === 0 ? 1 : index === 1 ? 5 : 15} Min.</dt>
+                <dd>{decimal.format(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : undefined}
         band={data ? (
           <div className="dash-load-bars" aria-label="Systemlast der letzten 1, 5 und 15 Minuten">
             {data.loadAverage.map((value, index) => (

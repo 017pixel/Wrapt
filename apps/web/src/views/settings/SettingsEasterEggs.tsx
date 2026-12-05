@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { MascotConfig, MascotConfigResponse } from "@wrapt/contracts";
 import { SettingsRange } from "../../components/SettingsRange";
 import { Card } from "../../components/Card";
-import { SparklesIcon } from "../../components/icons";
 import { CapybaraActor, CAPYBARA_SPRITE_SIZE } from "../../components/mascot/CapybaraActor";
 import { CAPYBARA_ITEM_WIDTH, WALK_STEP_MS, useCapybaraBehavior, usePrefersReducedMotion } from "../../components/mascot/useCapybaraBehavior";
 import { apiClient } from "../../lib/apiClient";
@@ -18,10 +17,13 @@ const SCALE_STEP = 5;
 export function SettingsEasterEggs() {
   const queryClient = useQueryClient();
   const mascot = useQuery(wraptQueries.mascot());
+  const resetHistory = useQuery(wraptQueries.codexResetHistorySettings());
   const [saving, setSaving] = useState(false);
+  const [resetHistorySaving, setResetHistorySaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const enabled = mascot.data?.mascot.enabled ?? false;
   const savedScale = mascot.data?.mascot.scale ?? 1;
+  const resetHistoryEnabled = resetHistory.data?.settings.enabled ?? false;
   const [scalePercent, setScalePercent] = useState(Math.round(savedScale * 100));
 
   // Die gespeicherte Größe gilt, sobald sie geladen oder von außen geändert wird.
@@ -54,26 +56,28 @@ export function SettingsEasterEggs() {
     void save({ enabled, scale: nextScale });
   };
 
+  const toggleResetHistory = async () => {
+    setResetHistorySaving(true);
+    setError(null);
+    try {
+      const response = await apiClient.saveCodexResetHistorySettings({ enabled: !resetHistoryEnabled });
+      if (response) queryClient.setQueryData(wraptQueries.codexResetHistorySettings().queryKey, response);
+      void queryClient.invalidateQueries({ queryKey: ["system", "codex-reset-history"] });
+    } catch {
+      setError("Die Einstellung konnte nicht gespeichert werden.");
+    } finally {
+      setResetHistorySaving(false);
+    }
+  };
+
   return (
-    <section className="document-section">
-      <header className="section-heading">
-        <div>
-          <h2 className="section-title">Easter Eggs</h2>
-          <p className="section-subtitle">Kleine Extras abseits des Arbeitsflusses</p>
-        </div>
-      </header>
-      <Card
-        title="Capybara"
-        subtitle="Pixel-Begleiter in der Statusleiste"
-        action={<SparklesIcon className="h-4 w-4 text-faint" />}
-      >
+    <div className="settings-stack">
+      <Card title="Capybara">
         <div className="mascot-setting">
-          <section className="mascot-setting-preview" aria-labelledby="mascot-preview-title">
-            <h3 id="mascot-preview-title" className="mascot-setting-label">Vorschau und Aktionen</h3>
+          <div className="mascot-setting-preview">
             <CapybaraPreview scale={scalePercent / 100} />
-          </section>
-          <section className="mascot-setting-controls" aria-labelledby="mascot-controls-title">
-            <h3 id="mascot-controls-title" className="mascot-setting-label">Darstellung</h3>
+          </div>
+          <div className="mascot-setting-controls">
             <button
               type="button"
               className="settings-toggle-row mascot-toggle"
@@ -83,10 +87,7 @@ export function SettingsEasterEggs() {
               disabled={saving}
               onClick={toggleEnabled}
             >
-              <span className="mascot-toggle-copy">
-                <strong>Maskottchen anzeigen</strong>
-                <small>{saving ? "Wird gespeichert …" : enabled ? "In der Statusleiste aktiv" : "In der Statusleiste pausiert"}</small>
-              </span>
+              <strong>Maskottchen anzeigen</strong>
               <span
                 className={`settings-toggle-switch ${enabled ? "is-on" : ""}`}
                 aria-hidden="true"
@@ -113,12 +114,41 @@ export function SettingsEasterEggs() {
                 onBlur={persistScale}
               />
             </div>
-          </section>
+          </div>
         </div>
         {error ? <p className="mascot-setting-message" role="alert">{error}</p> : null}
       </Card>
+      <Card
+        title="Reset-Historie"
+        subtitle="Globale Codex-Reset-Ankündigungen (Tibo) in der Übersicht"
+      >
+        <div className="notification-settings">
+          <p className="settings-section-note">
+            Optionale Community-Quelle von codex-resets.com. Es werden keine Codex-Zugangsdaten übertragen.
+          </p>
+          <button
+            type="button"
+            className="settings-toggle-row"
+            disabled={resetHistorySaving}
+            onClick={() => void toggleResetHistory()}
+          >
+            <span>
+              <strong>Tibo-Reset-Historie anzeigen</strong>
+              <small>{resetHistorySaving ? "Wird gespeichert …" : resetHistoryEnabled ? "In der Nutzungsübersicht sichtbar" : "In der Nutzungsübersicht ausgeblendet"}</small>
+            </span>
+            <span
+              className={`settings-toggle-switch ${resetHistoryEnabled ? "is-on" : ""}`}
+              role="switch"
+              aria-checked={resetHistoryEnabled}
+              aria-label="Tibo-Reset-Historie anzeigen"
+            >
+              <span className="settings-toggle-thumb" />
+            </span>
+          </button>
+        </div>
+      </Card>
       <DashboardArtworkSettings />
-    </section>
+    </div>
   );
 }
 

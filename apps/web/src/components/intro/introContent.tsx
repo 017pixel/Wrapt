@@ -3,7 +3,6 @@ import {
   ClaudeCodeIcon,
   CodeServerIcon,
   CodexIcon,
-  EinstellungenIcon,
   ExtensionsIcon,
   FinderIcon,
   HermesIcon,
@@ -178,17 +177,6 @@ export const pageTips: Record<string, PageTip> = {
       "Die Ansicht merkt sich deine Darstellung.",
     ],
     icon: NutzungIcon,
-  },
-  "/settings": {
-    path: "/settings",
-    title: "Einstellungen machen Wrapt zu deinem.",
-    lead: "Passe Navigation, Seiten und Seitentipps an deinen Alltag an.",
-    bullets: [
-      "Blende Seiten aus. Die Reihenfolge änderst du direkt in der Navigation.",
-      "Mit „Einführung erneut anzeigen“ unter Allgemein → Über Wrapt holst du die Einführung jederzeit zurück.",
-      "Seitentipps lassen sich auf derselben Karte abschalten.",
-    ],
-    icon: EinstellungenIcon,
   },
 };
 

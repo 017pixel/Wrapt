@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card } from "../../components/Card";
-import { HermesIcon, LoaderIcon, WarningIcon } from "../../components/icons";
+import { LoaderIcon, WarningIcon } from "../../components/icons";
 import { apiClient } from "../../lib/apiClient";
 import { wraptQueries } from "../../lib/queryOptions";
 import { applyHostCapabilities, getHostCapabilities } from "../../lib/hostCapabilities";
@@ -32,11 +32,7 @@ export function HermesSettings() {
   };
 
   return (
-    <Card
-      title="Hermes Agent"
-      subtitle="Optional. Ohne Aktivierung laufen keine Hermes-Dienste."
-      action={<HermesIcon className="h-4 w-4 text-faint" />}
-    >
+    <Card title="Hermes Agent">
       <div id="settings-hermes">
         <button
           type="button"
@@ -46,16 +42,9 @@ export function HermesSettings() {
           disabled={saving || settings.data === undefined}
           onClick={() => void toggle()}
         >
-          <span className="grid min-w-0 gap-[2px] text-left">
-            <strong className="flex items-center gap-2">
-              {saving ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : null}
-              Hermes aktivieren
-            </strong>
-            <small className="text-xs font-normal text-faint">
-              {enabled
-                ? "Aktiv. Chat, Verwaltung und Dienste sind verfügbar."
-                : "Aus. Keine Hermes-Prozesse, Routen oder Update-Timer."}
-            </small>
+          <span className="flex min-w-0 items-center gap-2 text-left">
+            {saving ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : null}
+            <strong>Hermes aktivieren</strong>
           </span>
           <span className={`settings-toggle-switch ${enabled ? "is-on" : ""}`} aria-hidden="true">
             <span className="settings-toggle-thumb" />

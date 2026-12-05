@@ -36,10 +36,7 @@ const pushDeviceStatus: Record<WebPushDeviceStatus, { label: string; tone: "defa
 export function SettingsNotifications() {
   return (
     <div id="settings-notifications">
-      <Card
-        title="Benachrichtigungen"
-        subtitle="Push-Mitteilungen pro Quelle"
-      >
+      <Card title="Benachrichtigungen">
         <NotificationControls />
       </Card>
     </div>
@@ -78,13 +75,10 @@ function NotificationControls() {
     <div className="notification-settings">
       <section className="push-device-settings" aria-labelledby="push-device-title">
         <header>
-          <div>
-            <strong id="push-device-title">System-Benachrichtigungen auf diesem Gerät</strong>
-            <small>Funktioniert im Browser und in installierten PWAs; die Aktivierung gilt nur hier.</small>
-          </div>
+          <strong id="push-device-title">Dieses Gerät</strong>
           <Badge tone={deviceMeta.tone}>{deviceMeta.label}</Badge>
         </header>
-        <p>{pushDevice.device.message}</p>
+        {pushDevice.device.message ? <p>{pushDevice.device.message}</p> : null}
         <div className="push-device-actions">
           {canActivate ? (
             <button
@@ -115,10 +109,6 @@ function NotificationControls() {
             Testbenachrichtigung an dieses Gerät senden
           </button>
         </div>
-        <small className="push-device-count">
-          Für deine Wrapt-Identität registriert: {settings.data?.subscriptionCount ?? 0}{" "}
-          {settings.data?.subscriptionCount === 1 ? "Gerät" : "Geräte"}
-        </small>
         {pushDevice.actionMessage ? <p className="push-device-feedback" role="status">{pushDevice.actionMessage}</p> : null}
       </section>
       <button
@@ -128,8 +118,7 @@ function NotificationControls() {
         onClick={() => void save({ ...preferences, pushEnabled: !preferences.pushEnabled })}
       >
         <span>
-          <strong>Server-Push für wichtige Ereignisse</strong>
-          <small>Globaler Schalter für Geräte-Push; die einzelnen Geräte-Abos bleiben davon unberührt.</small>
+          <strong>Server-Push</strong>
         </span>
         <span
           className={`settings-toggle-switch ${preferences.pushEnabled ? "is-on" : ""}`}

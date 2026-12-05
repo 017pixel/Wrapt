@@ -188,6 +188,7 @@ const trashIconNodes = [["path",{"d":"M10 11v6"}],["path",{"d":"M14 11v6"}],["pa
 const undoIconNodes = [["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"}]] as const;
 const userIconNodes = [["circle",{"cx":"12","cy":"8","r":"5"}],["path",{"d":"M20 21a8 8 0 0 0-16 0"}]] as const;
 const closeIconNodes = [["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]] as const;
+const filterIconNodes = [["path",{"d":"M3 5h18l-7 8v6l-4 2v-8L3 5Z"}]] as const;
 
 export function ActivityIcon(props: IconProps) { return <GlyphIcon nodes={activityIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function ErrorIcon(props: IconProps) { return <GlyphIcon nodes={errorIconNodes} accent="var(--icon-red, #cf7478)" {...props}/>; }
@@ -212,6 +213,7 @@ export function DownloadIcon(props: IconProps) { return <GlyphIcon nodes={downlo
 export function EditIcon(props: IconProps) { return <GlyphIcon nodes={editIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function EraserIcon(props: IconProps) { return <GlyphIcon nodes={eraserIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function ExternalLinkIcon(props: IconProps) { return <GlyphIcon nodes={externalLinkIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
+export function FilterIcon(props: IconProps) { return <GlyphIcon nodes={filterIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function EyeIcon(props: IconProps) { return <GlyphIcon nodes={eyeIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function EyeOffIcon(props: IconProps) { return <GlyphIcon nodes={eyeOffIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function FileIcon(props: IconProps) { return <GlyphIcon nodes={fileIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }

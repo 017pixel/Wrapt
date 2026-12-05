@@ -3,12 +3,12 @@ import type { RestartTarget } from "@wrapt/contracts";
 import { ApiClientError, apiClient } from "../lib/apiClient";
 import { editorsHaveUnsavedChanges } from "../lib/reloadGuard";
 import { writeClipboardText } from "../lib/clipboard";
-import { CopyIcon, DeviceRotateIcon, LoaderIcon, RefreshIcon, ServerIcon, WarningIcon } from "./icons";
+import { LoaderIcon, WarningIcon } from "./icons";
 
-const restartButtons: { target: RestartTarget; label: string; hint: string; icon: typeof ServerIcon }[] = [
-  { target: "frontend", label: "Frontend", hint: "Nur die Oberfläche neu bauen", icon: DeviceRotateIcon },
-  { target: "backend", label: "Backend", hint: "Server neu bauen & neu starten", icon: ServerIcon },
-  { target: "both", label: "Beides", hint: "Frontend & Backend zusammen", icon: RefreshIcon },
+const restartButtons: { target: RestartTarget; label: string }[] = [
+  { target: "frontend", label: "Frontend" },
+  { target: "backend", label: "Backend" },
+  { target: "both", label: "Beides" },
 ];
 
 const restartWorkingLabel: Record<RestartTarget, string> = {
@@ -125,14 +125,14 @@ export function RestartErrorDetails({ phase }: { phase: Extract<RestartUiPhase, 
   const [logOpen, setLogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   if (!phase.logTail) return null;
-  return <div className="space-y-2"><div className="flex flex-wrap gap-2"><button type="button" className="quiet-button" onClick={() => setLogOpen((open) => !open)}>{logOpen ? "Log ausblenden" : "Log anzeigen"}</button><button type="button" className="quiet-button" onClick={() => { void writeClipboardText(`Neustart (${phase.target}) fehlgeschlagen: ${phase.message}\n\n${phase.logTail}`).then(() => setCopied(true)).catch(() => setCopied(false)); }}><CopyIcon className="h-3.5 w-3.5" /> {copied ? "Kopiert" : "Log kopieren"}</button></div>{logOpen ? <pre className="restart-log">{phase.logTail}</pre> : null}</div>;
+  return <div className="space-y-2"><div className="flex flex-wrap gap-2"><button type="button" className="quiet-button" onClick={() => setLogOpen((open) => !open)}>{logOpen ? "Log ausblenden" : "Log anzeigen"}</button><button type="button" className="quiet-button" onClick={() => { void writeClipboardText(`Neustart (${phase.target}) fehlgeschlagen: ${phase.message}\n\n${phase.logTail}`).then(() => setCopied(true)).catch(() => setCopied(false)); }}>{copied ? "Kopiert" : "Log kopieren"}</button></div>{logOpen ? <pre className="restart-log">{phase.logTail}</pre> : null}</div>;
 }
 
 export function SystemRestartControls() {
   const { phase, restart, cancel } = useSystemRestart();
   const working = phase.status === "working";
-  return <div className="space-y-3"><div className="flex flex-wrap gap-2">{restartButtons.map(({ target, label, hint, icon: Icon }) => {
+  return <div className="space-y-3"><div className="flex flex-wrap gap-2">{restartButtons.map(({ target, label }) => {
     const active = working && phase.target === target;
-    return <button key={target} type="button" disabled={working} onClick={() => void restart(target)} className={`quiet-button grow basis-40 flex-col items-start gap-1 py-2.5 ${target === "both" ? "border-accent-line" : ""}`} title={hint}><span className="flex items-center gap-2 font-medium text-text">{active ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : <Icon className="h-3.5 w-3.5" />}{label}</span><span className="text-[11px] text-faint">{hint}</span></button>;
-  })}</div>{phase.status === "idle" ? <p className="text-[12px] text-faint">Geöffnete Panels, Arbeitsflächen, Terminals und gespeicherte Daten bleiben erhalten. Ein Neustart beendet laufende KI-Sitzungen.</p> : <><RestartProgress phase={phase} />{phase.status === "working" ? <div className="space-y-2"><button type="button" className="quiet-button min-h-11 px-4" onClick={cancel}>Beobachtung beenden</button><p className="text-[12px] text-faint">Der Serverauftrag läuft beim Beenden der Beobachtung weiter.</p></div> : null}{phase.status === "error" ? <RestartErrorDetails phase={phase} /> : null}</>}</div>;
+    return <button key={target} type="button" disabled={working} onClick={() => void restart(target)} className={`quiet-button grow basis-40 ${target === "both" ? "border-accent-line" : ""}`}>{active ? <><LoaderIcon className="h-3.5 w-3.5 animate-spin" /> {label}</> : label}</button>;
+  })}</div>{phase.status === "idle" ? null : <><RestartProgress phase={phase} />{phase.status === "working" ? <div className="space-y-2"><button type="button" className="quiet-button min-h-11 px-4" onClick={cancel}>Beobachtung beenden</button><p className="text-[12px] text-faint">Der Auftrag läuft weiter.</p></div> : null}{phase.status === "error" ? <RestartErrorDetails phase={phase} /> : null}</>}</div>;
 }

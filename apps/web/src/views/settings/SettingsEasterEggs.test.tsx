@@ -9,12 +9,16 @@ import { SettingsEasterEggs } from "./SettingsEasterEggs";
 const mocks = vi.hoisted(() => ({
   getMascot: vi.fn(),
   saveMascot: vi.fn(),
+  codexResetHistorySettings: vi.fn(),
+  saveCodexResetHistorySettings: vi.fn(),
 }));
 
 vi.mock("../../lib/apiClient", () => ({
   apiClient: {
     getMascot: mocks.getMascot,
     saveMascot: mocks.saveMascot,
+    codexResetHistorySettings: mocks.codexResetHistorySettings,
+    saveCodexResetHistorySettings: mocks.saveCodexResetHistorySettings,
   },
 }));
 
@@ -46,6 +50,8 @@ describe("SettingsEasterEggs", () => {
     window.localStorage.removeItem("wrapt.dashboard-preferences.v1");
     mocks.getMascot.mockResolvedValue({ mascot: { enabled: false, scale: 1 } });
     mocks.saveMascot.mockImplementation(async (mascot: { enabled: boolean; scale: number }) => ({ mascot }));
+    mocks.codexResetHistorySettings.mockResolvedValue({ settings: { enabled: false } });
+    mocks.saveCodexResetHistorySettings.mockImplementation(async (settings: { enabled: boolean }) => ({ settings }));
   });
 
   it("zeigt den Schalter als zugängliche Switch-Zeile und bietet eine testbare Vorschau", async () => {
@@ -54,14 +60,10 @@ describe("SettingsEasterEggs", () => {
     const toggle = await screen.findByRole("switch", { name: /Maskottchen anzeigen/ });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByRole("button", { name: "Capybara testen" })).toBeTruthy();
-    expect(screen.getByText("In der Statusleiste pausiert")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Vorschau und Aktionen" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Darstellung" })).toBeTruthy();
 
     fireEvent.click(toggle);
     await waitFor(() => expect(mocks.saveMascot).toHaveBeenCalledWith({ enabled: true, scale: 1 }));
     expect(toggle.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByText("In der Statusleiste aktiv")).toBeTruthy();
   });
 
   it("zeigt einen verständlichen Fehler, wenn das Speichern scheitert", async () => {
@@ -88,6 +90,17 @@ describe("SettingsEasterEggs", () => {
     await waitFor(() => expect(mocks.saveMascot).toHaveBeenCalledWith({ enabled: false, scale: 1.5 }));
     expect(screen.queryByText(/Das Capybara läuft jetzt/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("blendet die Tibo-Historie standardmäßig aus und schaltet sie hier", async () => {
+    renderSettings();
+
+    const toggle = await screen.findByRole("switch", { name: "Tibo-Reset-Historie anzeigen" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    mocks.codexResetHistorySettings.mockResolvedValue({ settings: { enabled: true } });
+    fireEvent.click(toggle);
+    await waitFor(() => expect(mocks.saveCodexResetHistorySettings).toHaveBeenCalledWith({ enabled: true }));
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
   });
 
   it("speichert den gewählten Doku-Hintergrund und aktiviert ihn separat", async () => {

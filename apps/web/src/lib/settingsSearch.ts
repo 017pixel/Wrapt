@@ -29,22 +29,13 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
     aliases: ["System", "Systemfunktionen", "Dienst", "Neustart", "Neustarten", "Restart", "Reload", "Server", "Frontend", "Backend", "Beides"],
   },
   {
-    id: "version",
-    title: "Version",
-    description: "Aktueller Release-, GitHub- und Backend-Status",
-    category: "Allgemein",
-    tab: "allgemein",
-    anchor: "settings-general-version",
-    aliases: ["Release", "Build", "App-Version", "Versionierung", "Changelog", "PWA", "App installieren", "Update", "Aktualisieren", "GitHub", "neueste Version", "Update installieren"],
-  },
-  {
     id: "about",
     title: "Über Wrapt",
-    description: "Einführung erneut anzeigen, Seitentipps verwalten, Credits",
-    category: "Allgemein",
+    description: "Credits und Projektinformationen",
+    category: "Über",
     tab: "allgemein",
     anchor: "settings-general-about",
-    aliases: ["Einführung", "Willkommen", "Tour", "Onboarding", "Tipps", "Seitentipps", "Credits", "Benjamin", "T3 Code", "GitHub", "Open Source"],
+    aliases: ["Credits", "Benjamin", "T3 Code", "GitHub", "Open Source", "MIT"],
   },
   {
     id: "update",
@@ -53,7 +44,7 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
     category: "System",
     tab: "system",
     anchor: "settings-system-update",
-    aliases: ["GitHub", "Pull", "neueste Version", "Update installieren", "Upgrade", "origin", "GitHub-Stand", "lokale Änderungen", "KI-Prompt", "Agent", "Prompt kopieren"],
+    aliases: ["Version", "Release", "Build", "App-Version", "GitHub", "Pull", "neueste Version", "Update installieren", "Upgrade", "origin", "GitHub-Stand", "lokale Änderungen", "KI-Prompt", "Agent", "Prompt kopieren"],
   },
   {
     id: "hermes",
@@ -148,11 +139,11 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
   {
     id: "system",
     title: "System",
-    description: "Neustart, T3-Code-Kanal und Sicherheit",
+    description: "Neustart, Hermes und T3-Code-Kanal",
     category: "System",
     tab: "system",
     anchor: "settings-system",
-    aliases: ["Dienst", "Server", "Betrieb", "Sicherheit", "Infrastruktur"],
+    aliases: ["Dienst", "Server", "Betrieb", "Infrastruktur"],
   },
   {
     id: "restart-frontend",
@@ -229,11 +220,11 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
   {
     id: "easter-eggs",
     title: "Easter Eggs",
-    description: "Versteckte Extras und das Capybara-Maskottchen",
+    description: "Versteckte Extras, Reset-Historie und das Capybara-Maskottchen",
     category: "Easter Eggs",
     tab: "easter-eggs",
     anchor: "settings-easter-eggs",
-    aliases: ["Maskottchen", "Capybara", "Maskot", "Easter Egg", "Spielerei", "Statusleiste", "Begleiter"],
+    aliases: ["Maskottchen", "Capybara", "Maskot", "Easter Egg", "Spielerei", "Statusleiste", "Begleiter", "Tibo", "Reset-Historie", "Codex Resets"],
   },
 ];
 

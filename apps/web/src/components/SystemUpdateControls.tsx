@@ -9,7 +9,7 @@ import {
   updateStatusTone,
 } from "../lib/updateAgentPrompt";
 import { Badge } from "./primitives";
-import { CheckIcon, CopyIcon, DownloadIcon, LoaderIcon, RefreshIcon, WarningIcon } from "./icons";
+import { WarningIcon } from "./icons";
 import { ConfirmDialog } from "./ModalDialog";
 import { RestartErrorDetails, RestartProgress, useSystemRestart } from "./SystemRestartControls";
 import { QueryBoundary } from "./QueryBoundary";
@@ -117,7 +117,6 @@ export function SystemUpdateControls() {
           disabled={statusQuery.isFetching || updating}
           onClick={() => void refresh()}
         >
-          <RefreshIcon className="h-3.5 w-3.5" />
           {statusQuery.isFetching ? "Prüfe …" : "Nach Updates suchen"}
         </button>
         <button
@@ -126,8 +125,7 @@ export function SystemUpdateControls() {
           disabled={!status?.updateAvailable || updating || statusQuery.isFetching || statusQuery.isError}
           onClick={() => setConfirmOpen(true)}
         >
-          {updating ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : <DownloadIcon className="h-3.5 w-3.5" />}
-          Update installieren
+          {updating ? "Update läuft …" : "Update installieren"}
         </button>
         <button
           type="button"
@@ -135,19 +133,12 @@ export function SystemUpdateControls() {
           disabled={!status || statusQuery.isLoading}
           onClick={() => void copyPrompt()}
         >
-          {promptCopied
-            ? <CheckIcon className="h-3.5 w-3.5" />
-            : <CopyIcon className="h-3.5 w-3.5" />}
           {promptCopied ? "KI-Prompt kopiert" : "KI-Prompt kopieren"}
         </button>
       </div>
       {promptError ? (
         <p className="text-[12px] text-bad" role="alert">{promptError}</p>
       ) : null}
-      <p className="text-[11px] text-faint">
-        Holt origin/{status?.branch ?? "master"} per Fast-Forward, installiert, baut neu und startet den Dienst neu.
-        Persönliche Plugins und lokale Konfiguration bleiben erhalten.
-      </p>
       {prompt ? (
         <details className="text-[12px]">
           <summary className="cursor-pointer text-muted">KI-Prompt ansehen</summary>

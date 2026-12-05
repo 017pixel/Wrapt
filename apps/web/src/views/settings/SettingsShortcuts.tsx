@@ -69,7 +69,6 @@ export function SettingsShortcuts() {
   return <div id="settings-shortcuts"><Card title="Tastenkürzel" action={
     <button type="button" className="quiet-button" onClick={() => { stop(); setError(null); save(normalizeShortcuts(defaultShortcuts)); }}>Zurücksetzen</button>
   }>
-    <p className="settings-section-note">Halte die Zusatztasten der Seitenwahl: Die ersten zehn Seiten zeigen ihre Nummer. Direktkürzel haben Vorrang vor den eingebetteten Werkzeugen. Browser- und Systembelegungen können Vorrang haben.</p>
     <div className="shortcut-settings-list">
       {rows.map(({ id, label }) => {
         const value = id === "numbers" ? preferences.numbers : preferences.bindings[id];
@@ -94,6 +93,5 @@ export function SettingsShortcuts() {
       })}
     </div>
     {error ? <p className="shortcut-settings-error" role="alert">{error}</p> : null}
-    {recording ? <p className="settings-section-note" role="status">{recording === "numbers" ? "Zusatztasten halten und zum Speichern loslassen." : "Neue Kombination drücken."} Escape bricht ab.</p> : null}
   </Card></div>;
 }

@@ -65,7 +65,11 @@ describe("VitalsBand", () => {
     expect(network.textContent).toContain("512,0KB/s");
     expect(network.textContent).toContain("Aktuelle Übertragung");
 
-    expect(screen.getByText("1,2 / 0,8 / 0,5")).toBeTruthy();
+    const systemLoad = screen.getByRole("article", { name: "Systemlast" });
+    expect(systemLoad.textContent).toContain("1 Min.");
+    expect(systemLoad.textContent).toContain("1,2");
+    expect(systemLoad.textContent).toContain("0,8");
+    expect(systemLoad.textContent).toContain("0,5");
     expect(screen.getByText("45,5")).toBeTruthy();
   });
 

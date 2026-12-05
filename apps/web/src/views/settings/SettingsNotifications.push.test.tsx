@@ -76,7 +76,7 @@ describe("Push-Einstellungen", () => {
     expect((screen.getByRole("button", { name: "Auf diesem Gerät deaktivieren" }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Testbenachrichtigung an dieses Gerät senden" }) as HTMLButtonElement).disabled).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: /Server-Push für wichtige Ereignisse/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Server-Push/ }));
     await waitFor(() => expect(source.disabled).toBe(false));
     expect(mocks.saveNotificationSettings).toHaveBeenCalledExactlyOnceWith({ ...initialPreferences, pushEnabled: true });
     expect(within(source).getByRole("switch").getAttribute("aria-checked")).toBe("true");

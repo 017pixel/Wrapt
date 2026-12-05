@@ -23,14 +23,7 @@ export function SettingsTabNavigation({ activeId, onSelect }: SettingsTabNavigat
           .map(({ id, label }) => ({ id, label }));
 
         return (
-          <section
-            key={group.id}
-            className="settings-tab-group"
-            aria-labelledby={`settings-tab-group-${group.id}`}
-          >
-            <h2 id={`settings-tab-group-${group.id}`} className="settings-tab-group-title">
-              {group.label}
-            </h2>
+          <section key={group.id} className="settings-tab-group">
             <TabBar
               label={`${group.label} Einstellungen`}
               items={items}

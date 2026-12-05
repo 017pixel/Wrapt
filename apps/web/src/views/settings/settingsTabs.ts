@@ -1,5 +1,5 @@
 export const settingsTabs = [
-  { id: "allgemein", label: "Allgemein", group: "Wrapt" },
+  { id: "allgemein", label: "Über", group: "Wrapt" },
   { id: "benachrichtigungen", label: "Benachrichtigungen", group: "Wrapt" },
   { id: "system", label: "System", group: "Wrapt" },
   { id: "erweiterungen", label: "Plugin-Berechtigungen", group: "Wrapt" },

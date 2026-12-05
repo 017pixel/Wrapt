@@ -39,14 +39,15 @@ describe("Dashboard-Präferenzen", () => {
   it("erhält Reihenfolge und Artwork aus Version 2 und entfernt doppelte oder unbekannte Bereiche", () => {
     const migrated = migrateDashboardPreferences({
       hiddenSections: ["metrics"],
-      sectionOrder: ["wrapt", "server", "wrapt", "unbekannt"],
+      sectionOrder: ["wrapt", "server", "usage", "server", "unbekannt"],
       artworkEnabled: true,
       artworkId: "hero-arbeitsbereich",
     }, 2);
 
     expect(migrated.artworkEnabled).toBe(true);
     expect(migrated.artworkId).toBe("hero-arbeitsbereich");
-    expect(migrated.sectionOrder.slice(0, 2)).toEqual(["wrapt", "server"]);
+    expect(migrated.sectionOrder.slice(0, 2)).toEqual(["server", "usage"]);
+    expect(migrated.sectionOrder).not.toContain("wrapt");
     expect(migrated.sectionOrder).toHaveLength(allDashboardSections.length);
     expect(new Set(migrated.sectionOrder)).toEqual(new Set(allDashboardSections));
   });
