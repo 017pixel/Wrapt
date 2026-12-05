@@ -2,6 +2,21 @@
 
 Alle relevanten Änderungen werden in kurzen Stichpunkten dokumentiert.
 
+## Noch nicht veröffentlicht
+
+### Verändert
+- Die Nutzungsübersicht zeigt Verlauf, Projekte, Modelle und Accounts in eigenen Bereichen und rechnet Kosten in Euro um.
+- Dashboard und Einstellungen wurden übersichtlicher gestaltet; Dienste zeigen zusätzliche Informationen.
+- Die OpenCode-Nutzung berücksichtigt auch Kosten aus dem lokalen Modellkatalog.
+- Bei der Skill-Installation werden Namenskollisionen mit vorhandenen Hermes-Skills berücksichtigt.
+
+### Behoben
+- Eine Sicherheitslücke in der Verarbeitung von HTML wurde geschlossen.
+
+### Entfernt
+- Das Dashboard-Feld „Wrapt im Überblick“ sowie die Bedienelemente für Einführung und Seitentipps wurden entfernt.
+- Die allgemeinen Einstellungen bieten keine App-Installation und keinen separaten Knopf für verfügbare App-Updates mehr.
+
 ## [4.1.0] - 2026-12-04
 
 ### Erstellt
