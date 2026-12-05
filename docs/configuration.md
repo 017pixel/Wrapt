@@ -236,6 +236,10 @@ Unter `usage.monitoring` werden die serverseitigen Limitabfragen pro Werkzeug ak
 deaktiviert. Die persönliche Reset-Guthabenliste der Codex-Accounts kommt aus dem lokalen
 CodexBar-Abruf und enthält, sofern vorhanden, Vergabe- und Ablaufdaten.
 
+`usage.eurPerUsd` legt den Umrechnungskurs für die Euro-Anzeige der in US-Dollar
+gelieferten Kosten fest. Der Standardwert ist `0.92584`. Nach einer Änderung in
+`config/wrapt.local.json` muss das Backend neu gestartet werden.
+
 Die optionale Einstellung `usage.codexResetHistory.enabled` ist standardmäßig `false`. Wird sie
 aktiviert, lädt Wrapt ausschließlich die öffentliche, schreibgeschützte API von
 `codex-resets.com` und zeigt deren globale Tibo-Reset-Ankündigungen in der Nutzungsübersicht.
