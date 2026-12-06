@@ -1,8 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { apiIdentityHeaders, workbenchUrl } from "./helpers/environment";
+import { resetNotesPreferences } from "./helpers/ui-settings";
 
 const headers = apiIdentityHeaders("user@example.com");
 test.use({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 960 } });
+
+test.beforeEach(async () => {
+  await resetNotesPreferences();
+});
 
 for (const collection of [false, true]) {
   test(`Favoriten lassen ${collection ? "Sammlung" : "Eingang"} eingeklappt, auch nach Neuladen`, async ({ page, request }) => {

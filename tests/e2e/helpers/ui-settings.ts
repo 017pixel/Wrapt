@@ -24,3 +24,46 @@ export async function resetSidebarPreferences(): Promise<void> {
     await api.dispose();
   }
 }
+
+/**
+ * Setzt die serverseitig synchronisierte Notizen-Ansicht zurück. Die
+ * Abschnittsreihenfolge und eingeklappte Bereiche leaken sonst aus
+ * vorherigen Specs in den nächsten Test.
+ */
+export async function resetNotesPreferences(): Promise<void> {
+  const api = await request.newContext({ baseURL: e2eOrigin, extraHTTPHeaders: identity });
+  try {
+    const response = await api.put("/api/v1/settings/ui", {
+      data: {
+        clientId: "e2e-notes-reset",
+        changes: [{
+          key: "notesPreferences",
+          value: { version: 3, state: { expanded: {}, collapsedSections: { trash: true }, sectionOrder: ["all", "favorites", "trash"], favoriteOrder: [] } },
+        }],
+      },
+    });
+    if (!response.ok()) {
+      throw new Error(`Notizen-Einstellung konnte nicht zurückgesetzt werden: ${response.status()} ${await response.text()}`);
+    }
+  } finally {
+    await api.dispose();
+  }
+}
+
+/** Setzt die serverseitig synchronisierte Transparenz für Glasflächen. */
+export async function setOverlayTransparency(intensity: number): Promise<void> {
+  const api = await request.newContext({ baseURL: e2eOrigin, extraHTTPHeaders: identity });
+  try {
+    const response = await api.put("/api/v1/settings/ui", {
+      data: {
+        clientId: "e2e-overlay-reset",
+        changes: [{ key: "overlayTransparency", value: intensity }],
+      },
+    });
+    if (!response.ok()) {
+      throw new Error(`Transparenz konnte nicht gesetzt werden: ${response.status()} ${await response.text()}`);
+    }
+  } finally {
+    await api.dispose();
+  }
+}

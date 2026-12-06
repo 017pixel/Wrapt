@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { apiIdentityHeaders, workbenchUrl } from "./helpers/environment";
+import { resetNotesPreferences } from "./helpers/ui-settings";
 
 const login = "user@example.com";
 const headers = apiIdentityHeaders(login);
@@ -16,6 +17,10 @@ async function awaitTitleSaved(request: APIRequestContext, title: string) {
 test.use({
   extraHTTPHeaders: { "tailscale-user-login": login },
   viewport: { width: 1440, height: 960 },
+});
+
+test.beforeEach(async () => {
+  await resetNotesPreferences();
 });
 
 async function openNotes(page: Page) {

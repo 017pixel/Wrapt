@@ -1,8 +1,13 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { setOverlayTransparency } from "./helpers/ui-settings";
 
 test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
+  // Die Transparenz wird zwischen Clients abgeglichen. Ohne Server-Reset
+  // übernimmt der Sync einen Wert aus einem vorherigen Spec und die
+  // erwartete Glasstärke kommt nie an.
+  await setOverlayTransparency(100);
   await page.addInitScript(() => localStorage.setItem("wrapt:overlay-transparency:v1", "100"));
 });
 
