@@ -20,7 +20,6 @@ import { addBreadcrumb } from "../lib/crashReport";
 import type { ProjectsResponse } from "@wrapt/contracts";
 import { NotificationCenter } from "./NotificationCenter";
 import { useViewPresence } from "../lib/useViewPresence";
-import { recordToolUsage } from "../stores/toolUsage";
 import { WorkspaceRegistrySync } from "./workspaces/WorkspaceRegistrySync";
 import { WorkspaceRegistryServerSync } from "./workspaces/WorkspaceRegistryServerSync";
 import { WorkspaceSwitchTransition } from "./workspaces/WorkspaceSwitchTransition";
@@ -41,14 +40,13 @@ export function AppShell() {
     [navigation],
   );
   const title = routeTitles[location.pathname] ?? "Wrapt";
-  const isTerminalRoute = ["/terminal", "/codex", "/claude"].includes(location.pathname);
+  const isTerminalRoute = location.pathname === "/terminal";
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const closeMobileNavigation = useCallback(() => setMobileNavigationOpen(false), []);
   const navigationTriggerRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const previousPathRef = useRef(location.pathname);
-  const lastUsagePathRef = useRef<string | null>(null);
   const navigationSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const sidebar = useSidebarLayout();
   const responsive = useResponsiveShell();
@@ -92,15 +90,6 @@ export function AppShell() {
     const timer = window.setTimeout(() => mainRef.current?.focus(), 40);
     return () => window.clearTimeout(timer);
   }, [location.pathname]);
-
-  useEffect(() => {
-    const item = navigation.items.find((candidate) => candidate.value.route.path === location.pathname);
-    if (!item) return;
-    const usageKey = `${item.contributionId}:${location.pathname}`;
-    if (lastUsagePathRef.current === usageKey) return;
-    lastUsagePathRef.current = usageKey;
-    recordToolUsage(item.contributionId);
-  }, [location.pathname, navigation]);
 
   useEffect(() => {
     if (hasTabletSidebar) setMobileNavigationOpen(false);

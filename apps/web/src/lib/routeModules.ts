@@ -51,49 +51,35 @@ export function loadRouteWithRecovery<T>(load: RouteLoader<T>): Promise<T> {
 }
 
 const routeLoaders = {
-  projects: () => import("../views/Projects"),
-  projectDetail: () => import("../views/ProjectDetail"),
   settings: () => import("../views/Settings"),
-  usage: () => import("../views/Usage"),
   plugins: () => import("../views/Plugins"),
   toolRoute: () => import("../views/ToolRoute"),
   hermes: () => import("../views/HermesRoute"),
   terminal: () => import("../views/Terminal"),
-  cliTerminal: () => import("../views/CliTerminal"),
   fileManager: () => import("../views/FileManagerView"),
 
   skillEditor: () => import("../views/SkillEditor"),
   notes: () => import("../views/Notes"),
 } as const;
 
-export const loadProjects = routeLoaders.projects;
-export const loadProjectDetail = routeLoaders.projectDetail;
 export const loadSettings = routeLoaders.settings;
-export const loadUsage = routeLoaders.usage;
 export const loadPlugins = routeLoaders.plugins;
 export const loadToolRoute = routeLoaders.toolRoute;
 export const loadHermes = routeLoaders.hermes;
 export const loadTerminal = routeLoaders.terminal;
-export const loadCliTerminal = routeLoaders.cliTerminal;
 export const loadFileManager = routeLoaders.fileManager;
 
 export const loadSkillEditor = routeLoaders.skillEditor;
 export const loadNotes = routeLoaders.notes;
 
 const pathLoaders: Array<[prefix: string, load: () => Promise<unknown>]> = [
-  ["/projects/", loadProjectDetail],
-  ["/projects", loadProjects],
   ["/files", loadFileManager],
   ["/gallery", loadFileManager],
   ["/ki-skills", loadSkillEditor],
   ["/notizen", loadNotes],
   ["/settings", loadSettings],
-  ["/usage", loadUsage],
   ["/plugins", loadPlugins],
   ["/terminal", loadTerminal],
-  ["/codex", loadCliTerminal],
-  ["/opencode", loadToolRoute],
-  ["/claude", loadCliTerminal],
   ["/t3-code", loadToolRoute],
   ["/hermes-agent", loadHermes],
   ["/code-editor", loadToolRoute],

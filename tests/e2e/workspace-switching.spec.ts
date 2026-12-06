@@ -52,7 +52,7 @@ test.beforeEach(async ({ page }) => {
     sessionStorage.setItem("workspace-test-seeded", "true");
     localStorage.setItem("wrapt.workspaces.v1", JSON.stringify({ version: 1, workspaces: entries }));
     localStorage.setItem("wrapt.sidebar-preferences.v1", JSON.stringify({ version: 5, state: {
-      hiddenPages: window.location.origin === second ? ["projects", "codex", "workbench"] : ["codex", "workbench"],
+      hiddenPages: window.location.origin === second ? ["files", "workbench"] : ["workbench"],
       explicitlyVisibleDefaultPages: [],
     } }));
     localStorage.setItem("wrapt.app-preferences.v1", JSON.stringify({ version: 1, state: { defaultPage: "hermes-agent" } }));
@@ -95,7 +95,7 @@ test("wechselt auf derselben Seite zwischen zwei echten Workspaces und zurück",
 });
 
 test("öffnet bei deaktivierten und unbekannten Zielseiten das Dashboard statt der Startseite", async ({ page }) => {
-  await page.goto(`${mainOrigin}/wrapt/projects`);
+  await page.goto(`${mainOrigin}/wrapt/files`);
   await switchTo(page, "Forschungsserver");
   await expectLanded(page, `${secondOrigin}/wrapt`);
   await expect(page.locator(".sidebar-shell .workspace-switcher-trigger")).toContainText("Forschungsserver");

@@ -12,8 +12,6 @@ beforeEach(() => vi.clearAllMocks());
 describe("Artwork bei Routenabsicht", () => {
   it.each([
     ["/notizen", "hero-notizen-nutzung"],
-    ["/projects", "hero-arbeitsbereich"],
-    ["/projects/projekt", "hero-fehlerdiagnose"],
     ["/t3-code", "hero-konfigurieren"],
     ["/code-editor", "hero-konfigurieren"],
   ])("holt bei %s genau das passende kleine Motiv vor", (path, motif) => {

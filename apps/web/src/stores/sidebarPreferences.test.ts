@@ -13,7 +13,7 @@ describe("Sidebar-Präferenzen", () => {
     expect(migrated.collapsedSections).toEqual({ workspace: true, tools: false, footer: false });
     expect(migrated).not.toHaveProperty("hiddenOrbitItems");
     expect(migrated.hiddenPages).toEqual(["files"]);
-    expect(migrated.explicitlyVisibleDefaultPages).toEqual(["codex"]);
+    expect(migrated.explicitlyVisibleDefaultPages).toEqual([]);
     expect(migrated.navigationOrder).toEqual(["plugin.navigation.main", "wrapt.files.navigation.main"]);
   });
 

@@ -77,8 +77,15 @@ export function App() {
   );
 }
 
-/** Alte Inbox-Links führen weiterhin zum Dashboard. */
+/** Alte Links auf entfernte Seiten bleiben als Weiterleitung erreichbar. */
 export function HomeRedirect() {
   const location = useLocation();
-  return location.pathname === "/inbox" ? <Navigate to="/" replace /> : null;
+  if (location.pathname === "/inbox") return <Navigate to="/" replace />;
+  if (location.pathname === "/codex" || location.pathname === "/claude" || location.pathname === "/opencode") {
+    return <Navigate to="/t3-code" replace />;
+  }
+  if (location.pathname === "/projects" || location.pathname.startsWith("/projects/")) {
+    return <Navigate to="/" replace />;
+  }
+  return null;
 }

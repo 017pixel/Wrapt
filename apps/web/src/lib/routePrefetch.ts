@@ -20,11 +20,6 @@ function quiet(promise: Promise<unknown> | undefined): void {
   if (promise) void promise.catch(() => undefined);
 }
 
-function projectIdFromPath(path: string): string | null {
-  const match = /^\/projects\/([^/?#]+)/.exec(path);
-  return match?.[1] ? decodeURIComponent(match[1]) : null;
-}
-
 function noteIdFromHref(href: string): string | null {
   const queryIndex = href.indexOf("?");
   if (queryIndex < 0) return null;
@@ -33,17 +28,10 @@ function noteIdFromHref(href: string): string | null {
 }
 
 const dataLoaders: Array<[prefix: string, warm: WarmRoute]> = [
-  ["/usage", (client) => client.prefetchQuery(wraptQueries.usageDashboard("30d"))],
-  ["/usage", (client) => client.prefetchQuery(wraptQueries.accounts())],
-  ["/projects", (client) => client.prefetchQuery(wraptQueries.projects())],
-  ["/projects", (client) => client.prefetchQuery(wraptQueries.services())],
   ["/files", (client) => client.prefetchQuery(wraptQueries.projects())],
   ["/gallery", (client) => client.prefetchQuery(wraptQueries.projects())],
   ["/terminal", (client) => client.prefetchQuery(wraptQueries.terminalSessions())],
   ["/terminal", (client) => client.prefetchQuery(wraptQueries.terminalWorkspace())],
-  ["/codex", (client) => client.prefetchQuery(wraptQueries.projects())],
-  ["/claude", (client) => client.prefetchQuery(wraptQueries.projects())],
-  ["/opencode", (client) => client.prefetchQuery(wraptQueries.projects())],
   ["/t3-code", (client) => client.prefetchQuery(wraptQueries.projects())],
   ["/code-editor", (client) => client.prefetchQuery(wraptQueries.projects())],
   ["/settings", (client) => client.prefetchQuery(wraptQueries.dashboardConfig())],
@@ -75,18 +63,14 @@ export function prefetchRouteTarget(client: QueryClient, href: string): void {
   const pathname = stripAppBase(rawPath);
   preloadRouteArtwork(pathname);
   prefetchRoute(pathname);
-  if (pathname === "/terminal" || pathname === "/codex" || pathname === "/claude") {
+  if (pathname === "/terminal") {
     quiet(import("../components/terminal/transport/TerminalTransport").then(({ terminalTransport }) => terminalTransport.preconnect()));
   }
   prefetchRegistryPage(pathname);
   for (const [prefix, warm] of dataLoaders) {
-    if (pathname === prefix || pathname.startsWith(`${prefix}/`) || (prefix === "/projects" && pathname === "/projects")) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
       quiet(warm(client, pathname));
     }
-  }
-  const projectId = projectIdFromPath(pathname);
-  if (projectId) {
-    quiet(client.prefetchQuery(wraptQueries.project(projectId)));
   }
   const noteId = noteIdFromHref(href);
   if (noteId) quiet(client.prefetchQuery(wraptQueries.note(noteId)));

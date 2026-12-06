@@ -1,7 +1,6 @@
 import { test, expect } from "./personas";
 import { assertHealthy, noteLifecycle, openPage, visitMainPages } from "./flows";
 import { getJson } from "./server";
-import { mockUsageData, scarceAccountLabel } from "../tests/e2e/helpers/usage";
 
 async function settings(page: Parameters<typeof openPage>[0], tab: string) {
   await openPage(page, "/settings");
@@ -51,10 +50,8 @@ test("entfernter Layout-Bereich erhält Notizen", async ({ page, api, appErrors,
   await assertHealthy(page, appErrors);
 });
 
-test("Rechtsklick, Schnellaktionen und Statusleisten-Schrift wirken über Seiten hinweg", async ({ page, api, appErrors }) => {
+test("Rechtsklick-Menüs und Statusleisten-Schrift wirken über Seiten hinweg", async ({ page, api, appErrors }) => {
   await settings(page, "Rechtsklick");
-  await page.getByRole("button", { name: "Manuell", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "Platz 1" })).toBeVisible();
   await page.getByRole("slider", { name: "Statusleisten-Schriftgröße" }).fill("13");
   await expect.poll(async () => (await getJson(api, "/system/context-menu")).contextMenu.statusBar.fontSizePx).toBe(13);
   await page.getByRole("button", { name: "Globale Menüs", exact: true }).click();
@@ -106,30 +103,6 @@ test("Maskottchen und Dashboard-Hintergrund verändern keine Kernaktionen", asyn
   await expect(page.getByRole("switch", { name: "Dashboard-Hintergrund anzeigen" })).toHaveAttribute("aria-checked", "true");
   await visitMainPages(page);
   await noteLifecycle(page, api, "Extras aktiviert");
-  await assertHealthy(page, appErrors);
-});
-
-test("Nutzungsfilter, Warnschwelle und Ansicht: berechnete Liste stimmt auch nach Reload", async ({ page, api, appErrors }) => {
-  await mockUsageData(page);
-  await openPage(page, "/usage");
-  const table = page.getByRole("table", { name: "Aktuelle Limits je Account" });
-  await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(4);
-  await page.getByRole("button", { name: "Filter", exact: true }).click();
-  await page.getByRole("button", { name: "Nur problematische Accounts", exact: true }).click();
-  await page.getByRole("button", { name: "Accounts ohne Daten ausblenden", exact: true }).click();
-  await page.getByRole("button", { name: "Filter schließen" }).click();
-  await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(1);
-  await expect(table.getByRole("button", { name: `${scarceAccountLabel} Details` })).toBeVisible();
-  await page.getByRole("button", { name: "Ansichtseinstellungen", exact: true }).click();
-  const view = page.getByRole("dialog", { name: "Ansichtseinstellungen" });
-  await view.getByRole("combobox").selectOption("30");
-  await view.getByRole("checkbox", { name: "Token-KPIs", exact: true }).check();
-  await page.getByRole("button", { name: "Ansicht schließen", exact: true }).click();
-  await page.reload();
-  await expect(table.getByRole("button", { name: /Details$/ })).toHaveCount(1);
-  await expect(page.getByText("Tokens heute", { exact: true })).toBeVisible();
-  await visitMainPages(page);
-  await noteLifecycle(page, api, "Gefilterte Nutzung");
   await assertHealthy(page, appErrors);
 });
 

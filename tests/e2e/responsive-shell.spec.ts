@@ -133,8 +133,8 @@ test("moves focus into content after a navigation choice", async ({ page }) => {
   test.skip(usesTabletLandscapeSidebar(page), "Das iPad im Querformat nutzt die Seitenleiste.");
   await page.goto("/wrapt/");
   await page.getByRole("button", { name: "Navigation öffnen" }).click();
-  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Projekte" }).click();
-  await expect(page).toHaveURL(/\/wrapt\/projects$/);
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Dateien" }).click();
+  await expect(page).toHaveURL(/\/wrapt\/files$/);
   await expect(page.locator("#main-content")).toBeFocused();
 });
 

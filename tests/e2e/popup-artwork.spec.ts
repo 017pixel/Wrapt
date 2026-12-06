@@ -7,7 +7,7 @@ test("Popup-Bilder behalten vom ersten Frame an dieselbe Helligkeit", async ({ p
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await mockUsageData(page);
-  await page.goto("/wrapt/projects");
+  await page.goto("/wrapt/");
   for (const [trigger, selector, opacity] of [
     [".status-version", ".chc-artwork", "0.38"],
     [".status-limits", ".ulc-artwork", "0.32"],
@@ -44,7 +44,7 @@ test("Popup-Bilder behalten vom ersten Frame an dieselbe Helligkeit", async ({ p
 });
 
 test("Sterne funkeln nur bei erlaubter Bewegung; Bildfehler lassen Inhalt bedienbar", async ({ page }) => {
-  await page.goto("/wrapt/projects");
+  await page.goto("/wrapt/");
   await page.locator(".status-version").click();
   const star = page.locator(".chc-stars circle").first();
   await expect(star).toHaveCSS("animation-name", "chc-twinkle");
@@ -67,7 +67,7 @@ test("Verzögerte und fehlgeschlagene Bildantworten blockieren das Popup nicht",
     await delayedImage;
     await route.continue();
   });
-  await page.goto("/wrapt/projects");
+  await page.goto("/wrapt/");
   await page.locator(".status-version").click();
   const image = page.locator(".chc-artwork");
   await expect(page.getByRole("heading", { name: "Changelog", exact: true })).toBeVisible();
@@ -102,7 +102,7 @@ test("Server-Bildakzent bleibt auf Desktop und Handy innerhalb des Dialogs", asy
   } }));
   for (const width of [1280, 320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/wrapt/projects");
+    await page.goto("/wrapt/");
     if (width < 768) await page.getByRole("button", { name: "Navigation öffnen" }).click();
     await page.getByRole("button", { name: /Aktueller Server:.*Workspace wechseln/ }).filter({ visible: true }).click();
     const dialog = page.getByRole("dialog", { name: "Server wechseln", exact: true });

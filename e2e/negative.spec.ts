@@ -64,7 +64,7 @@ test("Doppelklick und Absenden während Theme-Speichern erzeugen nur eine Mutati
 
 test("Serverfehler zeigt Wiederholen, danach lädt das Projekt und Notizen bleiben bedienbar", async ({ page, api, appErrors }) => {
   await page.route("**/api/v1/projects", (route) => route.fulfill({ status: 500, json: { error: { code: "TEST_FAILURE", message: "Testfehler" } } }));
-  await openPage(page, "/projects");
+  await openPage(page, "/files");
   await expect(page.getByRole("alert").filter({ hasText: "Verbindung fehlgeschlagen" })).toBeVisible();
   await page.unroute("**/api/v1/projects");
   await page.getByRole("button", { name: "Erneut versuchen", exact: true }).click();
@@ -79,7 +79,7 @@ test("Löschen und Browser-Zurück zeigt Papierkorb statt leerer oder abgestürz
   await page.getByRole("button", { name: "Weitere Aktionen", exact: true }).click();
   await page.getByRole("menuitem", { name: "In den Papierkorb", exact: true }).click();
   await expect.poll(async () => (await getJson(api, `/notes/${id}`)).note.archived).toBe(true);
-  await openPage(page, "/projects");
+  await openPage(page, "/files");
   await page.goBack();
   await expect(page.getByTestId("notes-workspace")).toBeVisible();
   await openPage(page, `/notizen?note=${id}`);

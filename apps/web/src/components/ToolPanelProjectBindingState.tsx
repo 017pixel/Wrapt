@@ -34,7 +34,7 @@ export function ToolPanelProjectBindingState({
           {projectId ? "Das gespeicherte Projekt ist nicht mehr verfügbar." : "Dieses Werkzeug braucht ein zugeordnetes Projekt."}
         </p>
       </div>
-      <Link className="quiet-button-primary" to="/projects">Projekt auswählen</Link>
+      <Link className="quiet-button-primary" to="/t3-code">In T3 Code öffnen</Link>
     </div>
   );
 }

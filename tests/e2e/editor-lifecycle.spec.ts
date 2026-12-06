@@ -20,8 +20,8 @@ test("erhält Editor-Dokument, Zielordner und ungespeicherte Eingaben bei intern
   const editor = page.frameLocator('iframe[title="Editor"]');
   await editor.getByRole("textbox", { name: "Datei" }).fill("Ungespeicherte Änderung");
   const initial = await page.locator('iframe[title="Editor"]').getAttribute("src");
-  await page.locator('a[href$="/projects"]').first().click();
-  await page.locator('a[href$="/code-editor"]').first().click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).first().click();
+  await page.getByRole("link", { name: "Code-Server", exact: true }).first().click();
   await expect(editor.getByRole("textbox", { name: "Datei" })).toHaveValue("Ungespeicherte Änderung");
   await expect(page.locator('iframe[title="Editor"]')).toHaveAttribute("src", initial!);
   expect(starts).toBe(1);

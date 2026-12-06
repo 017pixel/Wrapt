@@ -3,19 +3,14 @@ import { getJson } from "./server";
 
 export const mainPages = [
   { path: "/", heading: "Dashboard" },
-  { path: "/projects", heading: "Projekte" },
   { path: "/notizen", testId: "notes-workspace" },
-  { path: "/usage", heading: "Nutzung und Limits" },
   { path: "/settings", button: "Design" },
   { path: "/files", listbox: "Dateien und Ordner" },
   { path: "/plugins", heading: "Plugins" },
   { path: "/ki-skills", button: "Neuen Skill anlegen" },
   { path: "/terminal", button: "Terminal öffnen" },
-  { path: "/codex", button: "Codex öffnen" },
-  { path: "/claude", button: "Claude Code öffnen" },
   { path: "/t3-code", embedded: true },
   { path: "/code-editor", embedded: true },
-  { path: "/opencode", embedded: true },
   { path: "/hermes-agent", embedded: true },
 ] as const;
 

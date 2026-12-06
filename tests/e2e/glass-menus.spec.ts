@@ -57,7 +57,7 @@ test("Popup-Motive werden früh dekodiert und beim Öffnen wiederverwendet", asy
     if (request.resourceType() === "image" && request.url().includes("-surface-")) images.push(request.url());
   });
   const changelogResponse = page.waitForResponse((response) => response.url().includes("changelog-night-sky-surface"));
-  await page.goto("/wrapt/projects");
+  await page.goto("/wrapt/");
   const response = await changelogResponse;
   expect((await response.body()).byteLength).toBeLessThan(15_000);
   await expect.poll(() => images.filter((url) => url.includes("hero-notizen-nutzung"))).toHaveLength(1);

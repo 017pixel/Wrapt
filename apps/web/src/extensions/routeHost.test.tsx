@@ -57,7 +57,7 @@ describe("routeHostElements", () => {
     const wildcard = routes.filter((route) => route.props.path === "*");
     expect(wildcard).toHaveLength(1);
 
-    expect(routes.length).toBeGreaterThanOrEqual(20);
+    expect(routes.length).toBe(15);
   });
 
   it("führt den Alias /gallery als Redirect auf die kanonische Dateien-Route", () => {

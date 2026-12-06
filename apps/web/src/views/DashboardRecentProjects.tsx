@@ -1,6 +1,5 @@
 import type { ProjectsResponse } from "@wrapt/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Link } from "react-router";
 import { ProjectIcon } from "../components/icons";
 import { formatRelativeTime } from "../lib/format";
 import { Panel, PanelError, PanelSkeleton, queryMessage } from "./DashboardPanels";
@@ -36,7 +35,6 @@ export function DashboardRecentProjects({
       icon={<ProjectIcon className="h-4 w-4" />}
       name="recent-projects"
       className="dash-recent-projects-panel"
-      meta={<Link to="/projects" className="dash-link">Alle Projekte</Link>}
     >
       {projects.isError && !projects.data ? (
         <PanelError
@@ -58,10 +56,10 @@ export function DashboardRecentProjects({
             <ul className="dash-recent-project-list">
               {recent.map(({ project, activity }) => (
                 <li key={project.id}>
-                  <Link to={`/projects/${project.id}`}>
+                  <div className="dash-recent-project-row">
                     <strong>{project.name}</strong>
                     <small>{activity.source} · {formatRelativeTime(activity.at)}</small>
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>

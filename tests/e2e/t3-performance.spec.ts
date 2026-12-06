@@ -75,16 +75,11 @@ test.describe("T3-Performance", () => {
     });
 
     const routes = [
-      ["Projekte", "/wrapt/projects"],
       ["Dateien", "/wrapt/files"],
       ["KI-Skills", "/wrapt/ki-skills"],
       ["Hermes Agent", "/wrapt/hermes-agent"],
       ["Code-Server", "/wrapt/code-editor"],
       ["Terminal", "/wrapt/terminal"],
-      ["OpenCode", "/wrapt/opencode"],
-      ["Codex", "/wrapt/codex"],
-      ["Claude Code", "/wrapt/claude"],
-      ["Nutzung", "/wrapt/usage"],
       ["Einstellungen", "/wrapt/settings"],
     ] as const;
     const returnToT3 = async () => {

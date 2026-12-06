@@ -38,8 +38,8 @@ test("öffnet echte Dateien, aktualisiert atomare Änderungen und erhält ungesp
   await editor.getByRole("tab", { name: "datei.ts", exact: true }).click();
   await expect(lines).toContainText("Ungespeichert");
   const frame = await page.locator('iframe[title="Editor"]').elementHandle();
-  await page.locator('a[href$="/projects"]').first().click();
-  await page.locator('a[href$="/code-editor"]').first().click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).first().click();
+  await page.getByRole("link", { name: "Code-Server", exact: true }).first().click();
   expect(await frame!.evaluate((element) => element === document.querySelector('iframe[title="Editor"]'))).toBe(true);
   await expect(lines).toContainText("Ungespeichert");
 });

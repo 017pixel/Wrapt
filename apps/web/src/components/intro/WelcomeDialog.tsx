@@ -41,7 +41,7 @@ function DashboardPreview() {
 
 function SidebarPreview() {
   const groups = [
-    { label: "Allgemein", icon: DashboardIcon, rows: ["Dashboard", "Projekte"] },
+    { label: "Allgemein", icon: DashboardIcon, rows: ["Dashboard", "Notizen"] },
     { label: "Werkzeuge", icon: T3CodeIcon, rows: ["T3 Code", "Terminal"] },
     { label: "Account und System", icon: EinstellungenIcon, rows: ["Plugins", "Einstellungen"] },
   ];
@@ -178,7 +178,7 @@ export function WelcomeDialog({ open, onClose, onComplete, onOpenSettings }: Wel
                 <div className="intro-welcome-copy">
                   <p className="intro-kicker">Von Benjamin · 017pixel</p>
                   <StepHeading id={titleId}>Willkommen bei Wrapt.</StepHeading>
-                  <p className="intro-lead">Wrapt ist mein privater Arbeitsplatz im Browser: Projekte, Terminals und Coding-Agenten auf deinem eigenen Server.</p>
+                  <p className="intro-lead">Wrapt ist mein privater Arbeitsplatz im Browser: Terminals, Dateien und Coding-Agenten auf deinem eigenen Server.</p>
                 </div>
               </div>
               <blockquote className="intro-quote">
@@ -197,7 +197,7 @@ export function WelcomeDialog({ open, onClose, onComplete, onOpenSettings }: Wel
               <DashboardPreview />
               <ul className="intro-bullets">
                 <li>Status und Messwerte zeigen, ob Server und Dienste gesund sind.</li>
-                <li>Laufende Arbeit aus Projekten und Agenten erscheint direkt auf dem Dashboard.</li>
+                <li>Laufende Arbeit aus Terminals und Agenten erscheint direkt auf dem Dashboard.</li>
                 <li>Dienste und Nutzung erreichst du mit einem Klick.</li>
               </ul>
               <p className="intro-hint">Kacheln und Bereiche stellst du unter Einstellungen → Navigation zusammen.</p>

@@ -4,14 +4,14 @@ import { persist } from "zustand/middleware";
 export type SidebarSectionKey = "workspace" | "tools" | "footer";
 
 export type PageRouteId =
-  | "dashboard" | "projects"
-  | "t3-code" | "hermes-agent" | "codex" | "opencode" | "claude" | "code-editor" | "terminal" | "files" | "ki-skills"
-  | "notizen" | "plugins" | "usage" | "settings";
+  | "dashboard"
+  | "t3-code" | "hermes-agent" | "code-editor" | "terminal" | "files" | "ki-skills"
+  | "notizen" | "plugins" | "settings";
 
 const allPageRoutes: PageRouteId[] = [
-  "dashboard", "projects",
-  "t3-code", "hermes-agent", "codex", "opencode", "claude", "code-editor", "terminal", "files", "ki-skills",
-  "notizen", "plugins", "usage", "settings",
+  "dashboard",
+  "t3-code", "hermes-agent", "code-editor", "terminal", "files", "ki-skills",
+  "notizen", "plugins", "settings",
 ];
 
 interface SidebarPreferencesState {
@@ -55,15 +55,15 @@ export function migrateSidebarPreferences(persisted: unknown, version = 3) {
   }
   return {
     collapsedSections,
-    hiddenPages: (raw?.hiddenPages ?? []).filter((page) => page !== "workbench"),
-    explicitlyVisibleDefaultPages: (raw?.explicitlyVisibleDefaultPages ?? []).filter((page) => page !== "workbench"),
+    hiddenPages: (raw?.hiddenPages ?? []).filter((page) => page !== "workbench" && (allPageRoutes as string[]).includes(page)),
+    explicitlyVisibleDefaultPages: (raw?.explicitlyVisibleDefaultPages ?? []).filter((page) => page !== "workbench" && (allPageRoutes as string[]).includes(page)),
     navigationOrder: (raw?.navigationOrder ?? []).filter((id) => !id.startsWith("wrapt.orbit.")),
     navigationReorderEnabled: version < 6 ? true : (raw?.navigationReorderEnabled ?? true),
   };
 }
 
-// Alle Einträge bleiben über die Einstellungen aktivierbar.
-const DEFAULT_HIDDEN_PAGES: ReadonlySet<PageRouteId> = new Set<PageRouteId>(["codex", "opencode", "claude"]);
+// Es gibt derzeit keine standardmäßig ausgeblendete Seite.
+const DEFAULT_HIDDEN_PAGES: ReadonlySet<PageRouteId> = new Set<PageRouteId>();
 
 // Ohne die Einstellungen käme man an die Sichtbarkeits-Schalter nicht mehr heran.
 // Diese Seite bleibt deshalb immer erreichbar, egal was im Speicher steht.
@@ -71,7 +71,9 @@ const ALWAYS_VISIBLE_PAGES: ReadonlySet<PageRouteId> = new Set<PageRouteId>(["se
 
 // Ein alter Speicherstand könnte die Einstellungen ausgeblendet haben — hier wieder einsammeln.
 const persistedHiddenPages = (raw: string[] | undefined): Set<string> =>
-  new Set((raw ?? []).filter((page) => page !== "workbench" && !ALWAYS_VISIBLE_PAGES.has(page as PageRouteId)));
+  new Set((raw ?? []).filter((page) => page !== "workbench"
+    && (allPageRoutes as string[]).includes(page)
+    && !ALWAYS_VISIBLE_PAGES.has(page as PageRouteId)));
 
 const defaultHiddenPages = (): Set<string> => new Set(DEFAULT_HIDDEN_PAGES);
 

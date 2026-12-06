@@ -4,9 +4,10 @@ import { createJSONStorage, persist } from "zustand/middleware";
 /**
  * Persönliche Einführung: Willkommensdialog und kurze Tipps pro Seite.
  *
- * Nur Darstellungszustand für genau diesen Browser. `welcomeOpen` ist bewusst
- * flüchtig und wird nicht gespeichert, damit ein Neuladen keinen Dialog
- * aufreißt. Unbekannte oder beschädigte Werte fallen auf die Defaults zurück.
+ * Der dauerhafte Stand wird zwischen den Geräten abgeglichen. `welcomeOpen`
+ * bleibt bewusst flüchtig und wird nicht gespeichert, damit ein Neuladen
+ * keinen Dialog aufreißt. Unbekannte oder beschädigte Werte fallen auf die
+ * Defaults zurück.
  */
 
 export const INTRO_STORAGE_KEY = "wrapt.intro.v1";

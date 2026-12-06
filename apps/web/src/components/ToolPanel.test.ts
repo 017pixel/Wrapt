@@ -127,7 +127,7 @@ describe("fehlende Projektzuordnung", () => {
     const panel = { id: "panel-code-server", type: "code-server", projectId: null, reloadKey: 0 } satisfies Panel;
     render(createElement(ToolPanel, { panel, project: undefined, isFocused: true }));
     expect(screen.getByText("Projektzuordnung fehlt")).not.toBeNull();
-    expect(screen.getByRole("link", { name: "Projekt auswählen" }).getAttribute("href")).toBe("/projects");
+    expect(screen.getByRole("link", { name: "In T3 Code öffnen" }).getAttribute("href")).toBe("/t3-code");
   });
 });
 

@@ -1,15 +1,11 @@
-import { legacyCliPageRouteOwners } from "./legacyCliPageRoutes";
 import {
   loadFileManager,
   loadHermes,
-  loadProjectDetail,
-  loadProjects,
   loadPlugins,
   loadSettings,
   loadSkillEditor,
   loadTerminal,
   loadToolRoute,
-  loadUsage,
 } from "../lib/routeModules";
 import { pageRouteRegistry, type PageRouteRegistry } from "./pageRouteRegistry";
 import { hasHostCapability } from "../lib/hostCapabilities";
@@ -23,7 +19,7 @@ export const legacyPageRouteOwners: readonly LegacyPageRouteOwner[] =
         page: {
           id: "wrapt.dashboard.page.main",
           title: "Dashboard",
-          description: "Server, Dienste und Projekte",
+          description: "Server, Dienste und laufende Arbeit",
         },
         route: standardRoute(
           "wrapt.dashboard.route.main",
@@ -33,40 +29,6 @@ export const legacyPageRouteOwners: readonly LegacyPageRouteOwner[] =
         ),
         pageRuntime: eagerPageRuntime("Dashboard"),
         routeRuntime: routeRuntime(),
-      },
-    ]),
-    owner("wrapt.projects", [
-      {
-        page: {
-          id: "wrapt.projects.page.list",
-          title: "Projekte",
-          description: "Konfigurierte Projektordner",
-        },
-        route: standardRoute(
-          "wrapt.projects.route.list",
-          "wrapt.projects.page.list",
-          "/projects",
-          { mobileNavigation: true },
-        ),
-        pageRuntime: lazyPageRuntime("projects", "Projects", loadProjects),
-        routeRuntime: routeRuntime("/projects"),
-      },
-      {
-        page: {
-          id: "wrapt.projects.page.detail",
-          title: "Projektdetail",
-        },
-        route: standardRoute(
-          "wrapt.projects.route.detail",
-          "wrapt.projects.page.detail",
-          "/projects/:projectId",
-        ),
-        pageRuntime: lazyPageRuntime(
-          "project-detail",
-          "ProjectDetail",
-          loadProjectDetail,
-        ),
-        routeRuntime: routeRuntime("/projects/"),
       },
     ]),
     owner("wrapt.files", [
@@ -178,23 +140,6 @@ export const legacyPageRouteOwners: readonly LegacyPageRouteOwner[] =
         routeRuntime: routeRuntime("/plugins/view/"),
       },
     ]),
-    owner("wrapt.usage", [
-      {
-        page: {
-          id: "wrapt.usage.page.main",
-          title: "Nutzung",
-          description: "Codex und OpenCode Go",
-        },
-        route: standardRoute(
-          "wrapt.usage.route.main",
-          "wrapt.usage.page.main",
-          "/usage",
-          { mobileNavigation: true },
-        ),
-        pageRuntime: lazyPageRuntime("usage", "Usage", loadUsage),
-        routeRuntime: routeRuntime("/usage"),
-      },
-    ]),
     owner("wrapt.t3-code", [
       {
         page: {
@@ -293,7 +238,6 @@ export const legacyPageRouteOwners: readonly LegacyPageRouteOwner[] =
         routeRuntime: routeRuntime("/terminal"),
       },
     ]),
-    ...legacyCliPageRouteOwners,
   ]);
 
 /** Die bisherigen LocalStorage-IDs bleiben bis zur Preferences-Migration lesbar. */

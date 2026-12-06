@@ -27,11 +27,6 @@ describe("deriveViewPresence", () => {
   });
 
   it("meldet den aktiven Terminal-Tab beziehungsweise den URL-Parameter", () => {
-    const areas = { "codex-standalone": { activeTabId: "laufzeit-1", tabs: [{ id: "laufzeit-1" }, { id: "laufzeit-2" }] } };
-    expect(deriveViewPresence("/codex", "", null, null, areas, noPanels, {}))
-      .toEqual([{ source: "codex", sessionId: "laufzeit-1" }]);
-    expect(deriveViewPresence("/claude", "", null, null, emptyAreas, noPanels, {}))
-      .toEqual([{ source: "claude", sessionId: null }]);
     expect(deriveViewPresence("/terminal", "", null, null, { standalone: { activeTabId: "laufzeit-9", tabs: [{ id: "laufzeit-9" }] } }, noPanels, {}))
       .toEqual([{ source: "terminal", sessionId: "laufzeit-9" }]);
     expect(deriveViewPresence("/terminal", "?kind=claude&session=sitzung-9", null, null, emptyAreas, noPanels, {}))
@@ -39,7 +34,7 @@ describe("deriveViewPresence", () => {
   });
 
   it("meldet in allen übrigen Ansichten ohne Panels keine Sicht", () => {
-    for (const route of ["/", "/files", "/settings", "/usage", "/projects", "/code-editor", "/opencode"]) {
+    for (const route of ["/", "/files", "/settings", "/projects", "/code-editor", "/codex", "/claude", "/opencode"]) {
       expect(deriveViewPresence(route, "", null, null, emptyAreas, noPanels, {})).toEqual([]);
     }
   });

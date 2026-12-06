@@ -11,12 +11,11 @@ import { codeServerState } from "../lib/codeServerAvailability";
 import { useEditorRuntime } from "../components/editor/runtime";
 import heroKonfigurierenBackground from "../assets/dashboard-artwork/hero-konfigurieren-surface.webp";
 
-type ProjectPanelType = "t3-code" | "code-server" | "opencode";
+type ProjectPanelType = "t3-code" | "code-server";
 
 function supportsTool(project: Project, type: ProjectPanelType) {
   if (type === "t3-code") return project.links.t3Code !== null;
-  if (type === "code-server") return project.links.codeServer !== null;
-  return project.availability === "available";
+  return project.links.codeServer !== null;
 }
 
 function SingleTool({ type }: { type: ProjectPanelType }) {
@@ -29,9 +28,7 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
   const projects = data?.projects ?? [];
   const selected = projects.find((project) => project.id === selectedProjectId);
   const availableProjects = projects.filter((candidate) => supportsTool(candidate, type));
-  const project = type === "opencode"
-    ? undefined
-    : (selected && supportsTool(selected, type) ? selected : availableProjects[0]);
+  const project = selected && supportsTool(selected, type) ? selected : availableProjects[0];
   const codeServerMode = services.data?.services.find((service) => service.id === "code-server")?.mode ?? "external";
   // Tiefenlink aus einer Benachrichtigung: `/t3-code?thread=…&env=…` öffnet
   // das T3-Panel mit genau diesem Thread statt der Proxy-Vollseite. Die
@@ -61,15 +58,15 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
   }, [routeActive, t3Path, type]);
 
   if (isLoading) return <div className="flex h-full items-center justify-center text-sm text-muted">Lädt…</div>;
-  if (!project && type !== "opencode") {
+  if (!project) {
     return (
       <EmptyState
         artwork={heroKonfigurierenBackground}
         title="Kein passendes Projekt"
         description="Für dieses Werkzeug ist momentan kein verfügbares Projekt konfiguriert."
         action={(
-          <button type="button" className="quiet-button-primary" onClick={() => navigate("/projects")}>
-            Projekte öffnen
+          <button type="button" className="quiet-button-primary" onClick={() => navigate("/t3-code")}>
+            T3 Code öffnen
           </button>
         )}
       />
@@ -95,5 +92,4 @@ function SingleTool({ type }: { type: ProjectPanelType }) {
 }
 
 export function T3Code() { return <SingleTool type="t3-code" />; }
-export function OpenCodeWeb() { return <SingleTool type="opencode" />; }
 export function CodeEditor() { return <SingleTool type="code-server" />; }

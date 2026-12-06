@@ -32,34 +32,27 @@ test("beginnt Werkzeuginhalte direkt am oberen Rand der Hauptfläche", async ({ 
   expect(contentBox!.height).toBeCloseTo(mainBox!.height, 0);
 });
 
-test("öffnet Schnellaktionen auf freien Bereichen der Shell", async ({ page }) => {
+test("öffnet auf freien Bereichen der Shell kein eigenes Rechtsklick-Menü", async ({ page }) => {
   await page.goto("/wrapt/files");
-  const menu = page.locator('.global-context-menu[data-surface="host.context-menu.empty"]');
+  const menu = page.locator(".global-context-menu");
   const main = page.locator("#main-content");
   await expect(main).toBeVisible();
   await main.click({ button: "right", position: { x: 20, y: 20 } });
-  await expect(menu).toBeVisible();
-  await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 
   const statusBar = page.locator(".status-bar");
   await expect(statusBar).toBeVisible();
   await statusBar.click({ button: "right", position: { x: 10, y: 20 } });
-  await expect(menu).toBeVisible();
-  await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 });
 
-test("öffnet Schnellaktionen im freien Bereich der linken Sidebar", async ({ page }) => {
+test("öffnet im freien Bereich der linken Sidebar kein eigenes Rechtsklick-Menü", async ({ page }) => {
   await page.goto("/wrapt/files");
   await page.getByRole("button", { name: "Allgemein einklappen" }).click();
   await page.getByRole("button", { name: "Werkzeuge einklappen" }).click();
 
-  const menu = page.locator('.global-context-menu[data-surface="host.context-menu.empty"]');
   await page.locator(".sidebar-scroll").click({ button: "right", position: { x: 120, y: 300 } });
-  await expect(menu).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveCount(0);
+  await expect(page.locator(".global-context-menu")).toHaveCount(0);
 });
 
 test("zeigt Plugin-Topbar und globale Werkzeugaktionen nirgends", async ({ page }) => {

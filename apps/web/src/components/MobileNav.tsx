@@ -236,7 +236,6 @@ function NavigationLink({ item }: { item: OwnedNavigationItem }) {
         openGlobalContextMenu(event, {
           surface: "host.context-menu.tool",
           title: label,
-          quickActionToolId: item.contributionId,
           actions: [
             { id: hostContextMenuId("tool.open"), icon: Icon ? <Icon className="h-4 w-4" /> : undefined, onSelect: () => navigate(to) },
             { id: hostContextMenuId("tool.new-tab"), onSelect: () => window.open(to, "_blank", "noopener,noreferrer") },

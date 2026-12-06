@@ -50,10 +50,10 @@ describe("Einführungs-Präferenzen", () => {
   });
 
   it("schaltet Seitentipps ab, ohne gesehene Seiten zu verlieren", () => {
-    useIntroPreferences.getState().markPageSeen("/usage");
+    useIntroPreferences.getState().markPageSeen("/notizen");
     useIntroPreferences.getState().setPageTipsEnabled(false);
     expect(useIntroPreferences.getState().pageTipsEnabled).toBe(false);
-    expect(useIntroPreferences.getState().seenPages).toEqual(["/usage"]);
+    expect(useIntroPreferences.getState().seenPages).toEqual(["/notizen"]);
   });
 
   it("persistiert keine flüchtigen Dialogzustände", async () => {

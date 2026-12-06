@@ -50,12 +50,6 @@ export function deriveViewPresence(
     const activeTab = area?.tabs.find((tab) => tab.id === area.activeTabId) ?? null;
     items.push({ source, sessionId: activeTab?.id ?? params.get("session") });
   }
-  if (pathname === "/codex" || pathname === "/claude") {
-    const source = pathname === "/codex" ? "codex" : "claude";
-    const area = terminalAreas[`${source}-standalone`];
-    const activeTab = area?.tabs.find((tab) => tab.id === area.activeTabId) ?? null;
-    items.push({ source, sessionId: activeTab?.id ?? params.get("session") });
-  }
   for (const panel of visiblePanelsList) {
     if (panel.type === "t3-code") {
       const threadId = panelT3Threads[panel.id] ?? null;

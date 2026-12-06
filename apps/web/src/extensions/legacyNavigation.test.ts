@@ -14,7 +14,7 @@ const expectedGroups: ReadonlyArray<{
 }> = [
   {
     group: "workspace",
-    labels: ["Dashboard", "Projekte"],
+    labels: ["Dashboard"],
   },
   {
     group: "tools",
@@ -23,32 +23,24 @@ const expectedGroups: ReadonlyArray<{
       "Hermes Agent",
       "Code-Server",
       "Terminal",
-      "OpenCode",
-      "Codex",
-      "Claude Code",
       "Dateien",
       "KI-Skills",
     ],
   },
   {
     group: "account",
-    labels: ["Plugins", "Nutzung", "Einstellungen"],
+    labels: ["Plugins", "Einstellungen"],
   },
 ];
 
 const expectedPaths: ReadonlyArray<readonly [string, string]> = [
   ["Dashboard", "/"],
-  ["Projekte", "/projects"],
   ["T3 Code", "/t3-code"],
   ["Hermes Agent", "/hermes-agent"],
   ["Code-Server", "/code-editor"],
   ["Terminal", "/terminal"],
-  ["OpenCode", "/opencode"],
-  ["Codex", "/codex"],
-  ["Claude Code", "/claude"],
   ["Dateien", "/files"],
   ["KI-Skills", "/ki-skills"],
-  ["Nutzung", "/usage"],
   ["Einstellungen", "/settings"],
 ];
 
@@ -62,7 +54,7 @@ describe("legacyNavigation", () => {
   beforeEach(() => applyHostCapabilities({ opencodeWeb: true, hermes: true }));
 
   it("registriert genau einen Built-in pro bisheriger Navigationsfläche", () => {
-    expect(legacyNavigationOwners).toHaveLength(14);
+    expect(legacyNavigationOwners).toHaveLength(9);
   });
 
   it("bildet Gruppen, Reihenfolge und Labels der bisherigen Navigation exakt ab", () => {
@@ -99,28 +91,13 @@ describe("legacyNavigation", () => {
     registerLegacyNavigation(registry);
     const snapshot = registry.getSnapshot();
 
-    expect(snapshot.items).toHaveLength(14);
+    expect(snapshot.items).toHaveLength(9);
     for (const item of snapshot.items) {
       expect(item.value.contribution.id).toBe(`${item.ownerId}.navigation.main`);
       expect(item.value.runtime.icon).toBeTypeOf("function");
       expect(item.value.runtime.legacyVisibilityKey).toBeTypeOf("string");
       expect(item.value.route.path.startsWith("/")).toBe(true);
     }
-  });
-
-  it("hält die Standard-Sichtbarkeit der CLI-Flächen konsistent zur Persistenz", () => {
-    const { registry } = buildIsolatedRegistry();
-    registerLegacyNavigation(registry);
-    const snapshot = registry.getSnapshot();
-
-    const byLabel = new Map(
-      snapshot.items.map((item) => [item.value.contribution.label, item.value.contribution]),
-    );
-    expect(byLabel.get("Codex")?.visibleByDefault).toBe(false);
-    expect(byLabel.get("OpenCode")?.visibleByDefault).toBe(true);
-    expect(byLabel.get("Claude Code")?.visibleByDefault).toBe(false);
-    expect(byLabel.get("Dashboard")?.visibleByDefault).toBe(true);
-    expect(byLabel.get("Einstellungen")?.visibleByDefault).toBe(true);
   });
 
   it("führt Navigation- und Route-Metadaten aus einer Quelle zusammen", () => {
@@ -133,15 +110,6 @@ describe("legacyNavigation", () => {
       expect(item.value.route.prefetch).toBe(route?.value.contribution.prefetch);
       expect(item.value.route.mobileNavigation).toBe(true);
     }
-  });
-
-  it("registriert OpenCode Web ohne Serverfreigabe weder Navigation noch Route", () => {
-    applyHostCapabilities({ opencodeWeb: false, hermes: true });
-    const { registry, routes } = buildIsolatedRegistry();
-    registerLegacyNavigation(registry);
-
-    expect(registry.getSnapshot().items.some((item) => item.ownerId === "wrapt.opencode")).toBe(false);
-    expect(routes.matchRoute("/opencode")).toBeUndefined();
   });
 
   it("lässt Hermes ohne Serverfreigabe vollständig weg", () => {

@@ -1,14 +1,9 @@
 import type { ComponentType } from "react";
 import {
-  ClaudeCodeIcon,
   CodeServerIcon,
-  CodexIcon,
   ExtensionsIcon,
   FinderIcon,
   HermesIcon,
-  NutzungIcon,
-  OpenCodeIcon,
-  ProjekteIcon,
   SkillsIcon,
   T3CodeIcon,
   TerminalIcon,
@@ -37,17 +32,6 @@ export interface PageTip {
 }
 
 export const pageTips: Record<string, PageTip> = {
-  "/projects": {
-    path: "/projects",
-    title: "Deine Projekte an einem Ort.",
-    lead: "Jedes Projekt bündelt Ordner, Werkzeuge und Agenten an einer Stelle.",
-    bullets: [
-      "Wähle ein Projekt und öffne danach direkt den passenden Agenten.",
-      "Neue Ordner unter deinem Projektstamm erscheinen automatisch.",
-      "Werkzeuge startest du direkt aus der Projektkarte.",
-    ],
-    icon: ProjekteIcon,
-  },
   "/t3-code": {
     path: "/t3-code",
     title: "T3 Code für den großen Zusammenhang.",
@@ -93,38 +77,6 @@ export const pageTips: Record<string, PageTip> = {
     ],
     icon: TerminalIcon,
   },
-  "/opencode": {
-    path: "/opencode",
-    title: "OpenCode im Browser.",
-    lead: "Die offizielle OpenCode-Weboberfläche läuft direkt in Wrapt.",
-    bullets: [
-      "Wähle das Projekt, in dem OpenCode arbeiten soll.",
-      "Chat, Sitzungen und Aufgaben liegen in der offiziellen Oberfläche.",
-    ],
-    icon: OpenCodeIcon,
-  },
-  "/codex": {
-    path: "/codex",
-    title: "Codex für klare Aufgaben.",
-    lead: "Beschreibe die Änderung, und Codex arbeitet sie im Projektordner ab.",
-    bullets: [
-      "Starte mit einer kleinen, klar umrissenen Aufgabe.",
-      "Prüfe den Diff, bevor du ihn übernimmst.",
-      "Jede Sitzung gehört zu genau einem Projekt.",
-    ],
-    icon: CodexIcon,
-  },
-  "/claude": {
-    path: "/claude",
-    title: "Claude Code für längere Strecken.",
-    lead: "Claude Code eignet sich für Umbauten, bei denen viele Dateien zusammenspielen.",
-    bullets: [
-      "Beschreibe das Ziel und die Grenzen der Aufgabe.",
-      "Lass dir den Plan zeigen, bevor der Agent Dateien ändert.",
-      "Am Ende zählt der geprüfte Diff, nicht die Zusammenfassung.",
-    ],
-    icon: ClaudeCodeIcon,
-  },
   "/files": {
     path: "/files",
     title: "Dateien ohne Umweg.",
@@ -167,16 +119,6 @@ export const pageTips: Record<string, PageTip> = {
       "Neue Seiten, Panels und Werkzeuge erscheinen automatisch in der Oberfläche.",
     ],
     icon: ExtensionsIcon,
-  },
-  "/usage": {
-    path: "/usage",
-    title: "Nutzung im Blick.",
-    lead: "Sieh nach, wie viel Spielraum deine Konten und Dienste noch haben.",
-    bullets: [
-      "Limits und Reset-Zeiten werden je Konto zusammengefasst.",
-      "Die Ansicht merkt sich deine Darstellung.",
-    ],
-    icon: NutzungIcon,
   },
 };
 

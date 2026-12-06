@@ -63,16 +63,16 @@ describe("Einführungs-Host", () => {
 
   it("zeigt einen Seitentipp genau einmal pro Browser", () => {
     resetStore({ welcomeSeen: true });
-    const first = renderAt("/projects");
+    const first = renderAt("/t3-code");
 
-    expect(screen.getByRole("dialog", { name: pageTips["/projects"]!.title })).toBeInTheDocument();
-    expect(useIntroPreferences.getState().seenPages).toContain("/projects");
+    expect(screen.getByRole("dialog", { name: pageTips["/t3-code"]!.title })).toBeInTheDocument();
+    expect(useIntroPreferences.getState().seenPages).toContain("/t3-code");
 
     fireEvent.click(screen.getByRole("button", { name: "Seitentipp schließen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     first.unmount();
 
-    renderAt("/projects");
+    renderAt("/t3-code");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -95,30 +95,15 @@ describe("Einführungs-Host", () => {
 
   it("kündigt den Seitentipp über eine dauerhafte Live-Region an", () => {
     resetStore({ welcomeSeen: true });
-    renderAt("/projects");
+    renderAt("/t3-code");
 
     const live = document.querySelector('p[aria-live="polite"]');
-    expect(live).toHaveTextContent(`Tipp: ${pageTips["/projects"]!.title}`);
-  });
-
-  it("zeigt den Projekte-Tipp auch auf einer Projekt-Unterseite", () => {
-    resetStore({ welcomeSeen: true });
-    renderAt("/projects/team");
-
-    expect(screen.getByRole("dialog", { name: pageTips["/projects"]!.title })).toBeInTheDocument();
-    expect(useIntroPreferences.getState().seenPages).toContain("/projects");
-  });
-
-  it("zeigt den Projekte-Tipp auch bei einem abschließenden Schrägstrich", () => {
-    resetStore({ welcomeSeen: true });
-    renderAt("/projects/");
-
-    expect(screen.getByRole("dialog", { name: pageTips["/projects"]!.title })).toBeInTheDocument();
+    expect(live).toHaveTextContent(`Tipp: ${pageTips["/t3-code"]!.title}`);
   });
 
   it("zeigt keinen Seitentipp, wenn sie abgeschaltet sind", () => {
     resetStore({ welcomeSeen: true, pageTipsEnabled: false });
-    renderAt("/projects");
+    renderAt("/t3-code");
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(useIntroPreferences.getState().seenPages).toEqual([]);
