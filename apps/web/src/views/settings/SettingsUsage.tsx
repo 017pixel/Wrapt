@@ -1,6 +1,12 @@
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { UsageMonitoring, UsageProviderId } from "@wrapt/contracts";
+import {
+  defaultContextMenuConfig,
+  type ContextMenuConfig,
+  type ContextMenuConfigResponse,
+  type UsageMonitoring,
+  type UsageProviderId,
+} from "@wrapt/contracts";
 import { Card } from "../../components/Card";
 import { apiClient } from "../../lib/apiClient";
 import { wraptQueries } from "../../lib/queryOptions";
@@ -15,10 +21,15 @@ const usageMonitoringOrder: UsageProviderId[] = ["opencode", "codex", "claude"];
 
 export function SettingsUsage() {
   return (
-    <div id="settings-usage">
+    <div id="settings-usage" className="settings-stack">
       <Card title="Limitüberwachung">
         <UsageControls />
       </Card>
+      <div id="settings-statusbar">
+        <Card title="Statusleiste">
+          <StatusBarFontSize />
+        </Card>
+      </div>
     </div>
   );
 }
@@ -27,19 +38,18 @@ function UsageControls() {
   const queryClient = useQueryClient();
   const monitoring = useQuery(wraptQueries.usageMonitoring());
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const current = monitoring.data?.monitoring;
 
   const save = async (next: UsageMonitoring) => {
     setSaving(true);
-    setMessage("");
+    setError("");
     try {
       const response = await apiClient.saveUsageMonitoring(next);
       if (response) queryClient.setQueryData(wraptQueries.usageMonitoring().queryKey, response);
-      setMessage("Die Limitüberwachung wurde gespeichert.");
       void queryClient.invalidateQueries({ queryKey: ["usage"] });
     } catch {
-      setMessage("Die Limitüberwachung konnte nicht gespeichert werden.");
+      setError("Die Limitüberwachung konnte nicht gespeichert werden.");
     } finally {
       setSaving(false);
     }
@@ -76,8 +86,82 @@ function UsageControls() {
           </span>
         </button>
       ))}
-      {message ? <p className="text-[12px] text-muted" role="status">{message}</p> : null}
+      {error ? <p className="text-[12px] text-bad" role="alert">{error}</p> : null}
     </div>
     )}</QueryBoundary>
+  );
+}
+
+/**
+ * Die Schriftgröße gehört zur Limit-Anzeige der Statusleiste. Sie wird erst
+ * beim Loslassen oder Verlassen des Reglers gespeichert, damit ein Ziehen
+ * nicht pro Pixel eine eigene Anfrage auslöst.
+ */
+function StatusBarFontSize() {
+  const queryClient = useQueryClient();
+  const configQuery = useQuery(wraptQueries.contextMenu());
+  const config = configQuery.data?.contextMenu ?? defaultContextMenuConfig;
+  const [draft, setDraft] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const savingRef = useRef(false);
+  const value = draft ?? config.statusBar.fontSizePx;
+  const progress = Math.min(100, Math.max(0, ((value - 10) / 10) * 100));
+
+  const save = async (fontSizePx: number) => {
+    if (savingRef.current) return;
+    const current = queryClient.getQueryData<ContextMenuConfigResponse>(wraptQueries.contextMenu().queryKey)?.contextMenu ?? config;
+    if (fontSizePx === current.statusBar.fontSizePx) {
+      setDraft(null);
+      return;
+    }
+    const next: ContextMenuConfig = {
+      ...current,
+      statusBar: { ...current.statusBar, fontSizePx },
+    };
+    savingRef.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await apiClient.saveContextMenu(next);
+      if (response) queryClient.setQueryData<ContextMenuConfigResponse>(wraptQueries.contextMenu().queryKey, response);
+    } catch {
+      setError("Die Schriftgröße konnte nicht gespeichert werden.");
+    } finally {
+      savingRef.current = false;
+      setDraft(null);
+      setSaving(false);
+    }
+  };
+
+  const commit = () => {
+    if (draft === null) return;
+    void save(draft);
+  };
+
+  return (
+    <div className="statusbar-font-size" aria-busy={saving}>
+      <label htmlFor="statusbar-font-size">Schriftgröße</label>
+      <div>
+        <input
+          id="statusbar-font-size"
+          type="range"
+          min={10}
+          max={20}
+          step={1}
+          value={value}
+          style={{ "--statusbar-font-size-progress": `${progress}%` } as CSSProperties}
+          disabled={configQuery.isPending || saving}
+          onChange={(event) => setDraft(Number(event.target.value))}
+          onPointerUp={commit}
+          onPointerCancel={commit}
+          onKeyUp={commit}
+          onBlur={commit}
+          aria-label="Statusleisten-Schriftgröße"
+        />
+        <output htmlFor="statusbar-font-size">{value}px</output>
+      </div>
+      {error ? <p role="alert">{error}</p> : null}
+    </div>
   );
 }

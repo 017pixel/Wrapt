@@ -30,6 +30,28 @@ describe("visibleStatusBarProviders", () => {
     expect(visibleStatusBarProviders(undefined).map((provider) => provider.providerId)).toEqual(["codex", "opencode", "claude"]);
   });
 
+  it("blendet einen deaktivierten Anbieter sofort aus, auch wenn die Nutzungsdaten noch alt sind", () => {
+    expect(visibleStatusBarProviders(
+      [
+        { providerId: "codex", status: "available" },
+        { providerId: "opencode", status: "available" },
+        { providerId: "claude", status: "available" },
+      ],
+      { codex: true, opencode: true, claude: false },
+    ).map((provider) => provider.providerId)).toEqual(["codex", "opencode"]);
+  });
+
+  it("zeigt einen neu aktivierten Anbieter sofort, auch wenn die Nutzungsdaten ihn noch als deaktiviert führen", () => {
+    expect(visibleStatusBarProviders(
+      [
+        { providerId: "codex", status: "available" },
+        { providerId: "opencode", status: "available" },
+        { providerId: "claude", status: "disabled" },
+      ],
+      { codex: true, opencode: true, claude: true },
+    ).map((provider) => provider.providerId)).toEqual(["codex", "opencode", "claude"]);
+  });
+
   it("returns no limit entries when every provider is disabled", () => {
     expect(visibleStatusBarProviders([
       { providerId: "codex", status: "disabled" },

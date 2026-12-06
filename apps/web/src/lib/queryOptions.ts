@@ -1,5 +1,5 @@
 import { queryPollingInterval } from "./queryPolicy";
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { usageRefreshIntervalMs } from "./usage";
 import type { NoteSearchQuery } from "@wrapt/contracts";
 import { apiClient } from "./apiClient";
@@ -15,10 +15,6 @@ export const wraptQueries = {
     queryOptions({ queryKey: ["system", "mascot"], queryFn: ({ signal }) => apiClient.getMascot(signal), staleTime: Infinity }),
   restartStatus: () =>
     queryOptions({ queryKey: ["system", "restart-status"], queryFn: ({ signal }) => apiClient.restartStatus(signal), refetchInterval: queryPollingInterval(25_000), staleTime: 5_000 }),
-  codexResetHistory: () =>
-    queryOptions({ queryKey: ["system", "codex-reset-history"], queryFn: ({ signal }) => apiClient.codexResetHistory(signal), staleTime: 60_000 }),
-  codexResetHistorySettings: () =>
-    queryOptions({ queryKey: ["system", "codex-reset-history", "settings"], queryFn: ({ signal }) => apiClient.codexResetHistorySettings(signal), staleTime: 15_000 }),
   health: (refetchInterval = 5_000) =>
     queryOptions({ queryKey: ["health"], queryFn: ({ signal }) => apiClient.health(signal), refetchInterval: queryPollingInterval(refetchInterval) }),
   hermesSettings: () =>
@@ -97,10 +93,7 @@ export const wraptQueries = {
     }),
   // Zeitraumgebundene Zahlen zeigen beim Wechsel keinen alten Cachewert unter
   // dem neuen Filter. Die QueryBoundary zeigt stattdessen den Ladezustand.
-  usageDashboard: (range: string, refetchInterval = 60_000) => queryOptions({ queryKey: ["usage", "dashboard", range], queryFn: ({signal}) => apiClient.usageDashboard(range, signal), refetchInterval: queryPollingInterval(refetchInterval), staleTime: 30_000 }),
-  usageTimeline: (refetchInterval = 30_000) => queryOptions({ queryKey: ["usage", "timeline"], queryFn: ({signal}) => apiClient.usageTimeline(signal), refetchInterval: queryPollingInterval(refetchInterval), staleTime: 15_000, placeholderData: keepPreviousData }),
-  accounts: () => queryOptions({ queryKey: ["accounts"], queryFn: ({signal}) => apiClient.accounts(signal), staleTime: 15_000 }),
-  discoveredAccounts: () => queryOptions({ queryKey: ["accounts", "discovered"], queryFn: ({signal}) => apiClient.discoverAccounts(signal), staleTime: 15_000 }),
+  usageDashboard: (refetchInterval = 60_000) => queryOptions({ queryKey: ["usage", "dashboard"], queryFn: ({signal}) => apiClient.usageDashboard(signal), refetchInterval: queryPollingInterval(refetchInterval), staleTime: 30_000 }),
   notesList: () => queryOptions({ queryKey: ["notes", "list"], queryFn: ({ signal }) => apiClient.notes(signal), staleTime: 2_000 }),
   note: (noteId: string) => queryOptions({
     queryKey: ["notes", "detail", noteId],

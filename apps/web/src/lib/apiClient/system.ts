@@ -1,8 +1,6 @@
 import {
   dashboardConfigSchema,
   appearanceResponseSchema,
-  codexResetHistoryResponseSchema,
-  codexResetHistorySettingsResponseSchema,
   contextMenuConfigResponseSchema,
   healthResponseSchema,
   hermesSettingsResponseSchema,
@@ -38,9 +36,6 @@ export const systemApi = {
   saveContextMenu: (contextMenu: ContextMenuConfig) => mutate("/system/context-menu", "PUT", contextMenuConfigResponseSchema, { contextMenu }),
   getMascot: (signal?: AbortSignal) => request("/system/mascot", mascotConfigResponseSchema, signal),
   saveMascot: (mascot: MascotConfig) => mutate("/system/mascot", "PUT", mascotConfigResponseSchema, { mascot }),
-  codexResetHistory: (signal?: AbortSignal) => request("/system/codex-reset-history", codexResetHistoryResponseSchema, signal),
-  codexResetHistorySettings: (signal?: AbortSignal) => request("/system/codex-reset-history/settings", codexResetHistorySettingsResponseSchema, signal),
-  saveCodexResetHistorySettings: (settings: { enabled: boolean }) => mutate("/system/codex-reset-history/settings", "PUT", codexResetHistorySettingsResponseSchema, settings),
   readiness: (signal?: AbortSignal) => request("/health/readiness", readinessResponseSchema, signal),
   operationalMetrics: (signal?: AbortSignal) => request("/system/operational-metrics", operationalMetricsSchema, signal),
   restartSystem: (target: RestartTarget) => mutate("/system/restart", "POST", restartResponseSchema, { target }),

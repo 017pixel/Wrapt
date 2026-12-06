@@ -121,11 +121,11 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
   {
     id: "context-menu",
     title: "Rechtsklick-Menüs",
-    description: "Kontextmenüs, Schnellaktionen und Statusleiste konfigurieren",
+    description: "Kontextmenüs global und je Bereich schalten",
     category: "Rechtsklick",
     tab: "rechtsklick",
     anchor: "settings-context-menu",
-    aliases: ["Kontextmenü", "Context Menu", "Rechtsklick", "Schnellaktionen", "Statusleiste"],
+    aliases: ["Kontextmenü", "Context Menu", "Rechtsklick"],
   },
   {
     id: "notifications",
@@ -193,11 +193,20 @@ export const settingsSearchCatalog: readonly SettingsSearchEntry[] = [
   {
     id: "usage",
     title: "Limitüberwachung",
-    description: "Limits und Warnungen je Werkzeug verwalten",
-    category: "Nutzung & Limits",
+    description: "Limitüberwachung je Werkzeug ein- und ausschalten",
+    category: "Werkzeuge",
     tab: "werkzeuge",
     anchor: "settings-usage",
     aliases: ["Nutzung", "Usage", "Quoten", "Kontingent", "Token", "Kosten", "Limit"],
+  },
+  {
+    id: "statusbar",
+    title: "Statusleiste",
+    description: "Schriftgröße der Limit-Anzeige anpassen",
+    category: "Werkzeuge",
+    tab: "werkzeuge",
+    anchor: "settings-statusbar",
+    aliases: ["Statusleiste", "Schriftgröße", "Schrift", "Limits", "Anzeige"],
   },
   {
     id: "workspaces",

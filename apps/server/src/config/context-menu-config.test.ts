@@ -29,8 +29,27 @@ describe("Rechtsklick-Konfiguration", () => {
   it("ergänzt bei bestehenden Configs sichere Defaults", () => {
     expect(readContextMenuConfig(createConfigDirectory(false))).toEqual({
       enabled: true,
-      quickActions: { mode: "auto", manual: [] },
       surfaces: {},
+      statusBar: { fontSizePx: 12, alwaysShowLimits: false },
+    });
+  });
+
+  it("verwirft entfernte Schnellaktionen und die frühere freie Fläche", () => {
+    const directory = createConfigDirectory(true);
+    const file = join(directory, "wrapt.local.json");
+    const config = JSON.parse(readFileSync(file, "utf8")) as {
+      contextMenu: Record<string, unknown>;
+    };
+    config.contextMenu.quickActions = { mode: "manual", manual: ["wrapt.files.navigation.main"] };
+    config.contextMenu.surfaces = {
+      "host.context-menu.empty": { enabled: false },
+      "host.context-menu.file": { enabled: false },
+    };
+    writeFileSync(file, JSON.stringify(config), "utf8");
+
+    expect(readContextMenuConfig(directory)).toEqual({
+      enabled: true,
+      surfaces: { "host.context-menu.file": { enabled: false } },
       statusBar: { fontSizePx: 12, alwaysShowLimits: false },
     });
   });
@@ -39,7 +58,6 @@ describe("Rechtsklick-Konfiguration", () => {
     const directory = createConfigDirectory(false);
     persistContextMenuConfig(directory, {
       enabled: false,
-      quickActions: { mode: "manual", manual: ["wrapt.files.navigation.main"] },
       surfaces: { "host.context-menu.file": { enabled: false } },
       statusBar: { fontSizePx: 15, alwaysShowLimits: true },
     });
@@ -57,7 +75,6 @@ describe("Rechtsklick-Konfiguration", () => {
     const directory = createConfigDirectory(false);
     expect(() => persistContextMenuConfig(directory, {
       enabled: true,
-      quickActions: { mode: "auto", manual: [] },
       surfaces: { "host.context-menu.unknown": { enabled: false } },
       statusBar: { fontSizePx: 21, alwaysShowLimits: false },
     } as never)).toThrowError();

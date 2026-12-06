@@ -57,7 +57,7 @@ export function Dashboard() {
   const services = useQuery({ ...wraptQueries.services(refresh?.servicesMilliseconds), enabled: routeActive && servicesVisible });
   const projects = useQuery({ ...wraptQueries.projects(), enabled: routeActive && (runtimeVisible || projectActivityVisible) });
   const sessions = useQuery({ ...wraptQueries.terminalSessions(refresh?.terminalSessionsMilliseconds), enabled: routeActive && runtimeVisible });
-  const usage = useQuery({ ...wraptQueries.usageDashboard("30d", refresh?.usageMilliseconds), enabled: routeActive && usageVisible });
+  const usage = useQuery({ ...wraptQueries.usageDashboard(refresh?.usageMilliseconds), enabled: routeActive && usageVisible });
   const commands = useQuery({ ...wraptQueries.commands(), enabled: routeActive && commandsVisible });
   const [selectedCommand, setSelectedCommand] = useState<{ name: string; description: string; command: string } | null>(null);
 

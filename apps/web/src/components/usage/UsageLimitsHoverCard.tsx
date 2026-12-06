@@ -1,5 +1,4 @@
 import { PopupArtwork } from "../PopupArtwork";
-import { Link } from "react-router";
 import usageSky from "../../assets/dashboard-artwork/hero-notizen-nutzung-surface.webp";
 import type { LimitsCardProvider } from "./usageLimitsCard";
 import { HoverCard } from "../status/HoverCard";
@@ -58,26 +57,7 @@ export function UsageLimitsHoverCard({
           </div>
         </>
       }
-      footer={
-        <Link to="/usage" className="shc-foot-link" onClick={onBlur}>
-          Alle Nutzungsdaten öffnen
-          <svg
-            width="10"
-            height="10"
-            viewBox="0 0 12 12"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M3 9L9 3M4.2 3H9v4.8"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </Link>
-      }
+      footer={null}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       onBlur={onBlur}

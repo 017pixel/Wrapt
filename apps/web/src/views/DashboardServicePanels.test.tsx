@@ -23,25 +23,15 @@ const usage: UsageDashboardResponse = {
     lastSuccessfulFetchAt: "2026-11-27T06:00:00.000Z",
     cached: false,
   },
-  range: "30d",
   daily: [
     { date: "2026-11-26", inputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheCreationTokens: 0, totalTokens: 150, totalCost: 1 },
     { date: "2026-11-27", inputTokens: 200, outputTokens: 100, cacheReadTokens: 0, cacheCreationTokens: 0, totalTokens: 300, totalCost: 2 },
   ],
-  projects: [],
-  projectRange: "all",
-  models: [],
-  forecasts: [],
-  resetCredits: {},
-  currency: { code: "EUR", eurPerUsd: 0.92 },
   totals: {
     totalTokens: 450,
     totalCost: 3,
     todayTokens: 300,
-    projected30DayTokens: 900,
-    projected30DayCost: 6,
   },
-  historyStartedAt: "2026-11-26T00:00:00.000Z",
 };
 
 const servicesResponse: ServicesResponse = {

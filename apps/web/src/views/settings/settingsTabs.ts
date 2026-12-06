@@ -3,7 +3,7 @@ export const settingsTabs = [
   { id: "benachrichtigungen", label: "Benachrichtigungen", group: "Wrapt" },
   { id: "system", label: "System", group: "Wrapt" },
   { id: "erweiterungen", label: "Plugin-Berechtigungen", group: "Wrapt" },
-  { id: "werkzeuge", label: "Nutzung & Limits", group: "Wrapt" },
+  { id: "werkzeuge", label: "Werkzeuge", group: "Wrapt" },
   { id: "easter-eggs", label: "Easter Eggs", group: "Wrapt" },
   { id: "experimente", label: "Experimente", group: "Wrapt" },
   { id: "design", label: "Design", group: "Oberfläche & Bedienung" },

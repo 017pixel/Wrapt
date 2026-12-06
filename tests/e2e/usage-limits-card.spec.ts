@@ -139,14 +139,12 @@ test("nutzt die Theme-Tokens statt eigener Farben", async ({ page }) => {
   expect(styles.barTrack).not.toBe(styles.background);
 });
 
-test("öffnet per Klick die Karte, ohne sofort zur Nutzungsseite zu navigieren", async ({ page }) => {
+test("öffnet und schließt die Karte per Klick, ohne zu navigieren", async ({ page }) => {
   await page.goto("/wrapt/");
   const trigger = page.locator(".status-limits");
   await expect(trigger).toBeVisible();
 
-  // Ein Klick muss immer die Karte öffnen und die Link-Navigation verhindern.
-  // Ohne `preventDefault()` im Öffnungszweig gewinnt der Router, und auf Touch
-  // wäre die Karte unerreichbar.
+  // Ein Klick öffnet die Karte direkt am Trigger.
   await trigger.click();
   await expect(page.getByTestId("usage-limits-card")).toBeVisible();
   expect(new URL(page.url()).pathname).not.toContain("/usage");
@@ -155,11 +153,6 @@ test("öffnet per Klick die Karte, ohne sofort zur Nutzungsseite zu navigieren",
   await trigger.click();
   await expect(page.getByTestId("usage-limits-card")).toHaveCount(0);
   expect(new URL(page.url()).pathname).not.toContain("/usage");
-
-  // Die vollständige Auswertung bleibt der Fußlink in der Karte.
-  await trigger.click();
-  await page.getByTestId("usage-limits-card").getByRole("link", { name: /Alle Nutzungsdaten öffnen/ }).click();
-  await expect(page).toHaveURL(/\/usage/);
 });
 
 test("wartet mit dem Öffnen und hält beim Schließen kurz stand", async ({ page }) => {

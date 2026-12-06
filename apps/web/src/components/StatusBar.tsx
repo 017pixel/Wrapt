@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router";
 import { defaultContextMenuConfig, type ContextMenuConfigResponse, type ProviderUsage, type UsageMonitoring, type UsageProviderId } from "@wrapt/contracts";
 import { useEffect, type CSSProperties } from "react";
 import { preloadStatusArtwork } from "../lib/statusArtworkPreload";
@@ -29,7 +28,10 @@ export interface StatusBarUsageProvider {
  * (Legacy Built-ins mit `usageProviderId`). Deaktivierte Provider gehören
  * nicht in die kompakte Limitanzeige; ohne Serverdaten bleiben alle sichtbar.
  */
-export function visibleStatusBarProviders(providers: readonly StatusBarProviderState[] | undefined): StatusBarUsageProvider[] {
+export function visibleStatusBarProviders(
+  providers: readonly StatusBarProviderState[] | undefined,
+  monitoring?: UsageMonitoring,
+): StatusBarUsageProvider[] {
   const items = statusBarRegistry
     .getSnapshot()
     .right.filter(
@@ -40,6 +42,10 @@ export function visibleStatusBarProviders(providers: readonly StatusBarProviderS
       label: item.value.contribution.title,
       title: item.value.runtime.usageProviderTitle ?? item.value.contribution.title,
     }));
+  // Der gespeicherte Schalter ist die unmittelbare Wahrheit. Die Usage-Antwort
+  // kann noch den vorherigen Stand tragen, weil der Server im Hintergrund
+  // aktualisiert; ein Reload darf für die Sichtbarkeit nicht nötig sein.
+  if (monitoring) return items.filter((definition) => monitoring[definition.providerId]);
   if (!providers) return items;
   return items.filter((definition) => providers.find((provider) => provider.providerId === definition.providerId)?.status !== "disabled");
 }
@@ -97,9 +103,9 @@ export function StatusBar() {
   const opencode = usage.data?.providers.find((provider) => provider.providerId === "opencode");
   const claude = usage.data?.providers.find((provider) => provider.providerId === "claude");
   const providerById = { codex, opencode, claude } satisfies Record<ProviderUsage["providerId"], ProviderUsage | undefined>;
-  const visibleProviders = visibleStatusBarProviders(usage.data?.providers);
-  const menuConfig = contextMenu.data?.contextMenu ?? defaultContextMenuConfig;
   const monitoring = usageMonitoring.data?.monitoring ?? { codex: true, opencode: true, claude: true };
+  const visibleProviders = visibleStatusBarProviders(usage.data?.providers, usageMonitoring.data?.monitoring);
+  const menuConfig = contextMenu.data?.contextMenu ?? defaultContextMenuConfig;
   const saveMenuConfig = async (next: typeof menuConfig) => {
     const response = await apiClient.saveContextMenu(next);
     if (response) queryClient.setQueryData<ContextMenuConfigResponse>(wraptQueries.contextMenu().queryKey, response);
@@ -171,8 +177,8 @@ export function StatusBar() {
       </button>
       <StatusMascot />
       {(
-        <Link
-          to="/usage"
+        <button
+          type="button"
           ref={limitsHover.triggerRef}
           className={`status-limits ${limitsHover.open ? "is-open" : ""}`}
           style={statusBarStyle}
@@ -184,26 +190,15 @@ export function StatusBar() {
           onFocus={() => preloadStatusArtwork("usage")}
           onPointerDown={() => preloadStatusArtwork("usage")}
           onPointerLeave={limitsHover.onPointerLeave}
-          onClick={(event) => {
+          onClick={() => {
             preloadStatusArtwork("usage");
-            // Ein Klick öffnet oder schließt die Karte immer — er navigiert nie
-            // direkt. Das `preventDefault()` muss in BEIDEN Zweigen stehen: Ohne
-            // es führt der Router den Klick aus, die Karte wäre auf Touch
-            // unerreichbar, weil die Navigation sofort gewinnt. Die
-            // vollständige Auswertung bleibt der Fußlink in der Karte.
-            if (limitsHover.open) {
-              event.preventDefault();
-              limitsHover.close();
-              return;
-            }
-            event.preventDefault();
-            limitsHover.toggle();
+            if (limitsHover.open) limitsHover.close();
+            else limitsHover.toggle();
           }}
           onContextMenu={(event) => openGlobalContextMenu(event, {
             surface: "host.context-menu.statusbar",
             title: "Nutzung und Limits",
             actions: [
-              { id: hostContextMenuId("statusbar.usage"), onSelect: () => window.location.assign("/usage") },
               { id: hostContextMenuId("statusbar.font-increase"), disabled: menuConfig.statusBar.fontSizePx >= 20, onSelect: () => saveMenuConfig({ ...menuConfig, statusBar: { ...menuConfig.statusBar, fontSizePx: Math.min(20, Math.round(menuConfig.statusBar.fontSizePx * 1.05 * 10) / 10) } }) },
               { id: hostContextMenuId("statusbar.font-decrease"), disabled: menuConfig.statusBar.fontSizePx <= 10, onSelect: () => saveMenuConfig({ ...menuConfig, statusBar: { ...menuConfig.statusBar, fontSizePx: Math.max(10, Math.round(menuConfig.statusBar.fontSizePx * .95 * 10) / 10) } }) },
               { id: hostContextMenuId("statusbar.codex"), checked: monitoring.codex, onSelect: () => toggleProvider("codex") },
@@ -216,14 +211,14 @@ export function StatusBar() {
           {visibleProviders.length === 0 ? <span>Limits</span> : null}
           {visibleProviders.flatMap((provider, index) => [
             ...(index > 0 ? [<span key={`${provider.providerId}-divider`} className="status-bar-divider" aria-hidden="true" />] : []),
-            <span key={provider.providerId}><strong>{provider.label}</strong> {usage.isLoading ? "lädt…" : providerLimit(providerById[provider.providerId], true, true)}</span>,
+            <span key={provider.providerId}><strong>{provider.label}</strong> {usage.isLoading || (usage.isFetching && !providerById[provider.providerId]) ? "lädt…" : providerLimit(providerById[provider.providerId], true, true)}</span>,
           ])}
           <span className="status-limits-caret" aria-hidden="true">
             <svg width="9" height="9" viewBox="0 0 12 12" fill="none">
               <path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
-        </Link>
+        </button>
       )}
       {limitsHover.open && limitsHover.anchor ? (
         <UsageLimitsHoverCard

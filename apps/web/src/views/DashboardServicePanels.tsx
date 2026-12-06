@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
 import type { Service, ServicesResponse, UsageDashboardResponse } from "@wrapt/contracts";
 import { ServicesIcon, ExternalLinkIcon, InfoIcon, NutzungIcon } from "../components/icons";
 import { Meter, TrendChart, loadTone, type ChartSeries } from "../components/charts";
@@ -185,7 +184,6 @@ export function UsagePanel({ usage }: { usage: Query<UsageDashboardResponse> }) 
       subtitle="Limits der verbundenen Konten"
       icon={<NutzungIcon className="h-4 w-4" />}
       name="usage"
-      meta={<Link className="dash-link" to="/usage">Alle Limits</Link>}
     >
       {usage.isError && !data ? (
         <PanelError
