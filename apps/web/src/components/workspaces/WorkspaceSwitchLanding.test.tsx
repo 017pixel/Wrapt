@@ -24,7 +24,7 @@ function open(path: string, pluginRoutesReady = true) {
       <WorkspaceSwitchLanding pluginRoutesReady={pluginRoutesReady}>
         <HomeRedirect />
         <LocationOutput />
-        <Link to="/projects">Projekte öffnen</Link>
+        <Link to="/t3-code">T3 Code öffnen</Link>
       </WorkspaceSwitchLanding>
     </MemoryRouter>,
   );
@@ -32,12 +32,12 @@ function open(path: string, pluginRoutesReady = true) {
 
 describe("Workspace-Ankunft", () => {
   beforeEach(() => {
-    useSidebarPreferences.setState({ hiddenPages: new Set(["projects", "codex"]) });
+    useSidebarPreferences.setState({ hiddenPages: new Set(["files", "terminal"]) });
     useAppPreferences.setState({ defaultPage: "hermes-agent" });
   });
   afterEach(cleanup);
 
-  it.each(["/hermes-agent?path=%2Fchat", "/t3-code", "/notizen", "/files", "/settings"])(
+  it.each(["/hermes-agent?path=%2Fchat", "/t3-code", "/notizen", "/settings"])(
     "behält eine verfügbare Seite: %s", async (path) => {
       const { container } = open(`${path}${fragment}`);
       await waitFor(() => expect(container.querySelector("output")?.textContent).toBe(`${path}${fragment}`));
@@ -57,8 +57,8 @@ describe("Workspace-Ankunft", () => {
   });
 
   it("behält normale Direktlinks zu ausgeblendeten Seiten unverändert", () => {
-    const { container } = open("/projects");
-    expect(container.querySelector("output")?.textContent).toBe("/projects");
+    const { container } = open("/files");
+    expect(container.querySelector("output")?.textContent).toBe("/files");
   });
 
   it("öffnet beim normalen App-Start das Dashboard trotz alter Start-App-Auswahl", async () => {
@@ -68,8 +68,8 @@ describe("Workspace-Ankunft", () => {
 
   it("beschränkt den Fallback auf die Ankunft nach einem Workspace-Wechsel", async () => {
     const { container } = open(`/hermes-agent${fragment}`);
-    fireEvent.click(screen.getByRole("link", { name: "Projekte öffnen" }));
-    await waitFor(() => expect(container.querySelector("output")?.textContent).toBe("/projects"));
+    fireEvent.click(screen.getByRole("link", { name: "T3 Code öffnen" }));
+    await waitFor(() => expect(container.querySelector("output")?.textContent).toBe("/t3-code"));
   });
 
   it("prüft auch kompatible Seiten-Aliase", async () => {
