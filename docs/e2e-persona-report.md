@@ -44,9 +44,6 @@ Alle folgenden Pfade liegen unter `/wrapt`. Plugins können weitere Routen regis
 | Route | Funktionen und Formulare | Sonderzustände |
 | --- | --- | --- |
 | `/` | Dashboard, Dienste, CPU/RAM/Speicher, letzte Projekte, Limits, Befehle kopieren | keine Projekte, leere Historie, deaktivierte Widgets, Services offline |
-| `/orbit` | Canvas, Arbeitsflächen anlegen/umbenennen/entfernen, Notizen, Todos, Snippets, Projekte, Dateien, Galerien, Tools, Preview-Gruppen, Verbindungen, Eigenschaften, Undo/Redo, Zoom | leer, viele Knoten, unsaved, Konflikt, fehlendes Plugin, unerreichbares Tool |
-| `/projects` | Projekt- und Pfadsuche, Projekt öffnen, Werkzeuge öffnen | keine Projekte, keine Treffer, ungültiger/unerreichbarer Projektpfad, API-Fehler |
-| `/projects/:projectId` | Projektinformationen, Dateien, Werkzeuge, Previews | Projekt fehlt, Verfügbarkeit eingeschränkt |
 | `/notizen` | Seitenbaum, Ordner, Favoriten, Unterseiten, Verschieben, Duplizieren, Titel, Symbole, Richtext/Markdown, Slash-Menü, Aufgaben, Tabellen, Formeln, Datei-Upload, Autosave, Suche, Papierkorb und Wiederherstellung | keine Seiten, kein Treffer, große Listen, ungültiger Link, Konflikt, Speicherfehler, offline |
 | `/notizen/fenster/:noteId` | einzelne Notiz, Rückkehr zur Übersicht | archivierte Seite, ungültige ID, fehlende Seite |
 | `/files` | Dateibaum, Liste/Raster, Suche, Vorschau, Upload, Download, Umbenennen, Verschieben, Kopieren, Löschen | leere Ordner, Zugriff verweigert, nicht unterstützte Vorschau, Konflikte |
@@ -54,23 +51,16 @@ Alle folgenden Pfade liegen unter `/wrapt`. Plugins können weitere Routen regis
 | `/plugins` | Store, lokale Plugins, neuer Draft, Plugin-Verwaltung | leer, fehlerhafte/fehlende Erweiterung, deaktiviert |
 | `/plugins/maker` | Name, Slug, Beschreibung, Route, Kategorie, Version, Flächen, Fähigkeiten, Daten-/Aktionsdefinitionen, Blöcke, HTML, Iframe, Code, KI-Prompt, Speichern, Prüfen, Aktivieren/Deaktivieren | ungültiger Slug/Route, fehlende Fähigkeit, Prüfung fehlgeschlagen, Speichern läuft |
 | `/plugins/view/:pluginSlug` | aktive Plugin-Oberfläche | unbekannt, inaktiv, Runtime-Fehler |
-| `/usage` | Übersicht, Verlauf, Projekte/Modelle, Accounts; Synchronisieren; Provider-/Accountfilter, Sortierung, Warnschwelle, Ansicht; Accounts hinzufügen/aktivieren/entfernen, Anmeldeabläufe | keine Accounts/Daten, eingeschränkter Anbieter, Monitoring aus, Sync läuft/Fehler, Limits erschöpft |
 | `/settings` | siehe Einstellungsinventur; Tab-Deep-Links und Suchfunktion | Tippfehler in Suche, keine Treffer, API-Fehler, deaktivierte Optionen, Speichern läuft |
 | `/t3-code` | eingebettetes T3, Thread-Deep-Link, Vollbild/extern öffnen | Dienst fehlt/offline, Embedding blockiert |
 | `/hermes-agent` | offizielle Hermes-SPA, Chat-/Session-/Verwaltungs-Deep-Link | Hermes aus/offline, nicht installiert |
 | `/code-editor` | Editor und Ordner-Deep-Link, extern öffnen | Dienst fehlt/offline, kein passendes Projekt |
-| `/previews` | Projekt-Tabs, Ports, Laufzeiten, Preview-Ziele, Geräteansicht, Live-Fenster, Diagnose, Storage-Profile, Reset/Quarantäne | keine Projekte, Port offline, fehlende Session, belegter Slot, Reset nicht bestätigt |
-| `/previews/gruppe/:groupId` | Preview-Gruppe | unbekannte Gruppe, fehlender Slot |
-| `/previews/fenster/:groupId` | eigenständige Preview-Gruppe | wie Gruppenroute |
-| `/previews/live` | Live-Preview-Fenster | kein gültiges Ziel, Dienst nicht erreichbar |
 | `/terminal` | Sitzungen, Ordner, Suche, Pin, Teilung, CWD, Tabs, Anlegen/Umbenennen/Schließen/Neustart einer Testsitzung, Wiederanbindung | leer, disconnected, beendet, vier Panes voll, ungültiges CWD |
 | `/terminal/fenster/:runtimeId` | eigenständige laufende Sitzung | Sitzung fehlt/beendet |
-| `/codex`, `/claude` | CLI-Terminal und Sitzungsauswahl | leer, CLI nicht installiert, Prozess beendet |
-| `/opencode` | eingebettete OpenCode-Web-App | Dienst nicht installiert/offline |
 | `*` | 404 und Rückkehr | unbekannte Route |
 
-Kompatibilitätsrouten: `/inbox` → `/`, `/workbench` → `/orbit`, `/gallery` → `/files`,
-`/orbit/notizen`, `/orbit/previews`, `/plugins/tool/:pluginSlug`.
+Kompatibilitätsrouten: `/inbox` → `/`, `/gallery` → `/files`, `/plugins/tool/:pluginSlug`.
+`/projects`, `/codex`, `/claude` und `/opencode` leiten auf `/` beziehungsweise `/t3-code`.
 Proxy-Flächen `/t3` und `/hermes` gehören zu den jeweiligen Fremdanwendungen.
 
 ## Einstellungen mit Optionen und Kreuzwirkungen
@@ -82,17 +72,17 @@ browserweit gelten. Mehrere Optionen einer fachlichen Gruppe werden gemeinsam ge
 | --- | --- | --- |
 | **G Theme** | T3 Code, T3 Chat, Grove, Ocean, Ember, Iris, Dark Modern, Monokai, Carbon, Signal und eigene Farben; Akzent/-text, Grundfläche, Karte, erhöht, Overlay, Sidebar, Topbar, Bottom-Bar, Text/gedämpft/dezent, Rahmen/stark, Eingabe, Hover, Auswahl, Fokus, Erfolg/Warnung/Fehler/Info; serverweit, Live-Vorschau, explizit speichern | Ember, Grove und T3 Code wählen/speichern/reload; danach alle Hauptseiten und vollständiger Notizen-Lebenszyklus |
 | **G Start-App** | alle Hauptseiten; Dashboard als Standard; ausgeblendete Seiten nicht wählbar; browserlokal | Notes wählen, Root-Redirect, direkte Seiten, Notizen; ausgeblendete Projekt-Startseite fällt aufs Dashboard zurück |
-| **G Seitensichtbarkeit** | alle 17 Hauptseiten; Einstellungen immer sichtbar; browserlokal | Projekte ausblenden, Reload, Dashboard-Fallback, direkte Route und Notizen weiterhin nutzbar |
+| **G Seitensichtbarkeit** | alle Hauptseiten; Einstellungen immer sichtbar; browserlokal | Dateien ausblenden, Reload, Dashboard-Fallback, direkte Route und Notizen weiterhin nutzbar |
 | **G Dashboard** | Projektaktivität, Serverstatus, Systemmetriken, Dienste, Laufzeit, Diagnose, Nutzung/Limits, Command Reference ein/aus; Config kann Optionen sperren | Serverstatus ausblenden, Reload, alle Hauptseiten und Notizen |
 | **G Orbit-Palette** | 9 Werkzeuge, 4 Preview-Gruppen (1/2/3/6), 13 Blöcke ein/aus | Code-Snippet ausblenden, Arbeitsfläche anlegen/ändern/reload/löschen, alle Hauptseiten und Notizen |
 | **G Navigation/Layout** | Sidebar ein-/ausklappen, Gruppen ein-/ausklappen, Reihenfolge und Umordnen; residente Panels/Arbeitsflächen; Layout-Reset | konfigurierte Persona mit anderer Reihenfolge und eingeklappten Gruppen; Layout-Reset mit Erhalt serverseitiger Notizen/Arbeitsflächen |
-| **G Kontextmenüs** | global ein/aus, 13 Surfaces; automatisch/manuell bis 3 Schnellaktionen | manuell wählen und global abschalten; alle Hauptseiten, Arbeitsflächen und Notizen |
+| **G Kontextmenüs** | global ein/aus, 9 kontextgebundene Surfaces; freie Flächen ohne eigenes Menü | Bereiche umschalten und globale Menüs abschalten; alle Hauptseiten, Arbeitsflächen und Notizen |
 | **G Statusleiste** | Schrift 10–20 px, Limits immer anzeigen | Schrift erhöhen; konfigurierte Persona mit 20 px und festen Limits; Hauptseiten und Kernaktionen |
 | **G Benachrichtigungen** | Server-Push an/aus, Quellen Hermes/T3/OpenCode/Codex/Claude/Terminal/Wrapt/Orbit/Updates; Geräte-Aktivierung/-Deaktivierung/-Test | globalen Push und Terminal-Quelle ändern, Reload, Hauptseiten und Notizen; echte Betriebssystem-Zustellung ausgenommen |
-| **G Monitoring** | Codex/OpenCode/Claude getrennt ein/aus; optionale globale Codex-Reset-Historie | Codex deaktivieren, Reload, Nutzung/Dashboard/Notizen; konfigurierte Persona mit allen Monitorings aus |
+| **G Monitoring** | Codex/OpenCode/Claude getrennt ein/aus | Codex deaktivieren, Reload, Statusleiste/Dashboard/Notizen; konfigurierte Persona mit allen Monitorings aus |
 | **G T3-Kanal** | Stable/Nightly; Downgrade-Bestätigung; Wirksamkeit erst nach Neustart | Nightly speichern und Reload; Hauptseiten/Notizen; kein Dienstneustart oder Paketwechsel |
 | **G Easter Eggs** | Maskottchen ein/aus, Größe 0,5–2; Dashboard-Hintergrund ein/aus und 19 Motive | Maskottchen und Hintergrund aktivieren, Reload, Hauptseiten/Notizen; konfigurierte Persona mit Größe 2 |
-| **G Nutzung** | Presets Kompakt/Standard/Analyse; Liste/Timeline/beides; Dichte/Accountspalte; Bereiche, Labels, KPIs, Prognosen, Resetdaten, E-Mail, Plan, Anbieter, Aktiv-/Datenstatus; Warnschwelle 10/20/30 %; Provider, aktiv/problematisch/ohne Daten, Accountauswahl, 6 Sortierungen, Gruppierung; 7/30/90/365 Tage/gesamt | kontrollierte Anbieter-Daten, Problem-/Datenfilter, Zahl und Identität der Treffer; 30-%-Schwelle, KPIs, Reload; alle Hauptseiten/Notizen |
+| **G Werkzeuge** | Limitüberwachung Codex/OpenCode/Claude | getrennt deaktivieren, Reload, Statusleiste/Dashboard; keine Account-Verwaltung mehr |
 | Notizenansicht/Suche | Sidebar 220–420 px, eingeklappt, Baum-/Abschnittzustand, Reihenfolge/Favoriten; Volltext/nur Titel, Seite samt Kindern, Erstellt/Geändert: beliebig/heute/7/30 Tage | normale und maximale Sidebar-Konfiguration in Personas; kombinierter Titel-/Seiten-/Datumsfilter, Ergebniszahlen und danach Kernaktionen |
 | **G Workspaces** | Name, URL, Hinzufügen/Entfernen, Serverwechsel; Registry im Browser, Fragmentübergabe | Server hinzufügen, Registry-Persistenz und Navigation prüfen; Hauptseiten/Notizen vor und nach Entfernen; Gegenstelle als kontrollierte Health-Fixture; bestehende Tests wechseln zwischen zwei isolierten Backends |
 | **G Erweiterungen** | Installieren, an/aus, Berechtigungen; beeinflussen Seiten, Navigation, Widgets, Menüs und Orbit | lokalen Fokus-Timer installieren, Reload und Navigation prüfen; jeweils aktiv und inaktiv alle Hauptseiten/Notizen; am Ende deinstallieren; keine produktiven Plugins verändern |
@@ -105,12 +95,6 @@ Terminal-/Usage-Timer sind Laufzeit-/Anzeigefunktionen, keine globale Nutzeropti
 Die 13 Kontextmenü-Flächen sind Orbit-Projekte, Dateien, Ordner, Orbit-Knoten,
 freie Orbit-Fläche, Preview-Tabs/-Gruppen, Terminal-Sidebar, Git, Agent-Sitzungen,
 Werkzeuge/Panels, Statusleiste, freie Host-Flächen und Plugins/Extensions.
-Nutzung sortiert nach aktiv/niedrigstem Limit, Provider, Accountname, Restlimit,
-nächstem Reset oder Status. Anbieter sind Codex, Claude Code, OpenCode Go und alle.
-Die Timeline hat zusätzliche Schalter für vergangene Fenster, Prognosen, Jetzt-Linie,
-Wochenenden, Reset-Marker, Fensterlabels, Accounts ohne Reset und Legende.
-Nicht jede Option eines Bereichs wird einzeln mit jedem anderen Schalter kombiniert.
-
 Formularinventur: Notiztitel und Inhalt, Ordnername, Seitensuche und deren Filter,
 Verschieben/Umbenennen, Symbolauswahl, Upload/Download, Arbeitsflächenname,
 Canvas-Notiz/To-do/Snippet und Knoteneigenschaften, Dateiname/Pfad/Dateisuche,
@@ -132,7 +116,7 @@ Orbit-Arbeitsfläche anlegen/umbenennen/reload/entfernen; Suche mit Treffern und
 | Frisch | 0 Notizen, Standard-Einstellungen, leere Orbit-Daten | Erstbenutzung, leere Listen, Standard-Startseite |
 | Normal | 6 Notizen, Ordner und Favoriten; 2 Arbeitsflächen mit je 3 Snippets; Sidebar 300 px | übliche Datenmenge und wenige Anpassungen |
 | Heavy | 120 Notizen, Ordner, Favoriten, Unterseiten, Papierkorb; 4 Arbeitsflächen mit insgesamt 80 Snippets | lange Liste und voller Canvas |
-| Konfiguriert | 12 Notizen mit Archiv/Favoriten/Unterseite, 2 Arbeitsflächen; Ember, Start-App Notes, andere Sichtbarkeit/Reihenfolge, eingeklappte Sidebar 420 px, Nutzungs-Toggles/Filter/Schwelle 30, Statusschrift 20 px, manuelle/abgeschaltete Kontextmenüs, Monitoring aus, Push an, Maskottchen 2, Hintergrund, Nightly konfiguriert | kombinierte alternative Einstellungen und Extremwerte |
+| Konfiguriert | 12 Notizen mit Archiv/Favoriten/Unterseite, 2 Arbeitsflächen; Ember, Start-App Notes, andere Sichtbarkeit/Reihenfolge, eingeklappte Sidebar 420 px, Statusschrift 20 px, manuelle/abgeschaltete Kontextmenüs, Monitoring aus, Push an, Maskottchen 2, Hintergrund, Nightly konfiguriert | kombinierte alternative Einstellungen und Extremwerte |
 
 Die konfigurierte Persona ist eine gültige Kombination verschiedener Extremwerte.
 Nicht jeder Standard-true-Schalter lässt sich gleichzeitig auf false setzen, ohne
@@ -157,7 +141,7 @@ Offline-Bearbeitung sind nicht vorhanden und werden nicht als getestet ausgegebe
 
 Die Native-Flows verwenden das echte isolierte Backend und SQLite. Einbettbare
 Fremd-App-Dokumente sind bei der Hauptseitenprüfung harmlose HTML-Fixtures.
-Der separate Nutzungsfiltertest verwendet validierte Anbieter-Fixtures, damit
+Der Statusleisten-Test verwendet validierte Anbieter-Fixtures, damit
 Ergebniszahlen reproduzierbar sind. Reale OAuth-Anmeldungen, echte KI-Antworten,
 Code-Server-Projektdokumente, Push-Zustellung, entfernte Serverwechsel und reale
 Preview-Slots gehören nicht zur neuen Persona-Abdeckung. Vorhandene Fachtests

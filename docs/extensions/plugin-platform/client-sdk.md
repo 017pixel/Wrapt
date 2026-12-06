@@ -50,8 +50,8 @@ braucht ein `.catch()`, damit der Nutzer den Fehler sieht.
 ctx.ui.transform("navigation", editor => {
   const terminal = editor.list().find(item => item.path === "/terminal");
   if (terminal) editor.update(terminal.id, { title: "Meine Shell", order: 5 });
-  const usage = editor.list().find(item => item.path === "/usage");
-  if (usage) editor.hide(usage.id);
+  const notes = editor.list().find(item => item.path === "/notizen");
+  if (notes) editor.hide(notes.id);
 }, { priority: 20 });
 ```
 

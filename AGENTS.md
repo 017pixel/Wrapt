@@ -162,8 +162,10 @@ beiden Stellen bearbeiten.
 ## Keine Daten verlieren
 
 - **Layout-Zustand** (geöffnete Panels, Arbeitsflächen) liegt im Browser-`localStorage` → von Neustarts unberührt.
-- **Galerie, Accounts** liegen in SQLite unter `~/.local/share/wrapt/wrapt.sqlite`
+- **Galerie** liegt in SQLite unter `~/.local/share/wrapt/wrapt.sqlite`
   (eine alte Kopie `data/workbench.sqlite` im Repo wurde entfernt) → unberührt.
+- **KI-Konten** liegen in den CLI-Homes, in T3-Provider-Instanzen und in der CodexBar-Konfiguration.
+  Wrapt liest sie nur für die Limitkarte und schreibt sie nie um.
 - **Laufende Terminals** überleben einen **Backend-**Neustart: Sie laufen in einem dedizierten
   tmux-Supervisor (`wrapt-terminal-supervisor.service`, eigene User-Unit) mit eigenem Socket
   unter `$XDG_RUNTIME_DIR/wrapt/`. Der Fastify-Prozess verbindet sich beim Start nur
@@ -171,32 +173,12 @@ beiden Stellen bearbeiten.
   deshalb nicht. Nur ein Host-Reboot unterbricht sie physisch — als persistent markierte Terminals
   werden danach aus der SQLite-Registry wiederhergestellt (CWD, Name, Ordner, Pin).
 
-## Aktiver KI-Account (Codex, Claude Code, OpenCode)
+## KI-Konten
 
-Serverweit ist je Werkzeug genau ein Account aktiv. Umgeschaltet wird nur die Anmeldung: Die
-Anmeldedatei im gemeinsamen Home ist ein Symlink in den Anmeldespeicher des aktiven Accounts
-und wird atomar umgehängt. Konfiguration, Sessions und Verlauf bleiben gemeinsam — es gibt
-weiterhin nur einen Projekt- und Sessionbestand.
-
-| Werkzeug | Gemeinsames Home | Anmeldedatei |
-|---|---|---|
-| Codex | `~/.codex` | `auth.json` |
-| Claude Code | `~/.claude` | `.credentials.json` |
-| OpenCode | `~/.local/share/opencode` | `auth.json` |
-
-```bash
-scripts/ki-account.sh                    # Accounts anzeigen, der aktive ist mit * markiert
-scripts/ki-account.sh use arbeit         # per Name, E-Mail oder Profilpfad aktivieren
-scripts/ki-account.sh use claude privat  # bei mehrdeutigen Namen das Werkzeug voranstellen
-```
-
-- Jeder **danach gestartete** Prozess nutzt den neuen Account, auch außerhalb der Workbench.
-  Bereits laufende Prozesse behalten ihren — also gegebenenfalls das Terminal neu starten.
-- Eine erneute Anmeldung ist nie nötig. Ersetzt ein CLI den Symlink durch eine reguläre Datei,
-  übernimmt die Workbench deren neuere Zugangsdaten in den Speicher des aktiven Accounts und
-  hängt den Symlink wieder ein; die alte Fassung bleibt als `*.ersetzt-<Zeitstempel>` liegen.
-- Ein gemeinsames Home ist selbst kein Account. Zeigt ein Account noch darauf, bekommt er beim
-  ersten Aktivieren automatisch einen eigenen Anmeldespeicher.
+Wrapt verwaltet keine Coding-Konten mehr. Anmeldungen liegen in den CLI-Homes, in
+T3-Provider-Instanzen und in der CodexBar-Konfiguration. Die Statusleiste liest sie nur für die
+Limits; Anlegen, Umschalten und Entfernen laufen über T3, die jeweilige CLI oder CodexBar.
+Details: [`docs/configuration.md`](docs/configuration.md).
 
 ## Lokale Previews
 

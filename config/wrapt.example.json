@@ -145,18 +145,10 @@
       "codex": true,
       "opencode": true,
       "claude": true
-    },
-    "codexResetHistory": {
-      "enabled": false
-    },
-    "eurPerUsd": 0.92584
+    }
   },
   "contextMenu": {
     "enabled": true,
-    "quickActions": {
-      "mode": "auto",
-      "manual": []
-    },
     "surfaces": {},
     "statusBar": {
       "fontSizePx": 12,

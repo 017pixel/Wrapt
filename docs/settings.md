@@ -7,12 +7,14 @@ behält nur einen lokalen Cache für schnellen Start und Offline-Bedienung. Die 
 clientweite Einstellungen und verbundene Wrapt-Instanzen:
 
 - **Client-weit** enthält Allgemein, Design, Navigation, Rechtsklick, Benachrichtigungen, System,
-  Plugin-Berechtigungen, Nutzung & Limits, Experimente und Easter Eggs.
+  Plugin-Berechtigungen, Werkzeuge, Experimente und Easter Eggs.
 - **Allgemein** bündelt Status, Verknüpfungen, App-Installation und Version. Die Karte **Über Wrapt** zeigt die persönliche Einführung und schaltet die Seitentipps. Updates und Neustart liegen gemeinsam unter **System**.
 - **Design** verwaltet Theme-Vorlagen und eigene Farbrollen. Änderungen werden sofort auf der
   Workbench angewendet und über den Server an alle Clients verteilt; ein heller Modus gehört
   nicht zum Produktvertrag.
 - **Navigation** bündelt Tastenkürzel, Dashboard-Bereiche und globale Seiten-Sichtbarkeit.
+- **Werkzeuge** schaltet die Limitüberwachung je Anbieter und stellt die Schriftgröße der
+  Limit-Anzeige in der Statusleiste ein.
 - **Workspaces** verwaltet verbundene lokale und entfernte Wrapt-Instanzen, prüft ihren
   Verbindungsstatus und wechselt zwischen erreichbaren Instanzen. Derselbe Wechsel ist über den
   Workspace-Wechsler in der Seitenleiste verfügbar. Die Liste wird über den Server abgeglichen
@@ -55,12 +57,12 @@ kurz. `Enter` öffnet den besten Treffer, `Escape` leert die Suche. Alte Links a
 Unter **Navigation → Tastenkürzel** werden die Zusatztasten für die Seitenwahl und die
 Direktkürzel geändert. Standardmäßig zeigt gehaltenes **Control + Shift** auf macOS und **Alt + Shift** auf Windows an den ersten zehn
 sichtbaren Seiten unter **Allgemein** und **Werkzeuge** die Nummern **1–9 und 0**.
-**Account und System** verwendet ausschließlich die Direktkürzel **P**, **N** und **E**. Eine Zahl wechselt direkt zur Seite. Die Nummern
+**Account und System** verwendet ausschließlich die Direktkürzel **P** und **E**. Eine Zahl wechselt direkt zur Seite. Die Nummern
 folgen der aktuellen Reihenfolge; ausgeblendete Seiten zählen nicht mit. Eingeklappte Gruppen
 öffnen sich für die Anzeige vorübergehend und behalten ihren gespeicherten Zustand.
 
 Die Direktkürzel verwenden standardmäßig **Control + Shift** auf macOS beziehungsweise **Alt + Shift** auf Windows mit **E** für Einstellungen,
-**N** für Nutzung und Limits, **P** für Plugins, **S** für die Serverauswahl und **L** für das
+**P** für Plugins, **S** für die Serverauswahl und **L** für das
 Limits-Popup. Die Serverauswahl ist verfügbar, wenn mindestens zwei Server hinterlegt sind.
 Jede Belegung lässt sich durch Drücken einer neuen Kombination ändern oder separat abschalten.
 Für die Zahlenwahl werden nur die gewünschten Zusatztasten gehalten und wieder losgelassen.
@@ -78,9 +80,11 @@ werden bei der Migration als gemeinsame Belegung übernommen.
 ## Speicherung und Synchronisierung
 
 Client-Einstellungen liegen pro Workbench-Identität in der Tabelle `ui_settings` der bestehenden
-Wrapt-SQLite (Schlüssel, JSON-Wert, Revision). Der Browser hält daneben einen versionierten
-`localStorage`-Cache, damit die Oberfläche sofort startet und auch bei kurzer Netzunterbrechung
-bedienbar bleibt. Ein Abgleich läuft:
+Wrapt-SQLite (Schlüssel, JSON-Wert, Revision). Dazu gehören Startseite, Navigation,
+Dashboard-Sichtbarkeit, Notizen-Ansicht, Einführung, Layout und Transparenz. Gerätebezogene
+Größen wie Seitenleistenbreiten und zuletzt geöffnete Notizen bleiben lokal. Der Browser hält
+daneben einen versionierten `localStorage`-Cache, damit die Oberfläche sofort startet und auch
+bei kurzer Netzunterbrechung bedienbar bleibt. Ein Abgleich läuft:
 
 - beim Öffnen der Workbench und nach jedem Wiederverbinden,
 - gebündelt kurz nach einer lokalen Änderung,
@@ -93,8 +97,14 @@ die letzte Änderung. Ungesendete Änderungen werden lokal markiert und beim nä
 nachgereicht; `pagehide` versucht einen letzten `keepalive`-Schreibvorgang. Beim ersten Start
 nach dem Update hebt jeder Client seine vorhandenen lokalen Einstellungen einmalig auf den Server.
 
-Serverweite Werte (Theme, Rechtsklick-Menü, Maskottchen, Benachrichtigungseinstellungen,
-T3-Kanal, Limitüberwachung und Reset-Historie) bleiben in `config/wrapt.local.json`. Ändert ein
+Jeder Schreibvorgang nennt die zuletzt bekannte Revision des Schlüssels. Hat ein anderes Gerät
+denselben Schlüssel inzwischen geändert, lehnt der Server den veralteten Schreibvorgang mit
+`409 UI_SETTING_CONFLICT` ab. Der Client lädt dann den Serverstand, verwirft eine ältere lokale
+Markierung und sendet nur einen tatsächlich neueren Wert erneut. Dadurch kann ein Gerät mit
+einem alten Offline-Rest nicht mehr die Einstellungen eines anderen Geräts überschreiben.
+
+Serverweite Werte (Theme, kontextgebundene Rechtsklick-Menüs, Maskottchen,
+Benachrichtigungseinstellungen, T3-Kanal und Limitüberwachung) bleiben in `config/wrapt.local.json`. Ändert ein
 Client einen dieser Werte, benachrichtigt der Server alle verbundenen Clients; die betroffenen
 React-Queries laden neu. Nicht abgeglichen werden gerätegebundene Daten (Push-Abos,
 PWA-Installationshinweise) und flüchtige Entwürfe oder Sitzungszustände.

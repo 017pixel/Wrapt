@@ -273,12 +273,12 @@ Trage Hostname, IP, HTTPS-Port und erlaubte Login-E-Mails in die Config ein. Der
 vorher. Prüfe anschließend, dass nur die konfigurierten Identitäten Zugriff haben. Ohne
 Tailscale bleibt Wrapt lokal; richte keinen öffentlichen Ersatz ein.
 
-### KI-Accounts
+### Konten und Limits
 
-Codex, Claude Code und OpenCode werden nach dem ersten Start in der Oberfläche unter
-**Nutzung → Accounts** registriert oder angemeldet. Der Agent legt keine Logins an, führt keine
-interaktiven Anmeldungen im Hintergrund aus und gibt keine Tokens aus. Weise den Menschen am
-Ende kurz auf diesen Schritt hin.
+Codex, Claude Code und OpenCode werden in T3, in CodexBar oder über die jeweilige CLI
+angemeldet. Wrapt legt keine Logins an, führt keine interaktiven Anmeldungen im Hintergrund
+aus und gibt keine Tokens aus. Die Statusleiste zeigt die von CodexBar gelieferten Limits pro
+Konto. Weise den Menschen am Ende kurz auf diesen Schritt hin.
 
 ## Verifikation
 
@@ -302,8 +302,8 @@ curl -f http://127.0.0.1:3010/wrapt/
 systemctl --user status wrapt.service wrapt-terminal-supervisor.service
 ```
 
-Öffne die Oberfläche, prüfe, dass die Projekte aus `paths.projectsRoot` erscheinen, und öffne
-ein Terminal unter einer erlaubten Root. Bei Tailscale bittest du den Menschen, die konfigurierte
+Öffne die Oberfläche, prüfe, dass das Dashboard Daten zeigt und die Statusleiste Limits
+einblendet, und öffne ein Terminal unter einer erlaubten Root. Bei Tailscale bittest du den Menschen, die konfigurierte
 URL von einem anderen Gerät zu öffnen; von außen kannst du das nicht selbst verifizieren.
 
 Melde keinen Erfolg, solange ein `FAIL` offen ist oder ein Pflichtdienst nicht läuft. Behebe

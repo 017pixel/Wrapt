@@ -4,7 +4,7 @@
 
 **Companion-App zu T3 Code.**
 
-Version 4.1.0 · MIT · Node.js 22+ · pnpm 10 · [Changelog](CHANGELOG.md)
+Version 5.0.0 · MIT · Node.js 22+ · pnpm 10 · [Changelog](CHANGELOG.md)
 
 Hi, ich bin Benjamin. Wrapt ist mein privater Arbeitsplatz im Browser. Ich habe ihn gebaut,
 weil ich Projekte, Terminals und Coding-Agenten an einem Ort haben wollte, ohne meinen Rechner
@@ -48,11 +48,11 @@ Der Server läuft zu Hause; zugreifen kann ich vom Laptop, Tablet oder unterwegs
 Wrapt ist kein Cloud-Dienst und braucht kein Abo. Es ist Software für den eigenen Server, die
 ich offen teile.
 
-- **Ein Arbeitsplatz:** Projekte, Terminals, Editor, Dateien und Notizen in einer Oberfläche.
+- **Ein Arbeitsplatz:** Terminals, Editor, Dateien und Notizen in einer Oberfläche.
   Ich muss nicht mehr zwischen Fenstern und SSH-Sitzungen wechseln.
-- **Coding-Agenten:** T3 Code, Codex, Claude Code und OpenCode starten, beobachten und
-  fortsetzen. Laufende Arbeit bleibt erhalten, auch wenn der Browser geschlossen wird.
-- **Dauerbetrieb:** Persistente tmux-Terminals, Hintergrunddienste, KI-Accounts und
+- **Coding-Agenten:** T3 Code startet Codex, Claude Code und OpenCode als Provider.
+  Laufende Arbeit bleibt erhalten, auch wenn der Browser geschlossen wird.
+- **Dauerbetrieb:** Persistente tmux-Terminals, Hintergrunddienste, Limitüberwachung und
   Systemdiagnose laufen auf dem Server, nicht auf meinem Rechner.
 - **Privat und erweiterbar:** Zugriff über Tailscale, lokale Plugins und versionierte
   Extensions. Öffentliche Freigaben gehören bewusst nicht dazu.
@@ -65,7 +65,7 @@ Lokale Dev-Previews startet der Agent über den Skill
 ## T3 Code
 
 Wrapt ist eine Companion-App zu [T3 Code](https://github.com/pingdotgg/t3code) und von T3 Code
-inspiriert. T3 Code übernimmt Chat und Agentenarbeit; Wrapt legt Projekte, Terminal, Editor und
+inspiriert. T3 Code übernimmt Chat, Projekte und Agentenarbeit; Wrapt legt Terminal, Editor und
 Betrieb drumherum. T3 Code bleibt dabei die Quelle für Chat und Sitzungen.
 
 Den Kanal wechselst du in den Einstellungen zwischen Stable und Nightly. Der Wechsel wird beim

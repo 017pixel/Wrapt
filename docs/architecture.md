@@ -11,7 +11,7 @@ Vertrauenswürdiger Code läuft je Plugin in einer eigenen Prozessgruppe.
 - T3 Code läuft unabhängig auf `127.0.0.1:3773` und bleibt über Tailscale Serve HTTPS 443 erreichbar. Für die eingebettete Ansicht stellt das Wrapt-Backend zusätzlich einen gleich-originigen HTTP-/WebSocket-Proxy unter `/t3` bereit; dadurch bleibt T3 Codes eigener `frame-ancestors 'self'`-Schutz intakt.
 - OpenCode Web läuft als eigene User-Unit auf `127.0.0.1:3774`. Der gleich-originige Proxy unter `/opencode` scoped HTML-Assets sowie absolute API-/Event-/WebSocket-Ziele und verwendet weiterhin dasselbe OpenCode-Home wie die CLI.
 - Wrapt-Backend und gebautes Frontend laufen gemeinsam auf `127.0.0.1:3010`; Tailscale Serve veröffentlicht diesen Dienst privat auf HTTPS 8443.
-- Client-Einstellungen (Startseite, Navigation, Dashboard-Sichtbarkeit, Layout, Nutzungsdarstellung und Transparenz) liegen pro Identität in der Tabelle `ui_settings` der Wrapt-SQLite. Jeder Schlüssel trägt seine eigene Revision; der Browser cached den Stand in `localStorage` und gleicht ihn per REST sowie über `/api/v1/settings/ws` live ab. Serverweite Werte aus `config/wrapt.local.json` melden Änderungen über denselben Socket.
+- Client-Einstellungen (Startseite, Navigation, Dashboard-Sichtbarkeit, Notizen-Ansicht, Einführung, Layout und Transparenz) liegen pro Identität in der Tabelle `ui_settings` der Wrapt-SQLite. Jeder Schlüssel trägt seine eigene Revision; veraltete Schreibvorgänge werden mit `409 UI_SETTING_CONFLICT` abgelehnt. Der Browser cached den Stand in `localStorage` und gleicht ihn per REST sowie über `/api/v1/settings/ws` live ab. Serverweite Werte aus `config/wrapt.local.json` melden Änderungen über denselben Socket.
 - code-server bindet ausschließlich an `127.0.0.1:8080`. Fastify leitet `/editor/*` inklusive WebSocket-Upgrades dorthin weiter. Dieser datenintensive Pfad ist nicht Teil des API-Request-Limits; der WebSocket-Transport erlaubt die größeren Initialisierungsframes von VS Code.
 - Lokale Development-Server binden ebenfalls nur an Loopback. Der Agent startet sie selbst und veröffentlicht sie über `tailscale serve` auf einem eigenen HTTPS-Port. Die Workbench enthält dafür keine Slots, keine Datenbank und keine eigene Proxy-Schicht.
 - Ein kurzzeitig gecachter Port-Scanner ermittelt lokale TCP-Listener, prüft HTTP und HTTPS und stellt erreichbare Dienste als Schnellstart bereit. Angezeigt werden nur Projekt-Devserver: privilegierte Ports unter 1024, bekannte Systemprozesse und Listener ohne HTTP-Antwort bleiben ausgeblendet. Prozessdetails bleiben auf Name und Port begrenzt.
@@ -143,11 +143,11 @@ keine eingebetteten Preview-Panels. Details: [Lokale Previews](previews.md).
 
 ## Projekte
 
-Alle direkten, nicht versteckten Verzeichnisse unter `PROJECTS_ROOT` werden bei der Abfrage erkannt. `projects.local.json` überschreibt diese Erkennung nicht, sondern ergänzt explizite Metadaten. Eine gecachte Aktivitätsanalyse kombiniert den letzten Wrapt-Zugriff, die jüngste relevante Dateiänderung und den letzten Git-Commit. Die Sidebar zeigt daraus nur die neuesten Projekte; eine Suche stellt weiterhin sämtliche verfügbaren Verzeichnisse bereit. Projektpfade werden nur serverseitig erzeugt; der Browser übermittelt Projekt-IDs.
+Alle direkten, nicht versteckten Verzeichnisse unter `PROJECTS_ROOT` werden bei der Abfrage erkannt. `projects.local.json` überschreibt diese Erkennung nicht, sondern ergänzt explizite Metadaten. Eine gecachte Aktivitätsanalyse kombiniert den letzten Wrapt-Zugriff, die jüngste relevante Dateiänderung und den letzten Git-Commit. Das Dashboard zeigt daraus die zuletzt aktiven Projekte; die Projektregistry bleibt für Terminals, Dateien, Notizen und Panels erhalten. Projektpfade werden nur serverseitig erzeugt; der Browser übermittelt Projekt-IDs.
 
 Besuchte React-Routen bleiben im persistenten Outlet gemountet, solange sie im Routen-Cache liegen. Eingebettete Werkzeuge behalten dadurch ihren Zustand bei Seitenwechseln.
 
-T3 Code, OpenCode Web und code-server bleiben bewusst in Iframes: Sie sind eigenständige Webanwendungen mit eigenen Routern, CSP-Regeln, Cookies und WebSocket-Verbindungen. Lokale Previews laufen dagegen außerhalb der Workbench über eigene Tailscale-URLs.
+T3 Code, OpenCode Web (als Panel) und code-server bleiben bewusst in Iframes: Sie sind eigenständige Webanwendungen mit eigenen Routern, CSP-Regeln, Cookies und WebSocket-Verbindungen. Lokale Previews laufen dagegen außerhalb der Workbench über eigene Tailscale-URLs.
 
 Nicht besuchte Routen werden als getrennte Vite-Chunks gebaut und bei Browser-Leerlauf vorab geladen. Der Build erzeugt Brotli- und Gzip-Dateien vorab, damit die Server-CPU sie nicht bei jedem ersten Abruf neu berechnen muss. Gehashte Assets erhalten immutable Browser-Caches; HTML und Service Worker bleiben revalidierbar, damit neue Releases sofort erkannt werden.
 
@@ -247,11 +247,11 @@ Bereich „Wrapt-Diagnose" Bereitschaftsprüfungen, Betriebshinweise und Audit.
 - `config`: zentrale Laufzeitwerte sowie committete Beispiele und lokal ignorierte Serverkonfigurationen.
 - `deploy`: System- und User-systemd-Units sowie Tailscale-Serve-Skripte.
 
-## Nutzungsanalyse und Accounts
+## Nutzungsdaten und Limits
 
-CodexBar bleibt die Quelle für Live-Limits und lokale Token-/Kostenstatistiken. Das Backend importiert die HTTP-Antworten regelmäßig in eine lokale SQLite-Datenbank und ergänzt die Projektgruppierung über die CodexBar-CLI. Tages-, Modell- und Projektdaten werden idempotent aktualisiert; Limitfenster werden als Messreihe gespeichert. Prognosen entstehen erst ab drei Messpunkten desselben Fensters und bleiben klar von absoluten Tokenquoten getrennt.
+CodexBar bleibt die Quelle für Live-Limits und Tageskosten. Das Backend hält die Live-Limits in einem eigenen Cache für Statusleiste und Dashboard und importiert ausschließlich die Tageskosten in eine lokale SQLite-Datenbank. Limitfenster, Prognosen und Projekt- oder Modellaufschlüsselungen werden nicht mehr gespeichert.
 
-Die Accountregistry speichert nur Anzeigenamen, Provider und lokale Profilpfade. Credentials verbleiben in den Profilen der jeweiligen CLI. Neue Logins laufen in einem typisierten PTY-Modus, der ausschließlich `codex login` oder `opencode auth login` mit einem isolierten Profil starten kann. Entfernen deregistriert den Account in Wrapt und CodexBar, löscht aber weder Profilordner noch Anmeldedaten oder historische Statistiken.
+Wrapt verwaltet keine Coding-Accounts mehr. Die Accountdaten bleiben in den CLI-Homes, in T3-Provider-Instanzen und in der CodexBar-Konfiguration. Für Codex fragt CodexBar alle Homes aus `codexProfileHomePaths` ab, für Claude liest Wrapt die erkannten Profile isoliert über `CLAUDE_CONFIG_DIR`, und OpenCode Go liefert seine Konten über `--all-accounts`. Die Statusleiste zeigt pro geliefertem Konto eine eigene Zeile; Anlegen, Umschalten und Entfernen finden außerhalb von Wrapt statt.
 
 ## Sicherheitsgrenzen
 

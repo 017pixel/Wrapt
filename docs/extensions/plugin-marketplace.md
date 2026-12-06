@@ -38,7 +38,7 @@ codex plugin add wrapt-extension-creator@wrapt
 Ein grober Auftrag genügt:
 
 ```text
-$wrapt-plugins Erstelle oben einen Schalter für meine Arbeits- und privaten Codex-Accounts.
+$wrapt-plugins Erstelle oben einen Schalter für meine zuletzt geöffneten Projekte.
 ```
 
 ```text
@@ -77,17 +77,6 @@ Der Skill hält für jede Änderung dieselbe Reihenfolge ein:
 Deaktivieren erhält den Draft für spätere Bearbeitung. Löschen entfernt nur den
 betroffenen persönlichen Draft und seine serverseitig erzeugte lokale Ableitung.
 Store-Beispiele, andere Drafts und Repository-Dateien bleiben unberührt.
-
-## Account-Switcher und Topbar
-
-Die vorhandene generische Host-Aktion `activate-account` kann von einem persönlichen
-Topbar-Plugin verwendet werden. Ein Plugin deklariert dafür eine Topbar-Kontribution
-und eine gleichnamige Funktion. Werte können eine verwaltete Account-ID oder einen
-Provider-Slot wie `codex:0`, `claude:0` oder `opencode:0` sein.
-
-Der Host löst nur aktivierte, serverseitig verwaltete Accounts auf und verwendet die
-geschützte Account-API. Das Plugin bekommt weder Tokens noch Anmeldedateien. Fehlt
-ein passender Account, zeigt Wrapt die Kontribution nicht als defekten Schalter an.
 
 ## Neustarts
 

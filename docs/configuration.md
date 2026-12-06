@@ -16,7 +16,7 @@ Konfigurationsquelle für alles Umgebungsspezifische:
 - `codexbar` — Pfad zur CodexBar-`config.json` und optionale OAuth-Profil-Homes.
 - `dashboard` — serverseitige Sichtbarkeitsdefaults für Dashboard-Bereiche und Polling-Intervalle. Die lokale Oberfläche kann diese Bereiche zusätzlich pro Browser ausblenden.
 - `appearance` — projektweite Akzent-, Hintergrund-, Sidebar-, Topbar- und Bottom-Bar-Farben. Lokale Plugins lesen dieselben semantischen Theme-Tokens.
-- `contextMenu` — globale Rechtsklick-Menüs, Schnellaktionen, Surface-Schalter und Statusleisten-Darstellung.
+- `contextMenu` — kontextgebundene Rechtsklick-Menüs, Surface-Schalter und Statusleisten-Darstellung.
 - `plugins` — optionale lokale Dateiquellen für Plugin-Werkzeuge, insbesondere `wraptPluginsSkillPath` für die in der Oberfläche lesbare und herunterladbare `$wrapt-plugins`-Anleitung.
 - `notifications` — Aufbewahrung, Erkennungsschwellen sowie Push-Regeln pro Quelle.
 - `hermes` — Loopback-Dashboard, ACP-Chat, User-Units, Updatezeit und serverseitige Betriebsgrenzen.
@@ -122,10 +122,10 @@ zum Hermes-Integrationspfad.
 ## OpenCode Web
 
 Die offizielle OpenCode-Web-UI ist optional und standardmäßig **aus**. Erst
-`opencodeWeb.enabled: true` registriert den `/opencode`-Proxy und die zugehörige
-Navigation; ohne Freigabe existiert die Route nicht und die Oberfläche zeigt keinen
-Eintrag. Die CLI und die Web-UI verwenden dasselbe OpenCode-Home; Sessions, Verlauf und
-der aktive Account bleiben dadurch kompatibel.
+`opencodeWeb.enabled: true` registriert den `/opencode`-Proxy für eingebettete Panels.
+Eine eigene Navigationsseite gibt es nicht mehr; der Einstieg läuft über T3 Code. Die CLI
+und die Web-UI verwenden dasselbe OpenCode-Home; Sessions, Verlauf und Anmeldung bleiben
+dadurch kompatibel.
 
 ```json
 {
@@ -230,31 +230,31 @@ Der Abschnitt `dashboard` in `config/wrapt.local.json` steuert, welche Bereiche 
 
 Die Schalter unter Einstellungen → Navigation → Dashboard gelten nur für den aktuellen Browser und werden in `localStorage` gespeichert. Ein Bereich, der in `dashboard.sections` auf `false` steht, bleibt auch dort gesperrt. Nach Änderungen an der zentralen Config ist ein Backend-Neustart erforderlich.
 
-## Nutzungsübersicht und Codex-Reset-Historie
+## Limitüberwachung und Nutzungskosten
 
 Unter `usage.monitoring` werden die serverseitigen Limitabfragen pro Werkzeug aktiviert oder
 deaktiviert. Die persönliche Reset-Guthabenliste der Codex-Accounts kommt aus dem lokalen
-CodexBar-Abruf und enthält, sofern vorhanden, Vergabe- und Ablaufdaten.
+CodexBar-Abruf und enthält, sofern vorhanden, Vergabe- und Ablaufdaten. Dieselben Werte speisen
+die Limitkarte in der Statusleiste und die Karte „Nutzung und Limits“ auf dem Dashboard.
 
-`usage.eurPerUsd` legt den Umrechnungskurs für die Euro-Anzeige der in US-Dollar
-gelieferten Kosten fest. Der Standardwert ist `0.92584`. Nach einer Änderung in
-`config/wrapt.local.json` muss das Backend neu gestartet werden.
-
-Die optionale Einstellung `usage.codexResetHistory.enabled` ist standardmäßig `false`. Wird sie
-aktiviert, lädt Wrapt ausschließlich die öffentliche, schreibgeschützte API von
-`codex-resets.com` und zeigt deren globale Tibo-Reset-Ankündigungen in der Nutzungsübersicht.
-Codex-Zugangsdaten werden dabei nicht übertragen. Die Antwort wird serverseitig kurzzeitig
-gecached; bei einem temporären Fehler bleibt der letzte erfolgreiche Stand als „Letzter Stand“
-sichtbar. Die Community-Historie ist keine Bestätigung für den persönlichen Codex-Account.
+Die Kosten- und Tokenzahlen der Dashboard-Kachel werden als Tagesverlauf in SQLite gespeichert.
+Limitfenster, Prognosen und Projektaufschlüsselungen gehören nicht mehr dazu.
 
 ## Rechtsklick-Menüs
 
-`contextMenu.enabled` schaltet die Host-Menüs global. Unter `surfaces` kann jede Host-Surface
-separat deaktiviert werden; fehlende Einträge sind aktiviert. `quickActions.mode` wählt zwischen
-der ausschließlich im Browser gezählten automatischen Top 3 und bis zu drei manuellen
-Navigation-IDs. Die Surface `host.context-menu.empty` steht für freie Host-Flächen ohne eigene Rechtsklick-Funktion, zum Beispiel in Sidebar, Topbar, Statusleiste oder Seiteninhalt.
-`statusBar.fontSizePx` erlaubt 10 bis 20 Pixel. Das frühere Feld `alwaysShowLimits` bleibt für vorhandene Konfigurationen lesbar, beeinflusst die kompakte Anzeige aber nicht mehr. Änderungen über Einstellungen → Rechtsklick werden atomar in
-`config/wrapt.local.json` gespeichert und wirken ohne Neustart.
+`contextMenu.enabled` schaltet die kontextgebundenen Host-Menüs beim Rechtsklick global. Unter
+`surfaces` kann jede Host-Surface separat deaktiviert werden; fehlende Einträge sind aktiviert.
+Die Menüs erscheinen nur auf den jeweiligen Elementen, etwa Dateien, Ordnern, Terminals oder
+Plugins. Freie Flächen in Sidebar, Hauptbereich und Statusleiste behalten das native
+Browser-Menü; ein globales Menü mit Schnellaktionen gibt es nicht mehr. Ausdrücklich sichtbare
+Aktionsknöpfe wie die drei Punkte an Terminals und Dateien bleiben von diesen Schaltern
+unberührt und öffnen ihr Menü weiterhin.
+
+`statusBar.fontSizePx` erlaubt 10 bis 20 Pixel. Das frühere Feld `alwaysShowLimits` bleibt für
+vorhandene Konfigurationen lesbar, beeinflusst die kompakte Anzeige aber nicht mehr. Die
+Schriftgröße wird unter Einstellungen → Werkzeuge → Statusleiste geändert; die Menüschalter
+liegen unter Rechtsklick. Beide Änderungen werden atomar in `config/wrapt.local.json` gespeichert
+und wirken ohne Neustart.
 
 Eingebettete Anwendungen wie T3 Code, Hermes, Code-Server und Plugin-Frames bleiben ausgenommen
 und verwenden ihr eigenes Kontextmenü.
@@ -284,7 +284,7 @@ WEBSOCKET_MAX_PAYLOAD_BYTES=16777216
 
 ## Projekte
 
-Alle direkten Unterordner aus `paths.projectsRoot` in `config/wrapt.local.json` werden automatisch als Projekte erkannt. Die Projekte-Seite fragt diese Liste live über die API ab und benötigt keine hardcodierten Projektnamen. `config/projects.local.json` wird von Git ignoriert und kann für ausgewählte Projekte ergänzend feste IDs, Anzeigenamen, Beschreibungen und Reihenfolge liefern. Jede explizite Projekt-ID muss lowercase kebab-case und eindeutig sein; Pfade müssen absolut sein. Mit `PROJECT_DISCOVERY_ENABLED=false` kann die automatische Erkennung abgeschaltet werden.
+Alle direkten Unterordner aus `paths.projectsRoot` in `config/wrapt.local.json` werden automatisch als Projekte erkannt. Die Projektregistry und das Dashboard fragen diese Liste live über die API ab und benötigen keine hardcodierten Projektnamen. `config/projects.local.json` wird von Git ignoriert und kann für ausgewählte Projekte ergänzend feste IDs, Anzeigenamen, Beschreibungen und Reihenfolge liefern. Jede explizite Projekt-ID muss lowercase kebab-case und eindeutig sein; Pfade müssen absolut sein. Mit `PROJECT_DISCOVERY_ENABLED=false` kann die automatische Erkennung abgeschaltet werden.
 
 ```dotenv
 PROJECT_DISCOVERY_ENABLED=true
@@ -361,7 +361,7 @@ CODEX_OAUTH_TIMEOUT_MS=5000
 
 Der Dienst wird über `deploy/systemd/install-codexbar.sh` als `codexbar.service` eingerichtet. Er läuft als Dienstbenutzer, bindet ausschließlich an `127.0.0.1` und ist nicht öffentlich weitergeleitet.
 
-Die Statistikseite verwendet zusätzlich die lokale CLI für die nach Projekten gruppierte Kostenhistorie. Historie, Abfrageintervall und isolierte Accountprofile werden zentral konfiguriert:
+Das Dashboard verwendet zusätzlich die lokale CLI für die Tageskosten. Abfrageintervall und isolierte Accountprofile werden zentral konfiguriert:
 
 ```dotenv
 CODEXBAR_CLI_PATH=/home/your-user/.local/bin/codexbar
@@ -374,34 +374,17 @@ CLAUDE_SHARED_HOME=/home/your-user/.claude
 OPENCODE_SHARED_HOME=/home/your-user/.local/share/opencode
 ```
 
-Die SQLite-Datei und angelegte Profile enthalten lokale, nicht zu veröffentlichende Laufzeitdaten. Ein Account-Entfernen verändert nur die Registry und die CodexBar-Profilzuordnung; vorhandene CLI-Credentials werden nie gelöscht.
+Die SQLite-Datei und die vorhandenen Profile enthalten lokale, nicht zu veröffentlichende Laufzeitdaten. Wrapt liest die Profilpfade nur; Anmeldedaten werden nie in die Datenbank oder das Repository geschrieben.
 
-## Accounts
+## Konten und Limits
 
-Für mehrere Codex-Accounts wird pro Account ein separates Codex-Home mit eigener Anmeldung verwendet. Die absoluten Pfade liegen ausschließlich in der privaten CodexBar-Konfiguration (`~/.config/codexbar/config.json`) im Feld `codexProfileHomePaths`; Authentifizierungsdateien und diese Konfiguration gehören nicht ins Repository.
+Wrapt verwaltet keine Coding-Accounts mehr. Die Konten und ihre Anmeldungen liegen weiterhin in den CLI-Homes, in T3-Provider-Instanzen und in der CodexBar-Konfiguration. Wrapt liest sie nur noch für die Limitkarte in der Statusleiste; Anlegen, Anmelden, Umbenennen, Entfernen und Umschalten entfallen.
 
-### Aktiver Account je Werkzeug
+- **Codex:** Die zusätzlichen Homes stehen in `~/.config/codexbar/config.json` unter `providers[].codexProfileHomePaths`; CodexBar fragt sie mit `--all-accounts` ab.
+- **Claude Code:** Wrapt erkennt `~/.claude`, `~/.claude-*`, frühere Profile unter `paths.wraptProfilesRoot/claude/*` und optional ein `homePath` aus T3s `claudeAgent`-Provider.
+- **OpenCode Go:** Die Konten kommen aus CodexBars `--all-accounts`-Abfrage der API.
 
-Serverweit ist je Werkzeug genau ein Account aktiv — für Codex, Claude Code und OpenCode. Umgeschaltet wird ausschließlich die Anmeldung: Die Anmeldedatei im gemeinsamen Home ist ein Symlink in den Anmeldespeicher des aktiven Accounts und wird beim Wechsel atomar umgehängt. Konfiguration, Sessions und Verlauf bleiben gemeinsam — es gibt weiterhin nur einen Projekt- und Sessionbestand. Jeder danach gestartete Prozess des Werkzeugs verwendet den neuen Account, auch außerhalb der Wrapt (SSH, tmux, Skripte). Bereits laufende Prozesse behalten ihren Account, bis sie neu gestartet werden.
-
-| Werkzeug | Gemeinsames Home (Standard) | Anmeldedatei | Config-Feld / Env |
-|---|---|---|---|
-| Codex | `<homeDirectory>/.codex` | `auth.json` | `paths.codexSharedHome` / `CODEX_SHARED_HOME` |
-| Claude Code | `<homeDirectory>/.claude` | `.credentials.json` | `paths.claudeSharedHome` / `CLAUDE_SHARED_HOME` |
-| OpenCode | `<homeDirectory>/.local/share/opencode` | `auth.json` | `paths.opencodeSharedHome` / `OPENCODE_SHARED_HOME` |
-
-Codex und OpenCode lesen und schreiben ihre Anmeldedatei durch den Symlink hindurch, ohne ihn zu ersetzen; aufgefrischte Token landen damit im Anmeldespeicher des Accounts, dem sie gehören. Claude Code entfernt den Symlink beim Abmelden. Damit in keinem Fall Zugangsdaten verloren gehen, verlässt sich die Wrapt nicht auf dieses Verhalten: Findet sie an der Stelle des Symlinks wieder eine reguläre Datei, übernimmt sie deren — neuere — Inhalte in den Anmeldespeicher des zuletzt aktivierten Accounts und hängt den Symlink neu ein. Die vorherige Fassung bleibt als `*.ersetzt-<Zeitstempel>` daneben liegen.
-
-Ein gemeinsames Home ist selbst kein Account. Solange dort noch eine eigenständige Anmeldung liegt, wird sie zum Registrieren angeboten; beim ersten Aktivieren bekommt sie automatisch einen eigenen Anmeldespeicher unter `paths.workbenchProfilesRoot`. Danach taucht das gemeinsame Home nicht mehr in der Accountliste auf.
-
-Umschalten geht über **Nutzung → Accounts → Aktivieren** oder über die Kommandozeile:
-
-```bash
-scripts/ki-account.sh                    # alle Accounts, der aktive ist je Werkzeug mit * markiert
-scripts/ki-account.sh list claude        # nur ein Werkzeug anzeigen
-scripts/ki-account.sh use arbeit         # per Name, E-Mail oder Profilpfad aktivieren
-scripts/ki-account.sh use claude privat  # bei mehrdeutigen Namen das Werkzeug voranstellen
-```
+Neue Konten werden über die jeweilige CLI, T3 oder CodexBar eingerichtet, nicht mehr in Wrapt. Die Statusleiste zeigt pro geliefertem Konto eine eigene Zeile. Anmeldedateien und die CodexBar-Konfiguration gehören nicht ins Repository.
 
 Lokale automatisierte Browsertests können den ansonsten von Tailscale Serve gesetzten Identitätsheader über den Vite-Proxy ergänzen. `WRAPT_DEV_TAILSCALE_USER` ist ausschließlich zusammen mit einem isolierten Test-Backend und einer separaten Datenbank zu verwenden und gehört in die aufrufende Shell. Läuft der Server mit `NODE_ENV=production` (so wie der systemd-Dienst), bricht er beim Start ab, sobald die Variable gesetzt ist; in `.env` darf sie deshalb nie stehen. In Produktion akzeptiert der Server weiterhin nur den tatsächlich am Request vorhandenen Tailscale-Header.
 

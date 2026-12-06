@@ -1,9 +1,9 @@
 # Mehrere Codex-Accounts in T3 Code
 
-T3-Provider und der global aktive CLI-Account sind getrennte Einstellungen.
-Ein T3-Provider ohne eigenes `CODEX_HOME` liest die Anmeldung aus dem gemeinsamen
-Codex-Home. Ein Provider mit einer festen Account-Anmeldung behält seinen Account
-auch dann, wenn Wrapt den globalen Anmeldesymlink umschaltet.
+T3-Provider können jeweils eine eigene Anmeldung verwenden. Ein Provider ohne
+eigenes `CODEX_HOME` liest die Anmeldung aus dem gemeinsamen Codex-Home. Ein
+Provider mit einer festen Account-Anmeldung behält seinen Account unabhängig
+davon, welche Anmeldung die gemeinsame Codex-CLI gerade verwendet.
 
 ## Zwei unterschiedliche ChatGPT-Anmeldewege
 
@@ -21,7 +21,7 @@ Token Sharing eine verkürzte Modellliste. Native Subagenten scheiterten mit
 Account-Identität über die normale Codex-Anmeldung lieferte die vollständige
 Modellliste und konnte native Subagenten ausführen. Eine isolierte Kopie des
 fehlgeschlagenen Chats ließ sich mit erhaltenem Verlauf wieder aufnehmen.
-Das Wrapt-Switching war für diese beiden Fehler nicht die Ursache.
+Der Anmeldeweg war für diese beiden Fehler nicht die Ursache.
 
 Die Einschränkungen des Anmeldewegs beschreibt die
 [OpenAI-Dokumentation](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations).
@@ -71,9 +71,4 @@ Nach der Änderung prüfen:
 - Die zuvor manuell ergänzten Modelle erscheinen mit ihren regulären Namen.
 - Ein echter Chat startet einen nativen Subagenten, empfängt dessen Ergebnis
   und lässt sich anschließend fortsetzen.
-- Personal-Provider, globaler Anmeldesymlink und Nutzer-Previews bleiben erhalten.
-
-Wrapts globaler CLI-Accountwechsel startet T3 derzeit neu, wenn ein Codex-
-App-Server läuft. Das kann auch Chats mit fester Anmeldung unterbrechen.
-Eine feste Anmeldung verhindert die Vermischung von Accounts, hebt diesen
-Neustartmechanismus aber nicht auf.
+- Personal-Provider und Nutzer-Previews bleiben erhalten.
