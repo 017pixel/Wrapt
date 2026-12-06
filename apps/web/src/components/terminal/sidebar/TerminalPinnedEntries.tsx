@@ -1,7 +1,8 @@
 import { isAbsoluteFilesystemPath } from "@wrapt/contracts";
 import type { MouseEvent } from "react";
 import type { TerminalEntry, TerminalSession } from "@wrapt/contracts";
-import { PinIcon, TerminalIcon } from "../../icons";
+import { PinIcon, TerminalGlyphIcon } from "../../icons";
+import { statusLabel } from "../terminal-labels";
 import type { TerminalMeta } from "../terminal-types";
 import type { RowHandlers } from "./useTerminalDnd";
 
@@ -30,6 +31,7 @@ export function TerminalPinnedEntries({ entries, meta, sessions, createRowHandle
               <div
                 data-dnd={`entry:${entry.id}`}
                 className="terminal-tree-row is-entry is-pinned-row"
+                style={{ paddingLeft: 42 }}
                 {...createRowHandlers("entry", entry.id, entry.name)}
                 onContextMenu={(event) => onContextMenu(event, entry.id)}
                 onMouseEnter={(event) => onHoverStart(entry.id, event.currentTarget)}
@@ -38,8 +40,9 @@ export function TerminalPinnedEntries({ entries, meta, sessions, createRowHandle
                 onBlur={() => onHoverEnd(entry.id)}
                 onClick={() => entry.runtimeId && onOpenEntry(entry.runtimeId)}
               >
-                <span className={`terminal-tree-status is-${runtimeStatus}`} aria-hidden />
-                <span className="terminal-tree-icon"><TerminalIcon className="h-4 w-4" /></span>
+                <span className={`terminal-tree-icon is-${runtimeStatus}`} title={statusLabel[runtimeStatus]}>
+                  <TerminalGlyphIcon className="h-4 w-4" />
+                </span>
                 <span className="terminal-tree-label-wrap"><span className="terminal-tree-label">{entry.name}</span>{(cwd && isAbsoluteFilesystemPath(cwd)) ? <span className="terminal-tree-cwd" title={cwd}>{cwd}</span> : null}</span>
                 <PinIcon className="terminal-tree-pin h-3 w-3" aria-label="Gepinnt" />
               </div>

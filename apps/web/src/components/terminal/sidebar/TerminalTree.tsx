@@ -1,7 +1,8 @@
 import { isAbsoluteFilesystemPath } from "@wrapt/contracts";
 import type { TerminalEntry, TerminalFolder, TerminalWorkspaceV2 } from "@wrapt/contracts";
-import { ChevronRightIcon, FolderIcon, FolderOpenIcon, MoreIcon, PinIcon, TerminalIcon } from "../../icons";
+import { ChevronRightIcon, FolderIcon, FolderOpenIcon, MoreIcon, PinIcon, TerminalGlyphIcon } from "../../icons";
 import { childrenOfFolder, entryByRuntime, layoutRuntimeIds } from "../workspace/terminalWorkspaceModel";
+import { statusLabel } from "../terminal-labels";
 import type { TerminalStatus } from "../terminal-types";
 import type { DndDropTarget, RowHandlers } from "./useTerminalDnd";
 
@@ -17,7 +18,12 @@ export interface TerminalTreeCallbacks {
   onRenameFolder(folderId: string): void;
   onToggleCollapse(folderId: string): void;
   onDeleteFolder(folderId: string): void;
-  onContextMenu(event: { clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void }, kind: "entry" | "folder", id: string): void;
+  onContextMenu(
+    event: { clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void },
+    kind: "entry" | "folder",
+    id: string,
+    origin: "contextmenu" | "trigger",
+  ): void;
   onMoveEntry(entryId: string, targetFolderId: string | null, targetIndex: number): void;
   onMoveFolder(folderId: string, targetParentId: string | null, targetIndex: number): void;
   onResync(runtimeId: string): void;
@@ -100,9 +106,9 @@ export function TerminalTree({ document, folderId, depth, areaId, meta, cwds, se
           aria-label={entry.name}
           aria-pressed={isFocused}
           className={`terminal-tree-row is-entry ${isOpen ? "is-open" : ""} ${isFocused ? "is-focused" : ""} ${isDropBefore || isDropAfter ? "is-drop-sibling" : ""}`}
-          style={{ paddingLeft: level * 14 + 22 }}
+          style={{ paddingLeft: 26 + level * 16 }}
           {...rowHandlers}
-          onContextMenu={(event) => callbacks.onContextMenu(event, "entry", entry.id)}
+          onContextMenu={(event) => callbacks.onContextMenu(event, "entry", entry.id, "contextmenu")}
           onMouseEnter={(event) => callbacks.onHoverStart(entry.id, event.currentTarget)}
           onMouseLeave={() => callbacks.onHoverEnd(entry.id)}
           onFocus={(event) => { if (event.target === event.currentTarget) callbacks.onHoverStart(entry.id, event.currentTarget); }}
@@ -113,8 +119,9 @@ export function TerminalTree({ document, folderId, depth, areaId, meta, cwds, se
             event.preventDefault(); callbacks.onOpenEntry(entry.runtimeId);
           }}
         >
-          <span className={`terminal-tree-status is-${status}`} aria-hidden />
-          <span className="terminal-tree-icon">{entry.kind === "shell" ? <TerminalIcon className="h-4 w-4" /> : <TerminalIcon className="h-4 w-4" />}</span>
+          <span className={`terminal-tree-icon is-${status}`} title={statusLabel[status]}>
+            <TerminalGlyphIcon className="h-4 w-4" />
+          </span>
           {isEditing ? (
             <input
               className="terminal-tree-input"
@@ -135,7 +142,7 @@ export function TerminalTree({ document, folderId, depth, areaId, meta, cwds, se
           )}
           {entry.pinned ? <PinIcon className="terminal-tree-pin h-3 w-3" aria-label="Gepinnt" /> : null}
           {entry.persistent ? <span className="terminal-tree-persistent" title="Persistent">24/7</span> : null}
-          <button type="button" className="terminal-tree-actions" aria-label={`Aktionen für ${entry.name}`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); callbacks.onContextMenu(event, "entry", entry.id); }}><MoreIcon className="h-4 w-4" /></button>
+          <button type="button" className="terminal-tree-actions" aria-label={`Aktionen für ${entry.name}`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); callbacks.onContextMenu(event, "entry", entry.id, "trigger"); }}><MoreIcon className="h-4 w-4" /></button>
         </div>
       </li>
     );
@@ -155,15 +162,16 @@ export function TerminalTree({ document, folderId, depth, areaId, meta, cwds, se
     const isDropInside = dropTarget?.kind === "folder" && dropTarget.id === folder.id && dropTarget.position === "inside";
     const isDropBefore = dropTarget?.kind === "folder" && dropTarget.id === folder.id && dropTarget.position === "before";
     const isDropAfter = dropTarget?.kind === "folder" && dropTarget.id === folder.id && dropTarget.position === "after";
+    const childCount = children.entries.length + children.folders.length;
     const rowHandlers = createRowHandlers("folder", folder.id, folder.name);
     return (
       <li key={folder.id} className="terminal-tree-folder">
         <div
           data-dnd={`folder:${folder.id}`}
           className={`terminal-tree-row is-folder ${isCollapsed ? "is-collapsed" : ""} ${isDropInside ? "is-drop-inside" : isDropBefore || isDropAfter ? "is-drop-sibling" : ""}`}
-          style={{ paddingLeft: level * 14 }}
+          style={{ paddingLeft: 12 + level * 16 }}
           {...rowHandlers}
-          onContextMenu={(event) => callbacks.onContextMenu(event, "folder", folder.id)}
+          onContextMenu={(event) => callbacks.onContextMenu(event, "folder", folder.id, "contextmenu")}
         >
           <button
             type="button"
@@ -190,8 +198,8 @@ export function TerminalTree({ document, folderId, depth, areaId, meta, cwds, se
           ) : (
             <button type="button" className="terminal-tree-label" onClick={() => callbacks.onToggleCollapse(folder.id)}>{folder.name}</button>
           )}
-          <span className="terminal-tree-count">{children.entries.length + children.folders.length}</span>
-          <button type="button" className="terminal-tree-actions" aria-label={`Aktionen für ${folder.name}`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); callbacks.onContextMenu(event, "folder", folder.id); }}><MoreIcon className="h-4 w-4" /></button>
+          <span className="terminal-tree-count">{isCollapsed && childCount > 0 ? childCount : null}</span>
+          <button type="button" className="terminal-tree-actions" aria-label={`Aktionen für ${folder.name}`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); callbacks.onContextMenu(event, "folder", folder.id, "trigger"); }}><MoreIcon className="h-4 w-4" /></button>
         </div>
         <div className="terminal-tree-collapse" data-collapsed={isCollapsed} inert={isCollapsed || undefined} aria-hidden={isCollapsed || undefined}>
           <ul className="terminal-tree-children">

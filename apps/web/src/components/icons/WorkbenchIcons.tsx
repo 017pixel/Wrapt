@@ -114,6 +114,7 @@ export function ClaudeCodeIcon({ className, ...props }: IconProps) {
 const activityIconNodes = [["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]] as const;
 const errorIconNodes = [["path",{"d":"M12 16h.01"}],["path",{"d":"M12 8v4"}],["path",{"d":"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"}]] as const;
 const warningIconNodes = [["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{"d":"M12 9v4"}],["path",{"d":"M12 17h.01"}]] as const;
+const terminalIconNodes = [["path",{"d":"m4 17 6-6-6-6"}],["path",{"d":"M12 19h8"}]] as const;
 const arrowLeftIconNodes = [["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]] as const;
 const uploadIconNodes = [["path",{"d":"M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"}],["path",{"d":"M12 16V3"}],["path",{"d":"m7 8 5-5 5 5"}]] as const;
 const bookmarkIconNodes = [["path",{"d":"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"}]] as const;
@@ -142,6 +143,7 @@ const unknownFileIconNodes = [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h
 const folderIconNodes = [["path",{"d":"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}]] as const;
 const folderCodeIconNodes = [["path",{"d":"M18 19a5 5 0 0 1-5-5v8"}],["path",{"d":"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"}],["circle",{"cx":"13","cy":"12","r":"2"}],["circle",{"cx":"20","cy":"19","r":"2"}]] as const;
 const folderOpenIconNodes = [["path",{"d":"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"}]] as const;
+const folderPlusIconNodes = [["path",{"d":"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}],["path",{"d":"M12 10v6"}],["path",{"d":"M9 13h6"}]] as const;
 const folderSearchIconNodes = [["circle",{"cx":"11.5","cy":"12.5","r":"2.5"}],["path",{"d":"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}],["path",{"d":"M13.3 14.3 15 16"}]] as const;
 const folderTreeIconNodes = [["path",{"d":"M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"}],["path",{"d":"M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"}],["path",{"d":"M3 5a2 2 0 0 0 2 2h3"}],["path",{"d":"M3 3v13a2 2 0 0 0 2 2h3"}]] as const;
 const frameIconNodes = [["line",{"x1":"22","x2":"2","y1":"6","y2":"6"}],["line",{"x1":"22","x2":"2","y1":"18","y2":"18"}],["line",{"x1":"6","x2":"6","y1":"2","y2":"22"}],["line",{"x1":"18","x2":"18","y1":"2","y2":"22"}]] as const;
@@ -222,6 +224,7 @@ export function UnknownFileIcon(props: IconProps) { return <GlyphIcon nodes={unk
 export function FolderIcon(props: IconProps) { return <GlyphIcon nodes={folderIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function FolderCodeIcon(props: IconProps) { return <GlyphIcon nodes={folderCodeIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function FolderOpenIcon(props: IconProps) { return <GlyphIcon nodes={folderOpenIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
+export function FolderPlusIcon(props: IconProps) { return <GlyphIcon nodes={folderPlusIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function FolderSearchIcon(props: IconProps) { return <GlyphIcon nodes={folderSearchIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function FolderTreeIcon(props: IconProps) { return <GlyphIcon nodes={folderTreeIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function FrameIcon(props: IconProps) { return <GlyphIcon nodes={frameIconNodes} accent="var(--icon-violet, #8f6bc9)" {...props}/>; }
@@ -263,6 +266,7 @@ export function ShieldIcon(props: IconProps) { return <GlyphIcon nodes={shieldIc
 export function SmartphoneIcon(props: IconProps) { return <GlyphIcon nodes={smartphoneIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function SparklesIcon(props: IconProps) { return <GlyphIcon nodes={sparklesIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function SplitIcon(props: IconProps) { return <GlyphIcon nodes={splitIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
+export function TerminalGlyphIcon(props: IconProps) { return <GlyphIcon nodes={terminalIconNodes} accent="var(--icon-muted, #737373)" {...props}/>; }
 export function NoteIcon(props: IconProps) { return <GlyphIcon nodes={noteIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }
 export function TrashIcon(props: IconProps) { return <GlyphIcon nodes={trashIconNodes} accent="var(--icon-red, #cf7478)" {...props}/>; }
 export function UndoIcon(props: IconProps) { return <GlyphIcon nodes={undoIconNodes} accent="var(--icon-blue-bright, #79a5df)" {...props}/>; }

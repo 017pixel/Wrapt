@@ -52,4 +52,35 @@ describe("TerminalToolbar", () => {
     expect(screen.getByRole("menuitem", { name: "Leeren" })).toBeTruthy();
     expect(screen.getByText("Sessions")).toBeTruthy();
   });
+
+  it("öffnet die Suche als eingebettetes Feld in der Aktionszeile", () => {
+    const onToggleSearch = vi.fn();
+    const onCloseSearch = vi.fn();
+    const onSearchValueChange = vi.fn();
+    const props = {
+      kind: "shell" as const,
+      hasSplit: false,
+      hasActivePane: true,
+      onCreate: vi.fn(),
+      onCreateSplit: vi.fn(),
+      onClearSplit: vi.fn(),
+      onRestart: vi.fn(),
+      onClear: vi.fn(),
+      onClosePane: vi.fn(),
+      sessionPicker: <span>Sessions</span>,
+      onToggleSearch,
+      onCloseSearch,
+      onSearchValueChange,
+    };
+    const { rerender } = render(<TerminalToolbar {...props} searchOpen={false} searchValue="" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Terminals suchen" }));
+    expect(onToggleSearch).toHaveBeenCalledOnce();
+
+    rerender(<TerminalToolbar {...props} searchOpen searchValue="Shell" />);
+    const input = screen.getByRole("searchbox", { name: "Terminals suchen" });
+    expect(input).toHaveProperty("value", "Shell");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onCloseSearch).toHaveBeenCalledOnce();
+  });
 });

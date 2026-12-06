@@ -36,8 +36,8 @@
   .terminal-loading-skeleton span:last-child { width: 60%; }
   .terminal-tree-actions {
     display: grid;
-    width: 44px;
-    min-height: 44px;
+    width: 26px;
+    min-height: 26px;
     flex: none;
     place-items: center;
     border: 0;
@@ -54,6 +54,10 @@
     .terminal-tree-row:focus-within .terminal-tree-actions { opacity: 1; pointer-events: auto; }
   }
   .terminal-tree-row { min-height: 44px; }
+  @media (max-width: 640px), (hover: none) {
+    .terminal-tree-row { min-height: 52px; }
+    .terminal-tree-actions { width: 44px; min-height: 44px; }
+  }
   .terminal-tree-actions:hover,
   .terminal-tree-actions:focus-visible { background: var(--color-ink-800); color: var(--color-text); }
   .terminal-tree-actions:focus-visible,
@@ -76,19 +80,15 @@
 
   /* --- Terminal-Baum ---------------------------------------------------
      Ordner klappen weich über eine Grid-Zeile auf und zu; geschlossene Kinder
-     sind inert, damit Fokus und Vorlesen sie nicht erreichen. Die
-     Verbindungslinien sitzen auf den Listenpunkten und enden in einem Bogen
-     beim letzten Eintrag — daraus entsteht die Baumform. */
+     sind inert, damit Fokus und Vorlesen sie nicht erreichen. Die Einrückung
+     kommt ausschließlich aus dem linken Innenabstand der Zeile — ohne Linien
+     am Rand bleibt die Liste ruhig. */
   .terminal-tree { margin: 0; padding: 0; list-style: none; }
   .terminal-tree-collapse { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--duration-base) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
   .terminal-tree-collapse[data-collapsed="true"] { grid-template-rows: 0fr; opacity: 0; }
   .terminal-tree-collapse > .terminal-tree-children { min-height: 0; overflow: hidden; }
   .terminal-tree-collapse[data-collapsed="true"] > .terminal-tree-children { visibility: hidden; transition: visibility var(--duration-base); }
-  .terminal-tree-children { margin: 0 0 0 16px; padding: 0; list-style: none; }
-  .terminal-tree-children > li { position: relative; }
-  .terminal-tree-children > li::before { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--color-ink-700); content: ""; }
-  .terminal-tree-children > li:last-child::before { bottom: 50%; }
-  .terminal-tree-children > li::after { position: absolute; top: 50%; left: 0; width: 9px; height: 1px; background: var(--color-ink-700); content: ""; transform: translateY(-.5px); }
+  .terminal-tree-children { margin: 0; padding: 0; list-style: none; }
   .terminal-tree-chevron svg { transition: transform var(--duration-base) var(--ease-standard); }
   .terminal-tree-chevron svg.is-expanded { transform: rotate(90deg); }
   /* Beim Auf- und Zuklappen wechseln sich Ordner- und Offen-Icon ab; der kurze

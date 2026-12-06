@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { TerminalEntry, TerminalKind, TerminalSession } from "@wrapt/contracts";
 import { useTerminalWorkspaceStore } from "../../../stores/terminalWorkspace";
-import { ChevronLeftIcon, CloseIcon, ColumnsIcon, FolderTreeIcon, PinIcon, PlusIcon, SearchIcon, TerminalIcon } from "../../icons";
+import { ChevronLeftIcon, CloseIcon, ColumnsIcon, EditIcon, FolderPlusIcon, PinIcon, PlusIcon, TerminalGlyphIcon, TerminalIcon } from "../../icons";
 import type { TerminalMeta } from "../terminal-types";
 import {
   childrenOfFolder,
@@ -62,6 +62,7 @@ export function TerminalSidebar({ areaId, kind, meta, sessions, cwds, isMobile, 
   const [editingValue, setEditingValue] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<{ kind: "entry" | "folder" | "bulk"; id: string; name: string } | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [bulkClosing, setBulkClosing] = useState(false);
   const setBulkCloseError = (message: string | null) => { if (message) useTerminalNotices.getState().show({ id: "terminal:bulk-close", tone: "error", message }); else useTerminalNotices.getState().dismiss("terminal:bulk-close"); };
   const hoverPreview = useTerminalHoverPreview(!isMobile, onPreloadEntry);
@@ -172,7 +173,7 @@ export function TerminalSidebar({ areaId, kind, meta, sessions, cwds, isMobile, 
       if (!folder) return;
       setConfirmDelete({ kind: "folder", id: folderId, name: folder.name });
     },
-    onContextMenu: (event, kind, id) => openTerminalMenu(event, kind === "entry" ? "Terminal" : "Terminal-Ordner", buildMenu(kind, id)),
+    onContextMenu: (event, kind, id, origin) => openTerminalMenu(event, kind === "entry" ? "Terminal" : "Terminal-Ordner", buildMenu(kind, id), origin),
     onMoveEntry: (entryId, folderId, index) => {
       if (document) queueOps(moveEntryOps(document, entryId, folderId, index));
     },
@@ -194,13 +195,18 @@ export function TerminalSidebar({ areaId, kind, meta, sessions, cwds, isMobile, 
   };
   const createRootFolder = () => createFolder(null);
 
-  const openTerminalMenu = (event: { clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void }, title: string, actions: GlobalContextMenuAction[]) => {
-    openGlobalContextMenu(event, { surface: "host.context-menu.terminal", title, actions });
+  const openTerminalMenu = (
+    event: { clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void },
+    title: string,
+    actions: GlobalContextMenuAction[],
+    origin: "contextmenu" | "trigger" = "contextmenu",
+  ) => {
+    openGlobalContextMenu(event, { surface: "host.context-menu.terminal", title, actions, origin });
   };
 
   const buildRootMenu = (): GlobalContextMenuAction[] => [
     { id: hostContextMenuId("terminal.new"), icon: <PlusIcon className="h-4 w-4" />, onSelect: onNewTerminal },
-    { id: hostContextMenuId("terminal.new-folder"), icon: <FolderTreeIcon className="h-4 w-4" />, onSelect: createRootFolder },
+    { id: hostContextMenuId("terminal.new-folder"), icon: <FolderPlusIcon className="h-4 w-4" />, onSelect: createRootFolder },
     { id: hostContextMenuId("terminal.close-all"), icon: <CloseIcon className="h-4 w-4" />, danger: true, disabled: normalTerminalEntries(document?.entries ?? []).length === 0, onSelect: () => {
       const count = normalTerminalEntries(document?.entries ?? []).length;
       if (count > 0) setConfirmDelete({ kind: "bulk", id: "bulk", name: String(count) });
@@ -214,7 +220,7 @@ export function TerminalSidebar({ areaId, kind, meta, sessions, cwds, isMobile, 
       return [
         { id: hostContextMenuId("terminal.open"), icon: <TerminalIcon className="h-4 w-4" />, disabled: !entry.runtimeId, onSelect: () => { if (entry.runtimeId) onOpenEntry(entry.runtimeId); } },
         { id: hostContextMenuId("terminal.split"), icon: <ColumnsIcon className="h-4 w-4" />, disabled: !entry.runtimeId, onSelect: () => { if (entry.runtimeId) onOpenInSplit(entry.runtimeId); } },
-        { id: hostContextMenuId("terminal.rename"), icon: <FolderTreeIcon className="h-4 w-4" />, onSelect: () => callbacks.onRenameEntry(id) },
+        { id: hostContextMenuId("terminal.rename"), icon: <EditIcon className="h-4 w-4" />, onSelect: () => callbacks.onRenameEntry(id) },
         { id: hostContextMenuId("terminal.pin"), label: entry.pinned ? "Pin lösen" : "Pinnen", icon: <PinIcon className="h-4 w-4" />, checked: entry.pinned, onSelect: () => callbacks.onTogglePin(id) },
         { id: hostContextMenuId("terminal.persistent"), label: entry.persistent ? "Persistenz entfernen" : "Persistent machen", checked: entry.persistent, onSelect: () => callbacks.onTogglePersistent(id) },
         { id: hostContextMenuId("terminal.reconnect"), disabled: !entry.runtimeId, onSelect: () => { if (entry.runtimeId) onResync(entry.runtimeId); } },
@@ -225,7 +231,7 @@ export function TerminalSidebar({ areaId, kind, meta, sessions, cwds, isMobile, 
     if (kind === "folder" && folder) {
       return [
         { id: hostContextMenuId("terminal.new"), label: "Neues Terminal hier", icon: <PlusIcon className="h-4 w-4" />, onSelect: () => onNewTerminalInFolder(id) },
-        { id: hostContextMenuId("terminal.new-folder"), label: "Neuer Unterordner", icon: <FolderTreeIcon className="h-4 w-4" />, onSelect: () => callbacks.onNewFolder(id) },
+        { id: hostContextMenuId("terminal.new-folder"), label: "Neuer Unterordner", icon: <FolderPlusIcon className="h-4 w-4" />, onSelect: () => callbacks.onNewFolder(id) },
         { id: hostContextMenuId("terminal.rename"), onSelect: () => callbacks.onRenameFolder(id) },
         { id: hostContextMenuId("terminal.expand"), onSelect: () => setAllCollapsed(id, false) },
         { id: hostContextMenuId("terminal.collapse"), onSelect: () => setAllCollapsed(id, true) },
@@ -307,7 +313,7 @@ export function TerminalSidebar({ areaId, kind, meta, sessions, cwds, isMobile, 
       >
         <div className="terminal-sidebar-header">
           <button type="button" className="terminal-sidebar-title-button" onClick={onToggleSidebar} aria-label="Terminal-Sidebar ausblenden" title="Terminal-Sidebar ausblenden">
-            <TerminalIcon className="h-4 w-4" />
+            <TerminalGlyphIcon className="h-4 w-4" />
             <span className="terminal-sidebar-title">Terminals</span>
             <ChevronLeftIcon className="h-4 w-4" aria-hidden />
           </button>
@@ -328,22 +334,15 @@ export function TerminalSidebar({ areaId, kind, meta, sessions, cwds, isMobile, 
           onClear={onClear}
           onClosePane={onClosePane}
           sessionPicker={sessionPicker}
+          searchOpen={searchOpen}
+          searchValue={searchTerm}
+          onSearchValueChange={setSearchTerm}
+          onToggleSearch={() => setSearchOpen(true)}
+          onCloseSearch={() => { setSearchOpen(false); setSearchTerm(""); }}
         />
-        <label className="terminal-sidebar-search">
-          <SearchIcon className="h-4 w-4" aria-hidden />
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Terminals durchsuchen…"
-            aria-label="Terminals suchen"
-          />
-          {searchTerm ? <button type="button" onClick={() => setSearchTerm("")} aria-label="Terminal-Suche löschen"><CloseIcon className="h-3.5 w-3.5" /></button> : null}
-        </label>
         <div className="terminal-sidebar-body" {...containerHandlers}>
           {pins.length > 0 ? <TerminalPinnedEntries entries={pins} meta={meta} sessions={sessions} createRowHandlers={(kind, id, label) => createRowHandlers({ kind, id, label })} cwdForEntry={cwdForEntry} onContextMenu={(event, id) => openTerminalMenu(event, "Terminal", buildMenu("entry", id))} onOpenEntry={onOpenEntry} onHoverStart={hoverPreview.start} onHoverEnd={hoverPreview.end} /> : null}
           <div className="terminal-sidebar-section">
-            <div className="terminal-sidebar-heading">Ordner</div>
             {document ? <TerminalTree
               document={document}
               folderId={null}
