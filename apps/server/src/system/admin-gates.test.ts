@@ -2,11 +2,10 @@ import Fastify from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RouteServices } from "../api/services.js";
 import type { WorkbenchIdentityOptions } from "../security/workbench-identity.js";
-import { registerUsageRoutes } from "../usage/routes.js";
 import { registerSystemRoutes } from "./routes.js";
 
-// S-001–S-003: Non-Admin darf weder Restart/Update auslösen noch globale
-// Accounts oder persistente Config (T3-Kanal, Monitoring, Appearance) ändern.
+// S-001–S-003: Non-Admin darf weder Restart/Update auslösen noch persistente
+// Config (T3-Kanal, Monitoring, Appearance) ändern.
 // Der Guard steht jeweils als erste Zeile im Handler — diese Tests lösen daher
 // keine Seiteneffekte (kein Restart, kein Kanalwechsel, keine Dateiänderung) aus.
 const identity: WorkbenchIdentityOptions = {
@@ -29,13 +28,6 @@ async function systemApp() {
   return app;
 }
 
-async function usageApp() {
-  const app = Fastify();
-  apps.push(app);
-  await registerUsageRoutes(app, { identity } as unknown as RouteServices);
-  return app;
-}
-
 describe("Admin-Gates für System-Routen (S-001/S-003)", () => {
   const cases: Array<{ method: "POST" | "PUT"; url: string; payload: Record<string, unknown> }> = [
     { method: "POST", url: "/system/restart", payload: { target: "frontend" } },
@@ -53,23 +45,4 @@ describe("Admin-Gates für System-Routen (S-001/S-003)", () => {
       expect(response.statusCode).toBe(403);
     });
   }
-});
-
-describe("Admin-Gates für Account-Switch (S-002)", () => {
-  const accountId = "11111111-1111-4111-8111-111111111111";
-  it("blockiert POST /accounts/:id/activate für Non-Admin mit 403", async () => {
-    const app = await usageApp();
-    const response = await app.inject({ method: "POST", url: `/accounts/${accountId}/activate`, headers: memberHeaders });
-    expect(response.statusCode).toBe(403);
-  });
-  it("blockiert POST /accounts/login-session für Non-Admin mit 403", async () => {
-    const app = await usageApp();
-    const response = await app.inject({ method: "POST", url: "/accounts/login-session", headers: memberHeaders, payload: {} });
-    expect(response.statusCode).toBe(403);
-  });
-  it("blockiert DELETE /accounts/:id für Non-Admin mit 403", async () => {
-    const app = await usageApp();
-    const response = await app.inject({ method: "DELETE", url: `/accounts/${accountId}`, headers: memberHeaders });
-    expect(response.statusCode).toBe(403);
-  });
 });

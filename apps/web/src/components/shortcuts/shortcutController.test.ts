@@ -31,7 +31,7 @@ describe("Wrapt-Tastatursteuerung", () => {
 
   it("führt Direktaktionen aus und lässt fremde Kombinationen unverändert", () => {
     const s = setup();
-    for (const [code, action] of [["KeyE", "settings"], ["KeyN", "usage"], ["KeyP", "plugins"], ["KeyS", "server"], ["KeyL", "limits"]]) {
+    for (const [code, action] of [["KeyE", "settings"], ["KeyP", "plugins"], ["KeyS", "server"], ["KeyL", "limits"]]) {
       expect(s.controller.handle(s.event(code!))).toBe(true);
       expect(s.execute).toHaveBeenLastCalledWith(action);
     }
@@ -80,17 +80,17 @@ describe("Wrapt-Tastatursteuerung", () => {
     expect(s.controller.handle(s.event("Digit1", { ctrlKey: false, altKey: true }))).toBe(true);
     s.preferences.bindings.settings = { ...s.preferences.numbers, code: "Digit1" };
     expect(shortcutConflict(s.preferences)).toContain("Seitenwahl");
-    s.preferences.bindings.settings = s.preferences.bindings.usage;
+    s.preferences.bindings.settings = s.preferences.bindings.limits;
     expect(shortcutConflict(s.preferences)).toContain("bereits");
   });
 
   it("bereinigt Doppelbelegungen aus gespeicherten oder synchronisierten Daten", () => {
     const preferences = normalizeShortcuts(defaultShortcuts);
-    preferences.bindings.usage = preferences.bindings.settings;
+    preferences.bindings.limits = preferences.bindings.settings;
     preferences.bindings.plugins = { ...defaultShortcuts.numbers!, code: "Digit1" };
     const recovered = normalizeShortcuts(preferences);
     expect(recovered.bindings.settings).toEqual(defaultShortcuts.bindings.settings);
-    expect(recovered.bindings.usage).toBeNull();
+    expect(recovered.bindings.limits).toBeNull();
     expect(recovered.bindings.plugins).toBeNull();
     expect(shortcutConflict(recovered)).toBeNull();
   });
@@ -98,6 +98,6 @@ describe("Wrapt-Tastatursteuerung", () => {
   it("normalisiert alte, beschädigte und deaktivierte Einstellungen", () => {
     expect(normalizeShortcuts(undefined)).toEqual(defaultShortcuts);
     expect(normalizeShortcuts({ numbers: null, bindings: { plugins: null } }).bindings.plugins).toBeNull();
-    expect(normalizeShortcuts({ numbers: {}, bindings: { usage: { code: "bad" } } })).toEqual(defaultShortcuts);
+    expect(normalizeShortcuts({ numbers: {}, bindings: { limits: { code: "bad" } } })).toEqual(defaultShortcuts);
   });
 });

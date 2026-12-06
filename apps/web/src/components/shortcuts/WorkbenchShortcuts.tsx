@@ -16,7 +16,7 @@ function trustedFrame(source: Window): boolean {
   return Array.from(document.querySelectorAll<HTMLIFrameElement>("iframe")).some((frame) => {
     if (frame.contentWindow !== source || frame.closest('[inert], [aria-hidden="true"]') || !frame.getClientRects().length) return false;
     const url = new URL(frame.src, window.location.href);
-    return url.origin === window.location.origin && /^\/(t3|editor|hermes|opencode)(\/|$)/.test(url.pathname);
+    return url.origin === window.location.origin && /^\/(t3|editor|hermes)(\/|$)/.test(url.pathname);
   });
 }
 
@@ -58,7 +58,7 @@ export function WorkbenchShortcuts() {
           window.dispatchEvent(event);
           return event.defaultPrevented;
         }
-        const key = action === "usage" ? "usage" : action;
+        const key = action;
         const target = useSidebarPreferences.getState().isPageVisible(key)
           ? navigation.items.find((item) => item.value.runtime.legacyVisibilityKey === key) : undefined;
         return target ? openRoute(target.value.route.path) : false;

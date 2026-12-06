@@ -1,7 +1,6 @@
 import type { APIRequestContext } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { appearanceThemePresets } from "../packages/contracts/src/appearance";
-import { defaultUsagePreferences } from "../apps/web/src/stores/usagePreferences";
 import { getJson, putJson } from "./server";
 
 export const personaNames = ["frisch", "normal", "heavy", "konfiguriert"] as const;
@@ -21,12 +20,6 @@ export function personaStorage(name: PersonaName, origin: string) {
     } };
   }
   if (name === "konfiguriert") {
-    const usage = defaultUsagePreferences();
-    const enabled = Object.fromEntries(Object.entries(usage).filter(([, value]) => typeof value === "boolean").map(([key]) => [key, true]));
-    entries["wrapt.usage-preferences.v1"] = { version: 1, state: {
-      ...usage, ...enabled, preset: "custom", limitsView: "timeline", density: "normal",
-      accountColumn: "compact", providerFilter: "claude", sortBy: "status", warningThreshold: 30,
-    } };
     entries["wrapt.app-preferences.v1"] = { version: 1, state: { defaultPage: "notizen" } };
     entries["wrapt.dashboard-preferences.v1"] = { version: 2, state: {
       hiddenSections: ["commands"], artworkEnabled: true, artworkId: "hero-architektur",
@@ -70,7 +63,7 @@ export async function seedPersona(api: APIRequestContext, name: PersonaName) {
       sources: Object.fromEntries(Object.keys(preferences.sources).map((source) => [source, { push: true }])) });
     const { contextMenu } = await getJson(api, "/system/context-menu");
     await putJson(api, "/system/context-menu", { contextMenu: {
-      ...contextMenu, enabled: false, quickActions: { mode: "manual", manual: [] },
+      ...contextMenu, enabled: false,
       statusBar: { fontSizePx: 20, alwaysShowLimits: true },
     } });
     await putJson(api, "/system/usage-monitoring", { monitoring: { codex: false, opencode: false, claude: false } });

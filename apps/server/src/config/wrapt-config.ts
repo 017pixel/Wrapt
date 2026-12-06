@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { ensureWraptLocalConfig, migrateLegacyConfigValue, migrateLegacyPersistentData, WRAPT_EXAMPLE_CONFIG, WRAPT_LOCAL_CONFIG } from "./legacy-migration.js";
 import { join } from "node:path";
-import { appearanceThemeSchema, codexResetHistorySettingsSchema, contextMenuConfigSchema, dashboardConfigSchema, defaultAppearanceTheme, mascotConfigSchema, notificationPreferencesSchema, t3ChannelSchema, usageMonitoringSchema, type AppearanceTheme, type CodexResetHistorySettings, type ContextMenuConfig, type MascotConfig, type NotificationPreferences, type T3Channel, type UsageMonitoring } from "@wrapt/contracts";
+import { appearanceThemeSchema, contextMenuConfigSchema, dashboardConfigSchema, defaultAppearanceTheme, mascotConfigSchema, notificationPreferencesSchema, t3ChannelSchema, usageMonitoringSchema, type AppearanceTheme, type ContextMenuConfig, type MascotConfig, type NotificationPreferences, type T3Channel, type UsageMonitoring } from "@wrapt/contracts";
 import { z } from "zod";
 import { pluginSettingsSchema } from "./plugin-settings.js";
 import { absoluteFilesystemPathSchema } from "@wrapt/contracts";
@@ -112,13 +112,10 @@ export const wraptConfigSchema = z.object({
   // gesetzt und gespeichert; die Feld-Defaults greifen, wenn der Abschnitt fehlt.
   usage: z.object({
     monitoring: usageMonitoringSchema.prefault({}),
-    codexResetHistory: codexResetHistorySettingsSchema.prefault({}),
-    // Anzeigekurs für die in USD gelieferten Nutzungskosten. Der Wert wird in
-    // `wrapt.local.json` gepflegt; der Default ist ein ruhiger Näherungswert.
-    eurPerUsd: z.number().positive().max(10).default(0.92584),
   }).prefault({}),
-  // Globale Rechtsklick-Einstellungen. Fehlende Werte werden vollständig mit
-  // sicheren Defaults ergänzt, damit bestehende lokale Configs gültig bleiben.
+  // Einstellungen für die kontextgebundenen Rechtsklick-Menüs und die
+  // Statusleiste. Fehlende Werte bekommen sichere Defaults, damit bestehende
+  // lokale Configs gültig bleiben.
   contextMenu: contextMenuConfigSchema,
   // Easter-Egg-Einstellungen (Capybara-Maskottchen). Fehlende Werte bekommen
   // sichere Defaults, damit bestehende lokale Configs gültig bleiben.
@@ -290,11 +287,6 @@ export function readUsageMonitoring(configDirectory: string): UsageMonitoring {
   return loadWraptConfig(configDirectory).usage.monitoring;
 }
 
-/** Kurs USD → EUR für die Kostenanzeige; frisch von der Platte gelesen. */
-export function readUsageCurrency(configDirectory: string): { code: "EUR"; eurPerUsd: number } {
-  return { code: "EUR", eurPerUsd: loadWraptConfig(configDirectory).usage.eurPerUsd };
-}
-
 /**
  * Schreibt die Limitüberwachung nach `wrapt.local.json` — nur dieses eine Feld,
  * alle übrigen Werte bleiben unverändert. Existiert noch keine lokale Datei, dient
@@ -324,17 +316,6 @@ export function readMascotConfig(configDirectory: string): MascotConfig {
 export function persistMascotConfig(configDirectory: string, mascot: MascotConfig): void {
   const parsed = mascotConfigSchema.parse(mascot);
   persistLocalConfig(configDirectory, (base) => ({ ...base, mascot: parsed }), (value) => wraptConfigSchema.parse(value));
-}
-
-export function readCodexResetHistorySettings(configDirectory: string): CodexResetHistorySettings {
-  return loadWraptConfig(configDirectory).usage.codexResetHistory;
-}
-
-export function persistCodexResetHistorySettings(configDirectory: string, settings: CodexResetHistorySettings): void {
-  persistLocalConfig(configDirectory, (base) => ({
-    ...base,
-    usage: { ...((base.usage ?? {}) as Record<string, unknown>), codexResetHistory: codexResetHistorySettingsSchema.parse(settings) },
-  }), (value) => wraptConfigSchema.parse(value));
 }
 
 export function readAppearanceTheme(configDirectory: string): AppearanceTheme {

@@ -40,8 +40,6 @@ export async function registerApplicationRoutes(app: FastifyInstance, deps: AppD
       commands: createCommandService(deps.commandsConfig),
       usage: deps.liveUsage,
       analytics: deps.analytics,
-      accounts: deps.accounts,
-      usageTimeline: deps.usageTimeline,
       notes: deps.notesDatabase,
       fileGallery: deps.fileGallery,
       projectBrowser: deps.projectBrowser,

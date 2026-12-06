@@ -11,6 +11,8 @@ interface CodexbarCacheOptions {
   client: CodexbarClient;
   primaryWindowFallback?: CodexOAuthPrimaryWindowFallback;
   monitoring?: () => UsageMonitoring;
+  /** Claude-Anmeldeverzeichnisse; leer bedeutet: nur das gemeinsame Standardprofil abfragen. */
+  claudeProfilePaths?: () => Promise<string[]>;
   /**
    * Takt, in dem ein abgelaufener Cache auch ohne Request im Hintergrund
    * aktualisiert wird. Default: halbe TTL, mindestens 15 Sekunden.
@@ -44,12 +46,44 @@ function staleProvider(provider: ProviderUsage): ProviderUsage {
   };
 }
 
+/**
+ * Ein bereits gecachter Stand kann älter sein als die aktuelle
+ * Limitüberwachung. Die Sichtbarkeit muss trotzdem sofort dem gespeicherten
+ * Schalter folgen, ohne auf den Hintergrund-Refresh oder einen Reload zu warten.
+ * Neu aktivierte Anbieter melden bis zum Refresh ehrlich „keine Daten“ statt
+ * weiterhin „deaktiviert“.
+ */
+function applyMonitoring(response: UsageResponse, monitoring: UsageMonitoring | undefined): UsageResponse {
+  if (!monitoring) return response;
+  return {
+    ...response,
+    providers: response.providers.map((provider) => {
+      if (!monitoring[provider.providerId]) {
+        return provider.status === "disabled" ? provider : disabledUsage(provider.providerId);
+      }
+      if (provider.status !== "disabled") return provider;
+      return {
+        ...provider,
+        status: "unavailable" as const,
+        updatedAt: null,
+        accounts: [],
+        error: {
+          code: "MONITORING_ENABLED",
+          message: "Die Limitüberwachung wurde aktiviert. Die Nutzungsdaten werden geladen.",
+        },
+      };
+    }),
+  };
+}
+
 export function createCodexbarUsageService(options: CodexbarCacheOptions): CodexbarUsageService {
   let expiresAt = 0;
   let cached: UsageResponse | undefined;
   let pending: Promise<UsageResponse> | undefined;
   let timer: NodeJS.Timeout | undefined;
   let generation = 0;
+  /** Nach einer bewussten Monitoring-Änderung nicht den alten Stand ausliefern. */
+  let forceFresh = false;
   const listeners = new Set<() => void>();
 
   const refreshIntervalMilliseconds = options.refreshIntervalMilliseconds
@@ -72,6 +106,7 @@ export function createCodexbarUsageService(options: CodexbarCacheOptions): Codex
         if (loadingGeneration !== generation) return fresh;
         cached = fresh;
         expiresAt = Date.now() + options.ttlMilliseconds;
+        forceFresh = false;
         notify();
         return fresh;
       })
@@ -84,6 +119,7 @@ export function createCodexbarUsageService(options: CodexbarCacheOptions): Codex
           // Request erneut alle Anbieter abfragt.
           expiresAt = Date.now() + retryDelayMilliseconds(options.ttlMilliseconds);
           cached = { ...cached, providers: cached.providers.map(staleProvider), cached: true };
+          forceFresh = false;
           return cached;
         }
         const code = errorCode(error);
@@ -101,6 +137,7 @@ export function createCodexbarUsageService(options: CodexbarCacheOptions): Codex
         if (loadingGeneration === generation) {
           cached = allUnavailable;
           expiresAt = Date.now() + options.ttlMilliseconds;
+          forceFresh = false;
         }
         return allUnavailable;
       })
@@ -121,13 +158,21 @@ export function createCodexbarUsageService(options: CodexbarCacheOptions): Codex
           .catch((reason: unknown) => unavailableUsage("codex", errorCode(reason), "CodexBar ist für Codex momentan nicht erreichbar."))
       : Promise.resolve(disabledUsage("codex"));
     const opencode = monitoring.opencode
-      ? options.client.getUsage("opencodego")
+      ? (options.client.getOpenCodeGoUsage?.() ?? options.client.getUsage("opencodego"))
           .then((payloads) => normalizeProviderUsage("opencode", payloads))
           .catch((reason: unknown) => unavailableUsage("opencode", errorCode(reason), "OpenCode Go konnte nicht über die API geladen werden (API-Schlüssel prüfen)."))
       : Promise.resolve(disabledUsage("opencode"));
+    // Mehrere Claude-Profile werden isoliert über CLAUDE_CONFIG_DIR abgefragt.
+    // Ohne gefundene Profile bleibt der bisherige Einzelabruf als Fallback.
     const claude = monitoring.claude
-      ? options.client.getUsage("claude")
-          .then((payloads) => normalizeProviderUsage("claude", payloads))
+      ? (async () => {
+          const profilePaths = options.claudeProfilePaths ? await options.claudeProfilePaths() : [];
+          if (profilePaths.length > 0) {
+            const profiles = await options.client.getClaudeUsageForProfiles(profilePaths);
+            return normalizeProviderUsage("claude", profiles.map((profile) => profile.payload));
+          }
+          return normalizeProviderUsage("claude", await options.client.getUsage("claude"));
+        })()
           .catch((reason: unknown) => unavailableUsage("claude", errorCode(reason), "CodexBar ist für Claude Code momentan nicht erreichbar."))
       : Promise.resolve(disabledUsage("claude"));
     const providers = await Promise.all([codex, opencode, claude]);
@@ -151,9 +196,11 @@ export function createCodexbarUsageService(options: CodexbarCacheOptions): Codex
   return {
     invalidate() {
       generation += 1;
-      // Cache als abgelaufen markieren und sofort im Hintergrund aktualisieren.
-      // Vorhandene Daten bleiben erhalten, damit kein aufrufender Request wartet.
+      // Nach einer bewussten Monitoring-Änderung wartet der nächste Abruf auf
+      // frische Daten, statt den alten Stand mit der vorherigen Auswahl zu
+      // liefern. Schlägt der Refresh fehl, bleibt der letzte Stand als Fallback.
       expiresAt = 0;
+      forceFresh = true;
       if (cached && !pending) void startRefresh();
     },
     async refresh() {
@@ -183,11 +230,14 @@ export function createCodexbarUsageService(options: CodexbarCacheOptions): Codex
       // Ein abgelaufener Cache stößt den Refresh im Hintergrund an, statt den
       // Request zu blockieren. Nur ohne jede Vorgeschichte wird einmal geladen.
       if (cached) {
+        if (forceFresh) {
+          return (pending ?? startRefresh()).then((response) => applyMonitoring(response, options.monitoring?.()));
+        }
         if (Date.now() >= expiresAt && !pending) void startRefresh();
-        return { ...cached, cached: true };
+        return { ...applyMonitoring(cached, options.monitoring?.()), cached: true };
       }
-      if (pending) return pending;
-      return startRefresh();
+      if (pending) return pending.then((response) => applyMonitoring(response, options.monitoring?.()));
+      return startRefresh().then((response) => applyMonitoring(response, options.monitoring?.()));
     },
   };
 }

@@ -14,7 +14,7 @@ export function ShortcutBadge({ itemId }: { itemId: string }) {
   const shortcuts = resolveShortcuts(stored);
   const item = navigation.items.find((entry) => entry.contributionId === itemId);
   const page = item?.value.runtime.legacyVisibilityKey;
-  const action = page && ["settings", "usage", "plugins"].includes(page) ? page as ShortcutAction : null;
+  const action = page && ["settings", "plugins"].includes(page) ? page as ShortcutAction : null;
   const binding = action ? shortcuts.bindings[action] : null;
   const direct = showing && binding && shortcuts.numbers && sameModifiers(binding, shortcuts.numbers)
     ? binding.code.replace(/^(Key|Digit)/, "") : null;

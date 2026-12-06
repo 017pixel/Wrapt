@@ -1,4 +1,5 @@
 import { createNotificationSyncs } from "./notification-syncs.js";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { CodexOAuthPrimaryWindowFallback } from "../adapters/codexbar/codex-oauth-primary-window.js";
@@ -38,10 +39,8 @@ import type { WorkbenchIdentityOptions } from "../security/workbench-identity.js
 import { allowedUsersIsolationWarning } from "../security/workbench-identity.js";
 import { createSkillEditorService } from "../skills/skillEditorDependencies.js";
 import { TerminalDatabase } from "../terminal/database.js";
-import { AccountService } from "../usage/account-service.js";
-import { restartCodexRuntimeForAccountSwitch } from "../usage/codex-runtime.js";
 import { UsageDatabase } from "../usage/database.js";
-import { UsageTimelineService } from "../usage/timeline-service.js";
+import { discoverClaudeProfilePaths } from "../usage/profile-discovery.js";
 import { UsageAnalyticsService } from "../usage/usage-service.js";
 import { createPluginAuthoring } from "../plugins/dependencies.js";
 import { createPluginCodePlatform } from "../plugins/code-platform.js";
@@ -49,7 +48,7 @@ import { registerNotesPluginApi } from "../plugins/host-notes.js";
 import { registerWorkspacePluginApi } from "../plugins/host-workspace.js";
 import { registerIntegrationPluginApi } from "../plugins/host-integrations.js";
 import { createRuntimeDependencies } from "./runtime-dependencies.js";
-import { readConfiguredT3Channel, readUsageCurrency } from "../config/wrapt-config.js";
+import { readConfiguredT3Channel } from "../config/wrapt-config.js";
 import { resolveT3ServiceUrls } from "../services/t3HostedApp.js";
 
 export async function createAppDependencies(app: FastifyInstance) {
@@ -154,19 +153,18 @@ export async function createAppDependencies(app: FastifyInstance) {
     client: codexbarClient,
     ttlMilliseconds: settings.codexbarCacheMilliseconds,
     monitoring: () => usageMonitoringService.get(),
+    claudeProfilePaths: () => discoverClaudeProfilePaths({
+      homeDirectory: homedir(),
+      profilesRoot: settings.wraptProfilesRoot,
+      t3SettingsPath: join(homedir(), ".t3", "userdata", "settings.json"),
+    }),
     ...(settings.codexOauthPrimaryFallbackEnabled ? { primaryWindowFallback: new CodexOAuthPrimaryWindowFallback({ profileHomes: settings.codexOauthProfileHomes, configPath: settings.codexbarConfigPath, timeoutMilliseconds: settings.codexOauthTimeoutMilliseconds }) } : {}),
   });
-  const analytics = new UsageAnalyticsService({ database: usageDatabase, client: codexbarClient, live: liveUsage, intervalMilliseconds: settings.usageSnapshotIntervalMilliseconds, monitoring: () => usageMonitoringService.get(), opencodeUsagePath: join(settings.sharedHomes.opencode.sharedHome, "opencode.db"), currency: readUsageCurrency(settings.configDirectory) });
-  const accounts = new AccountService({ database: usageDatabase, allowedRoots: settings.terminalAllowedRoots, profilesRoot: settings.wraptProfilesRoot, codexbarConfigPath: settings.codexbarConfigPath, codexbarCliPath: settings.codexbarCliPath, claudeCliPath: settings.claudeCliPath, sharedHomes: settings.sharedHomes, restartCodexRuntime: () => restartCodexRuntimeForAccountSwitch({ serviceUnit: settings.t3ServiceUnit, host: settings.t3Host, port: settings.t3Port }) });
-  const usageTimeline = new UsageTimelineService({ accounts, client: codexbarClient, live: liveUsage, database: usageDatabase, ttlMilliseconds: settings.codexbarCacheMilliseconds });
-  // Die Timeline ist eine Ableitung des Live-Caches: Nach jedem Refreshtakt wird
-  // sie im Hintergrund neu gebaut, damit die Oberfläche den aktuellen Stand erhält.
-  liveUsage.subscribe(() => usageTimeline.invalidate());
+  const analytics = new UsageAnalyticsService({ database: usageDatabase, client: codexbarClient, live: liveUsage, intervalMilliseconds: settings.usageSnapshotIntervalMilliseconds, opencodeUsagePath: join(settings.sharedHomes.opencode.sharedHome, "opencode.db") });
   const projectFiles = createProjectFileService(projects);
   const runtime = await createRuntimeDependencies({
     terminalDatabase,
     terminalStatusSync,
-    usageDatabase,
     warn: (message, error) => app.log.warn({ err: error, component: "terminal-supervisor" }, message),
   });
   const editorOpenSecrets = new EditorOpenSecrets(settings.dataDirectory);
@@ -215,8 +213,6 @@ export async function createAppDependencies(app: FastifyInstance) {
     codexbarClient,
     liveUsage,
     analytics,
-    accounts,
-    usageTimeline,
     projectFiles,
     ...runtime,
     editorOpenSecrets,

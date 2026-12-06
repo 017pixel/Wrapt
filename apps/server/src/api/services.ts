@@ -9,8 +9,6 @@ import type { createProjectService } from "../services/projectService.js";
 import type { createServiceStatusService } from "../services/serviceStatusService.js";
 import type { SkillEditorService } from "../skills/skillEditorService.js";
 import type { WorkbenchIdentityOptions } from "../security/workbench-identity.js";
-import type { AccountService } from "../usage/account-service.js";
-import type { UsageTimelineService } from "../usage/timeline-service.js";
 import type { UsageAnalyticsService } from "../usage/usage-service.js";
 import type { PluginRuntimeHub } from "../plugins/code-runtime-hub.js";
 
@@ -21,8 +19,6 @@ export interface RouteServices {
   commands: ReturnType<typeof createCommandService>;
   usage: CodexbarUsageService;
   analytics: UsageAnalyticsService;
-  accounts: AccountService;
-  usageTimeline: UsageTimelineService;
   notes: NotesDatabase;
   projectFiles: ReturnType<typeof createProjectFileService>;
   fileGallery: GalleryRepository;

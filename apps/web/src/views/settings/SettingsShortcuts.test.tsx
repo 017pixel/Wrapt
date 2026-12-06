@@ -15,7 +15,7 @@ describe("Tastenkürzel einstellen", () => {
     const button = screen.getByRole("button", { name: "Einstellungen: Tastenkürzel ändern" });
     fireEvent.click(button);
     expect(useShortcutState.getState().recording).toBe(true);
-    fireEvent.keyDown(button, { code: "KeyN", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(button, { code: "KeyP", ctrlKey: true, shiftKey: true });
     expect(screen.getByRole("alert").textContent).toContain("bereits");
     fireEvent.keyDown(button, { code: "KeyJ", ctrlKey: true, altKey: true });
     expect(useAppPreferences.getState().shortcuts.bindings.settings?.code).toBe("KeyJ");

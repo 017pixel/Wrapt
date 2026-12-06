@@ -4,12 +4,10 @@ import { TerminalManager } from "../terminal/Manager.js";
 import { defaultTerminalSocketPath, TmuxSupervisor } from "../terminal/TmuxSupervisor.js";
 import { ensureSupervisorOnStartup } from "../terminal/supervisorStartup.js";
 import type { TerminalStatusSync } from "../notifications/terminal-status-sync.js";
-import type { UsageDatabase } from "../usage/database.js";
 
 interface RuntimeDependencyOptions {
   terminalDatabase: TerminalDatabase;
   terminalStatusSync: TerminalStatusSync;
-  usageDatabase: UsageDatabase;
   warn?: (message: string, error?: unknown) => void;
 }
 
@@ -58,11 +56,6 @@ export async function createRuntimeDependencies(options: RuntimeDependencyOption
     onInput: (session) => options.terminalStatusSync.resolveWaiting(session.kind, session.id),
     ...(terminalSupervisor ? { supervisor: terminalSupervisor } : {}),
     ...(settings.terminalAllowedUsers.length === 1 ? { externalSessionOwnerId: settings.terminalAllowedUsers[0] } : {}),
-    resolveAccountProfile: (accountId, kind) => {
-      const account = options.usageDatabase.getAccount(accountId);
-      if (account.provider !== kind) throw new Error("Provider mismatch");
-      return account.profilePath;
-    },
   });
 
   await terminals.ready();

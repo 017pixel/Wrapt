@@ -1,4 +1,4 @@
-export const shortcutActions = ["settings", "usage", "plugins", "server", "limits", "quickNote"] as const;
+export const shortcutActions = ["settings", "plugins", "server", "limits", "quickNote"] as const;
 export type ShortcutAction = typeof shortcutActions[number];
 export type ShortcutModifiers = { ctrl: boolean; shift: boolean; alt: boolean; meta: boolean };
 export type ShortcutBinding = ShortcutModifiers & { code: string };
@@ -7,14 +7,17 @@ export interface ShortcutPreferences {
   bindings: Record<ShortcutAction, ShortcutBinding | null>;
 }
 export const shortcutLabels: Record<ShortcutAction, string> = {
-  settings: "Einstellungen", usage: "Nutzung und Limits", plugins: "Plugins",
+  settings: "Einstellungen", plugins: "Plugins",
   server: "Server wechseln", limits: "Limits-Popup", quickNote: "Quick Note öffnen",
 };
 const modifiers: ShortcutModifiers = { ctrl: true, shift: true, alt: false, meta: false };
+const defaultBindingCodes: Record<ShortcutAction, string> = {
+  settings: "KeyE", plugins: "KeyP", server: "KeyS", limits: "KeyL", quickNote: "KeyN",
+};
 export const defaultShortcuts: ShortcutPreferences = {
   numbers: modifiers,
-  bindings: Object.fromEntries(shortcutActions.map((action, index) => [action,
-    action === "quickNote" ? { ...modifiers, shift: false, code: "KeyN" } : { ...modifiers, code: ["KeyE", "KeyN", "KeyP", "KeyS", "KeyL"][index] },
+  bindings: Object.fromEntries(shortcutActions.map((action) => [action,
+    action === "quickNote" ? { ...modifiers, shift: false, code: defaultBindingCodes[action] } : { ...modifiers, code: defaultBindingCodes[action] },
   ])) as ShortcutPreferences["bindings"],
 };
 

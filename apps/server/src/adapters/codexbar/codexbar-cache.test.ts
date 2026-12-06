@@ -20,6 +20,10 @@ function client(called: string[]): CodexbarClient {
       if (provider === "codex" || provider === "opencodego") return [usagePayload(provider)];
       return [usagePayload("claude")];
     },
+    getOpenCodeGoUsage: async () => {
+      called.push("opencodego");
+      return [usagePayload("opencodego")];
+    },
   } as unknown as CodexbarClient;
 }
 
@@ -55,12 +59,72 @@ describe("CodexbarUsageService mit Limitüberwachung", () => {
     expect(summarize(response)).toEqual({ codex: "disabled", opencode: "disabled", claude: "disabled" });
   });
 
+  it("wendet eine deaktivierte Überwachung sofort auf den nächsten Abruf an", async () => {
+    let monitoring: UsageMonitoring = { ...allEnabled };
+    const service = createCodexbarUsageService({
+      ttlMilliseconds: 60_000,
+      client: client([]),
+      monitoring: () => monitoring,
+    });
+    await service.getUsage();
+
+    monitoring = { ...allEnabled, claude: false };
+    service.invalidate();
+    const response = await service.getUsage();
+    expect(summarize(response)).toEqual({ codex: "available", opencode: "available", claude: "disabled" });
+  });
+
+  it("fragt einen neu aktivierten Anbieter beim nächsten Abruf frisch ab", async () => {
+    const called: string[] = [];
+    let monitoring: UsageMonitoring = { ...allEnabled, claude: false };
+    const service = createCodexbarUsageService({
+      ttlMilliseconds: 60_000,
+      client: client(called),
+      monitoring: () => monitoring,
+    });
+    await service.getUsage();
+    expect(called).not.toContain("claude");
+
+    monitoring = { ...allEnabled };
+    service.invalidate();
+    const response = await service.getUsage();
+    expect(called).toContain("claude");
+    expect(summarize(response)).toEqual({ codex: "available", opencode: "available", claude: "available" });
+  });
+
   it("fragt ohne Monitoring-Angabe alle Anbieter ab", async () => {
     const called: string[] = [];
     const service = createCodexbarUsageService({ ttlMilliseconds: 60_000, client: client(called) });
     const response = await service.getUsage();
     expect(called.sort()).toEqual(["claude", "codex", "opencodego"]);
     expect(summarize(response)).toEqual({ codex: "available", opencode: "available", claude: "available" });
+  });
+
+  it("zeigt alle erkannten Claude-Profile als getrennte Konten", async () => {
+    const service = createCodexbarUsageService({
+      ttlMilliseconds: 60_000,
+      client: {
+        getUsage: async () => [usagePayload("codex")],
+        getOpenCodeGoUsage: async () => [usagePayload("opencodego")],
+        getClaudeUsageForProfiles: async (paths: string[]) => paths.map((profilePath, index) => ({
+          profilePath,
+          payload: {
+            provider: "claude",
+            account: `person-${index}@example.com`,
+            usage: { primary: { usedPercent: 20 + index, windowMinutes: 300 } },
+          },
+        })),
+      } as unknown as CodexbarClient,
+      claudeProfilePaths: async () => ["/home/a/.claude", "/home/b/.claude-work"],
+    });
+
+    const response = await service.getUsage();
+    const claude = response.providers.find((provider) => provider.providerId === "claude");
+    expect(claude?.accounts).toHaveLength(2);
+    expect(claude?.accounts.map((account) => account.email)).toEqual([
+      "person-0@example.com",
+      "person-1@example.com",
+    ]);
   });
 });
 
@@ -103,17 +167,15 @@ describe("CodexbarUsageService stale-while-revalidate", () => {
     expect(summarize(fresh)).toEqual({ codex: "available", opencode: "available", claude: "available" });
   });
 
-  it("invalidate startet einen Hintergrund-Refresh, während getUsage weiter den alten Stand liefert", async () => {
+  it("invalidate verwirft den alten Stand und liefert den frischen Abruf", async () => {
     const called: string[] = [];
     const service = createCodexbarUsageService({ ttlMilliseconds: 60_000, client: client(called) });
     await service.getUsage();
     const first = called.length;
 
     service.invalidate();
-    const still = await service.getUsage();
-    expect(still.cached).toBe(true);
-
-    await vi.advanceTimersByTimeAsync(0);
+    const fresh = await service.getUsage();
+    expect(fresh.cached).toBe(false);
     expect(called.length).toBe(first + 3);
   });
 

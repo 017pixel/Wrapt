@@ -40,33 +40,6 @@ test("Transparenz wirkt live, bleibt gespeichert und respektiert höheren Kontra
   expect(errors).toEqual([]);
 });
 
-test("Nutzungspopup und native Auswahl behalten Glas und Tastaturbedienung", async ({ page }) => {
-  // Die Transparenz liegt serverseitig; der vorherige Test hinterlässt dort 73.
-  // Über die Oberfläche setzen, damit der Startwert unabhängig von der Testreihenfolge ist.
-  await page.goto("/wrapt/settings#einstellungen:design");
-  const transparency = page.getByRole("slider", { name: "Transparenz-Intensität" });
-  await transparency.fill("100");
-  await page.reload();
-  await expect(transparency).toHaveValue("100");
-  await page.goto("/wrapt/usage");
-  await page.getByRole("button", { name: "Ansichtseinstellungen", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Ansichtseinstellungen" });
-  await expect(dialog).toHaveCSS("backdrop-filter", /blur\(64px\)/);
-  await page.getByRole("button", { name: "Ansicht schließen" }).click();
-  await page.getByRole("button", { name: "Filter", exact: true }).click();
-  const select = page.getByRole("combobox", { name: "Provider" });
-  await select.focus();
-  await select.selectOption("codex");
-  await expect(select).toHaveValue("codex");
-  await select.selectOption("all");
-  await expect(select).toHaveValue("all");
-  const hasCustomSelect = await page.evaluate(() => CSS.supports("appearance", "base-select"));
-  if (hasCustomSelect) {
-    await expect(select).toHaveCSS("appearance", "base-select");
-    expect(await select.evaluate((element) => getComputedStyle(element, "::picker(select)").backdropFilter)).toContain("blur(64px)");
-  }
-});
-
 test("Notizenmotiv bleibt dekorativ und Aktionen auf dem Handy erreichbar", async ({ page }) => {
   await page.route("**/api/v1/notes", (route) => route.fulfill({ json: { notes: [] } }));
   await page.setViewportSize({ width: 390, height: 844 });

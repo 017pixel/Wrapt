@@ -17,13 +17,10 @@ const SCALE_STEP = 5;
 export function SettingsEasterEggs() {
   const queryClient = useQueryClient();
   const mascot = useQuery(wraptQueries.mascot());
-  const resetHistory = useQuery(wraptQueries.codexResetHistorySettings());
   const [saving, setSaving] = useState(false);
-  const [resetHistorySaving, setResetHistorySaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const enabled = mascot.data?.mascot.enabled ?? false;
   const savedScale = mascot.data?.mascot.scale ?? 1;
-  const resetHistoryEnabled = resetHistory.data?.settings.enabled ?? false;
   const [scalePercent, setScalePercent] = useState(Math.round(savedScale * 100));
 
   // Die gespeicherte Größe gilt, sobald sie geladen oder von außen geändert wird.
@@ -54,20 +51,6 @@ export function SettingsEasterEggs() {
     const nextScale = scalePercent / 100;
     if (Math.abs(nextScale - savedScale) < 0.001) return;
     void save({ enabled, scale: nextScale });
-  };
-
-  const toggleResetHistory = async () => {
-    setResetHistorySaving(true);
-    setError(null);
-    try {
-      const response = await apiClient.saveCodexResetHistorySettings({ enabled: !resetHistoryEnabled });
-      if (response) queryClient.setQueryData(wraptQueries.codexResetHistorySettings().queryKey, response);
-      void queryClient.invalidateQueries({ queryKey: ["system", "codex-reset-history"] });
-    } catch {
-      setError("Die Einstellung konnte nicht gespeichert werden.");
-    } finally {
-      setResetHistorySaving(false);
-    }
   };
 
   return (
@@ -117,35 +100,6 @@ export function SettingsEasterEggs() {
           </div>
         </div>
         {error ? <p className="mascot-setting-message" role="alert">{error}</p> : null}
-      </Card>
-      <Card
-        title="Reset-Historie"
-        subtitle="Globale Codex-Reset-Ankündigungen (Tibo) in der Übersicht"
-      >
-        <div className="notification-settings">
-          <p className="settings-section-note">
-            Optionale Community-Quelle von codex-resets.com. Es werden keine Codex-Zugangsdaten übertragen.
-          </p>
-          <button
-            type="button"
-            className="settings-toggle-row"
-            disabled={resetHistorySaving}
-            onClick={() => void toggleResetHistory()}
-          >
-            <span>
-              <strong>Tibo-Reset-Historie anzeigen</strong>
-              <small>{resetHistorySaving ? "Wird gespeichert …" : resetHistoryEnabled ? "In der Nutzungsübersicht sichtbar" : "In der Nutzungsübersicht ausgeblendet"}</small>
-            </span>
-            <span
-              className={`settings-toggle-switch ${resetHistoryEnabled ? "is-on" : ""}`}
-              role="switch"
-              aria-checked={resetHistoryEnabled}
-              aria-label="Tibo-Reset-Historie anzeigen"
-            >
-              <span className="settings-toggle-thumb" />
-            </span>
-          </button>
-        </div>
       </Card>
       <DashboardArtworkSettings />
     </div>

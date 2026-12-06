@@ -32,25 +32,25 @@ describe("Gemeinsame plattformabhängige Wrapt-Kürzel", () => {
     const mac = resolveShortcuts(shared, "MacIntel");
     expect(mac.bindings.plugins).toEqual({ ctrl: true, shift: true, alt: false, meta: false, code: "KeyK" });
     mac.bindings.plugins = { ...mac.bindings.plugins!, code: "KeyJ" };
-    mac.bindings.usage = null;
+    mac.bindings.limits = null;
     mac.numbers = { ctrl: true, shift: false, alt: false, meta: false };
     const received = resolveShortcuts(encodeShortcuts(mac, "MacIntel"), "Win32");
     expect(received.bindings.plugins).toMatchObject({ alt: true, meta: false, code: "KeyJ" });
-    expect(received.bindings.usage).toBeNull();
+    expect(received.bindings.limits).toBeNull();
     expect(received.numbers).toEqual({ ctrl: false, shift: false, alt: true, meta: false });
   });
 
   it("migriert bisher getrennte Windows-Kürzel ohne Verlust und bleibt danach stabil", () => {
     const windows = resolveShortcuts(defaultShortcuts, "Win32");
     windows.bindings.plugins = { ...windows.bindings.plugins!, code: "KeyK" };
-    windows.bindings.usage = null;
+    windows.bindings.limits = null;
     const base = normalizeShortcuts(defaultShortcuts);
     base.bindings.settings = { ...base.bindings.settings!, code: "KeyJ" };
     const restored = normalizeShortcuts({ ...base, windows });
     expect(restored.bindings.settings?.code).toBe("KeyJ");
     expect(restored).not.toHaveProperty("windows");
     expect(resolveShortcuts(restored, "MacIntel").bindings.plugins).toMatchObject({ ctrl: true, meta: false, alt: false, code: "KeyK" });
-    expect(restored.bindings.usage).toBeNull();
+    expect(restored.bindings.limits).toBeNull();
     expect(normalizeShortcuts(restored)).toEqual(restored);
   });
 

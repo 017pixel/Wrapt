@@ -1,7 +1,5 @@
 import {
   appearanceResponseSchema,
-  codexResetHistoryResponseSchema,
-  codexResetHistorySettingsResponseSchema,
   contextMenuConfigResponseSchema,
   dashboardConfigSchema,
   healthResponseSchema,
@@ -27,7 +25,6 @@ import type { RouteServices } from "../api/services.js";
 import { systemService } from "../services/systemService.js";
 import { t3ChannelService } from "../services/t3ChannelService.js";
 import { usageMonitoringService } from "../services/usageMonitoringService.js";
-import { codexResetHistoryService } from "../services/codexResetHistoryService.js";
 import { bootId, readRestartStatus, RestartError, triggerRestart, webBuildId } from "./restart.js";
 import { getUpdateStatus, triggerUpdate, UpdateError } from "./update.js";
 import { AppError } from "../utils/errors.js";
@@ -92,15 +89,6 @@ export async function registerSystemRoutes(app: FastifyInstance, services: Route
     notifySharedConfigChanged("mascot");
     return mascotConfigResponseSchema.parse({ mascot });
   });
-  app.get("/system/codex-reset-history/settings", async () => codexResetHistorySettingsResponseSchema.parse({ settings: codexResetHistoryService.getSettings() }));
-  app.put("/system/codex-reset-history/settings", async (request) => {
-    requireWorkbenchAdmin(request, services.identity);
-    const { settings: next } = codexResetHistorySettingsResponseSchema.parse({ settings: request.body });
-    const updated = codexResetHistoryService.updateSettings(next);
-    notifySharedConfigChanged("codexResetHistory");
-    return codexResetHistorySettingsResponseSchema.parse({ settings: updated });
-  });
-  app.get("/system/codex-reset-history", async () => codexResetHistoryResponseSchema.parse(await codexResetHistoryService.get()));
   app.post("/system/restart", { config: { rateLimit: { max: 3, timeWindow: "1 minute" } } }, async (request, reply) => {
     requireWorkbenchAdmin(request, services.identity);
     const { target } = restartRequestSchema.parse(request.body);
