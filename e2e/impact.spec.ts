@@ -51,9 +51,13 @@ test("entfernter Layout-Bereich erhält Notizen", async ({ page, api, appErrors,
 });
 
 test("Rechtsklick-Menüs und Statusleisten-Schrift wirken über Seiten hinweg", async ({ page, api, appErrors }) => {
-  await settings(page, "Rechtsklick");
-  await page.getByRole("slider", { name: "Statusleisten-Schriftgröße" }).fill("13");
+  await settings(page, "Werkzeuge");
+  const fontSize = page.getByRole("slider", { name: "Statusleisten-Schriftgröße" });
+  await fontSize.focus();
+  await fontSize.press("ArrowRight");
+  await fontSize.blur();
   await expect.poll(async () => (await getJson(api, "/system/context-menu")).contextMenu.statusBar.fontSizePx).toBe(13);
+  await settings(page, "Rechtsklick");
   await page.getByRole("button", { name: "Globale Menüs", exact: true }).click();
   await expect.poll(async () => (await getJson(api, "/system/context-menu")).contextMenu.enabled).toBe(false);
   await page.reload();
@@ -73,8 +77,8 @@ test("Benachrichtigungen: globaler Push und Quellenwechsel erhalten Navigation u
   await assertHealthy(page, appErrors);
 });
 
-test("Limitüberwachung: deaktiviertes Werkzeug aktualisiert Nutzung, Dashboard und Notes", async ({ page, api, appErrors }) => {
-  await settings(page, "Nutzung & Limits");
+test("Limitüberwachung: deaktiviertes Werkzeug aktualisiert Statusleiste, Dashboard und Notes", async ({ page, api, appErrors }) => {
+  await settings(page, "Werkzeuge");
   await page.getByRole("switch", { name: "Limitüberwachung Codex", exact: true }).click();
   await expect.poll(async () => (await getJson(api, "/system/usage-monitoring")).monitoring.codex).toBe(false);
   await page.reload();

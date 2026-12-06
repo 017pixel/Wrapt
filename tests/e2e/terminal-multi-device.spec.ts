@@ -20,7 +20,7 @@ test("keeps a Wrapt terminal running while another device resumes it", async ({ 
   // beide Empty-State-Varianten gleichzeitig rendern.
   await firstPage.getByRole("button", { name: "Terminal öffnen", exact: true }).first().click();
   await expect(firstPage.locator(".terminal-tree-entry").first()).toBeVisible({ timeout: 20_000 });
-  await expect(firstPage.locator(".terminal-tree-status.is-connected").first()).toBeVisible({ timeout: 20_000 });
+  await expect(firstPage.locator(".terminal-tree-icon.is-connected").first()).toBeVisible({ timeout: 20_000 });
 
   const marker = `__MULTI_DEVICE_TERMINAL_${Date.now()}__`;
   const input = firstPage.locator(".xterm-helper-textarea").last();
@@ -30,7 +30,7 @@ test("keeps a Wrapt terminal running while another device resumes it", async ({ 
   await expect.poll(() => firstPage.locator(".xterm-rows").textContent()).toContain(marker);
 
   await firstPage.reload();
-  await expect(firstPage.locator(".terminal-tree-status.is-connected").first()).toBeVisible({ timeout: 20_000 });
+  await expect(firstPage.locator(".terminal-tree-icon.is-connected").first()).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => firstPage.locator(".xterm-rows").textContent()).toContain(marker);
 
   const secondContext = await browser.newContext({

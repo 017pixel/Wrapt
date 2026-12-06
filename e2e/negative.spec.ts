@@ -68,7 +68,7 @@ test("Serverfehler zeigt Wiederholen, danach lädt das Projekt und Notizen bleib
   await expect(page.getByRole("alert").filter({ hasText: "Verbindung fehlgeschlagen" })).toBeVisible();
   await page.unroute("**/api/v1/projects");
   await page.getByRole("button", { name: "Erneut versuchen", exact: true }).click();
-  await expect(page.getByRole("link", { name: /Wrapt/ }).first()).toBeVisible();
+  await expect(page.getByRole("listbox", { name: "Dateien und Ordner" })).toBeVisible();
   await noteLifecycle(page, api, "Nach Fehler wieder online");
   expect(appErrors.filter((message) => !/^Failed to load resource: the server responded with a status of 500/.test(message)
     && !/^WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\/api\/v1\/(editor|notifications)\/ws.*failed:/.test(message))).toEqual([]);

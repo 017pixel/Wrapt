@@ -62,7 +62,7 @@ test.beforeEach(async ({ request, page }) => {
   });
 });
 
-test("nummeriert neun Seiten in Sidebar-Reihenfolge und wechselt mit 9 zur letzten", async ({ page }) => {
+test("nummeriert acht Seiten in Sidebar-Reihenfolge und wechselt mit 8 zur letzten", async ({ page }) => {
   await page.goto("/wrapt/");
   const sidebar = page.locator(".sidebar-shell");
   await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
@@ -70,16 +70,15 @@ test("nummeriert neun Seiten in Sidebar-Reihenfolge und wechselt mit 9 zur letzt
     elements.map((element) => { const { x, y } = element.getBoundingClientRect(); return { x, y }; }));
   const before = await positions();
   await page.keyboard.down("Control"); await page.keyboard.down("Shift");
-  await expect(sidebar.getByRole("link", { name: "Nutzung", exact: true }).locator("kbd")).toHaveText("N");
   await expect(sidebar.getByRole("link", { name: "Einstellungen", exact: true }).locator("kbd")).toHaveText("E");
   await expect(sidebar.getByRole("link", { name: "Plugins", exact: true }).locator("kbd")).toHaveText("P");
   expect(await positions()).toEqual(before);
-  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(9);
+  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(8);
   await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true }).locator("kbd")).toHaveText("1");
-  const ninth = sidebar.locator("a[data-navigation-id]").nth(8);
-  const target = await ninth.getAttribute("href");
-  await expect(ninth.locator("kbd")).toHaveText("9");
-  await page.keyboard.press("Digit9");
+  const eighth = sidebar.locator("a[data-navigation-id]").nth(7);
+  const target = await eighth.getAttribute("href");
+  await expect(eighth.locator("kbd")).toHaveText("8");
+  await page.keyboard.press("Digit8");
   await page.keyboard.up("Shift"); await page.keyboard.up("Control");
   await expect(page).toHaveURL(new RegExp(target!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
   await expect(sidebar.locator(".sidebar-shortcut-badge")).toHaveCount(0);
@@ -101,7 +100,7 @@ test("vergibt bei weniger als zehn Seiten keine Zahlen an Account und System", a
   expect(targetCount).toBeLessThan(10);
   await expect(sidebar.locator("[data-number-hint]:visible")).toHaveCount(targetCount);
   const account = sidebar.getByRole("navigation", { name: "Account und System" });
-  await expect(account.locator("kbd")).toHaveText(["P", "N", "E"]);
+  await expect(account.locator("kbd")).toHaveText(["P", "E"]);
   await expect(account.locator("[data-number-hint]")).toHaveCount(0);
   const currentUrl = page.url();
   await page.keyboard.press("Digit0");
@@ -114,7 +113,7 @@ test("vergibt bei weniger als zehn Seiten keine Zahlen an Account und System", a
 test("öffnet Direktziele, Serverauswahl und Limits-Popup", async ({ page }) => {
   await page.goto("/wrapt/");
   await expect(page.locator(".sidebar-shell")).toBeVisible();
-  for (const [code, path] of [["KeyE", "settings"], ["KeyN", "usage"], ["KeyP", "plugins"]]) {
+  for (const [code, path] of [["KeyE", "settings"], ["KeyP", "plugins"]]) {
     await page.keyboard.press(`Control+Shift+${code}`);
     await expect(page).toHaveURL(new RegExp(`/wrapt/${path}$`));
   }
@@ -209,7 +208,7 @@ test("aktualisiert Nummern nach Drag-and-drop und zeigt eingeklappte Gruppen nur
   await page.waitForTimeout(400);
   const before = await positions();
   await page.keyboard.down("Control"); await page.keyboard.down("Shift");
-  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(9);
+  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(8);
   expect(await positions()).toEqual(before);
   await page.keyboard.up("Shift"); await page.keyboard.up("Control");
 });
@@ -221,12 +220,12 @@ test("verwendet unter Windows Alt und Shift für Zahlen, Direktkürzel und Einst
   const sidebar = page.locator(".sidebar-shell");
   await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
   await page.keyboard.down("Alt"); await page.keyboard.down("Shift");
-  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(9);
+  await expect(sidebar.locator("[data-number-hint]")).toHaveCount(8);
   await expect(sidebar.getByRole("link", { name: "Einstellungen", exact: true }).locator("kbd")).toHaveText("E");
   await page.keyboard.press("Digit2");
   await expect(page).toHaveURL(/\/wrapt\/notizen$/);
   await page.keyboard.up("Shift"); await page.keyboard.up("Alt");
-  for (const [code, path] of [["KeyP", "plugins"], ["KeyN", "usage"], ["KeyE", "settings"]]) {
+  for (const [code, path] of [["KeyP", "plugins"], ["KeyE", "settings"]]) {
     await page.keyboard.press(`Alt+Shift+${code}`);
     await expect(page).toHaveURL(new RegExp(`/wrapt/${path}$`));
   }

@@ -56,7 +56,7 @@ test("erreicht jeden Einstellungs-Tab und rendert seinen Fachbereich", async ({ 
     ["Benachrichtigungen", "settings-notifications"],
     ["System", "settings-system"],
     ["Plugin-Berechtigungen", "settings-extensions"],
-    ["Nutzung & Limits", "settings-usage"],
+    ["Werkzeuge", "settings-usage"],
     ["Workspaces", "settings-workspaces"],
     ["Easter Eggs", "settings-easter-eggs"],
     ["Experimente", "settings-hermes-v2"],

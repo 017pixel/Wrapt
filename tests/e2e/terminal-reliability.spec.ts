@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 async function open(page: Page) {
   await page.goto(`${workbenchUrl}/terminal`);
   await page.locator(".terminal-empty-state button").click();
-  await expect(page.locator(".terminal-tree-status.is-connected").first()).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator(".terminal-tree-icon.is-connected").first()).toBeVisible({ timeout: 5_000 });
 }
 
 async function command(pane: Locator, text: string, marker: string) {
@@ -41,7 +41,7 @@ test("öffnet und teilt zügig, passt die PTY bei jedem Resize an und erhält be
   await command(left, "printf '__LEFT_NATIVE__\\n'", "__LEFT_NATIVE__");
   const start = Date.now();
   await page.getByRole("button", { name: "Neues Terminal rechts teilen", exact: true }).click();
-  await expect(page.locator(".terminal-tree-status.is-connected").nth(1)).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator(".terminal-tree-icon.is-connected").nth(1)).toBeVisible({ timeout: 5_000 });
   const right = page.locator(".terminal-session-pane.is-visible").nth(1);
   await command(right, "printf '__RIGHT_NATIVE__\\n'", "__RIGHT_NATIVE__");
   expect(Date.now() - start).toBeLessThan(5_000);
@@ -109,7 +109,7 @@ test("meldet einen Layout-Ladefehler und erholt sich automatisch", async ({ page
   await expect(page.locator(".terminal-empty-state button")).toBeVisible({ timeout: 7_000 });
   await expect(page.locator(".terminal-toasts [role=alert]")).toHaveCount(0);
   await page.locator(".terminal-empty-state button").click();
-  await expect(page.locator(".terminal-tree-status.is-connected")).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator(".terminal-tree-icon.is-connected")).toBeVisible({ timeout: 5_000 });
 });
 
 test("bewahrt mobile Split-Terminals bei Auswahl und Drehung und bietet Touch-Aktionen", async ({ browser }) => {
@@ -119,7 +119,7 @@ test("bewahrt mobile Split-Terminals bei Auswahl und Drehung und bietet Touch-Ak
     await open(page);
     await command(page.locator(".terminal-session-pane.is-visible").first(), "printf '__MOBILE_LEFT__\\n'", "__MOBILE_LEFT__");
     await page.getByRole("button", { name: "Neues Terminal rechts teilen", exact: true }).click();
-    await expect(page.locator(".terminal-tree-status.is-connected").nth(1)).toBeVisible();
+    await expect(page.locator(".terminal-tree-icon.is-connected").nth(1)).toBeVisible();
     await command(page.locator(".terminal-session-pane.is-visible").nth(1), "printf '__MOBILE_RIGHT__\\n'", "__MOBILE_RIGHT__");
     const ids = (await sessions(page)).map((session) => session.id).sort();
     await page.setViewportSize({ width: 390, height: 844 });

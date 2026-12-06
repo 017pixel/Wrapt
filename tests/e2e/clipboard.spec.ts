@@ -28,7 +28,7 @@ async function openFirstTerminal(page: Page): Promise<void> {
   const entries = page.locator(".terminal-tree-entry");
   await expect.poll(async () => (await emptyButton.count()) + (await entries.count()), { timeout: 20_000 }).toBeGreaterThan(0);
   if (await emptyButton.isVisible().catch(() => false)) await emptyButton.click();
-  await expect(page.locator(".terminal-tree-status.is-connected").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".terminal-tree-icon.is-connected").first()).toBeVisible({ timeout: 20_000 });
 }
 
 test("copies terminal selections with Ctrl+Shift+C and pastes with Ctrl+Shift+V", async ({ page }) => {

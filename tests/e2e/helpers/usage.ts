@@ -68,6 +68,9 @@ const dashboard = usageDashboardResponseSchema.parse({
 
 /** Hält Live-Limits und Dashboard-Kachel in den Tests stabil, ohne Anbieter-Abfragen. */
 export async function mockUsageData(page: Page): Promise<void> {
+  await page.route(/\/api\/v1\/system\/usage-monitoring(?:\?.*)?$/, async (route) => {
+    await route.fulfill({ json: { monitoring: { codex: true, opencode: true, claude: false } } });
+  });
   await page.route(/\/api\/v1\/usage(?:\/[^?]*)?(?:\?.*)?$/, async (route) => {
     const path = new URL(route.request().url()).pathname;
     await route.fulfill({ json: path === "/api/v1/usage" ? live : dashboard });

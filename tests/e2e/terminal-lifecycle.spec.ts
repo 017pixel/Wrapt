@@ -40,7 +40,7 @@ test("ordnet Terminals und Unterordner per Drag & Drop und öffnet bestehende Si
   await page.goto(`${workbenchUrl}/terminal`);
   await page.locator(".terminal-empty-state button").click();
   const sidebar = page.getByRole("complementary", { name: "Terminal-Sidebar" });
-  await expect(page.locator(".terminal-tree-status.is-connected")).toBeVisible();
+  await expect(page.locator(".terminal-tree-icon.is-connected")).toBeVisible();
   await sidebar.getByRole("button", { name: "Terminal öffnen", exact: true }).click();
   await expect(page.locator(".terminal-tree-entry")).toHaveCount(2);
   await sidebar.getByRole("button", { name: "Neuer Ordner", exact: true }).click();

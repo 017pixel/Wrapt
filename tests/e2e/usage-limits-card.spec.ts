@@ -52,8 +52,6 @@ test("zeigt Limitfenster, Resetzeiten und Banked Resets in der Hover-Card", asyn
 
   // Kein nasser Browser-Tooltip mehr neben der Card.
   await expect(trigger).not.toHaveAttribute("title", /./);
-
-  await expect(card.getByRole("link", { name: /Alle Nutzungsdaten öffnen/ })).toBeVisible();
 });
 
 test("zeigt einen Provider ohne Daten als neutrale Zeile statt als Ampel", async ({ page }) => {
