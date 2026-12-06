@@ -30,8 +30,8 @@ export async function resetSidebarPreferences(): Promise<void> {
  * Abschnittsreihenfolge und eingeklappte Bereiche leaken sonst aus
  * vorherigen Specs in den nächsten Test.
  */
-export async function resetNotesPreferences(): Promise<void> {
-  const api = await request.newContext({ baseURL: e2eOrigin, extraHTTPHeaders: identity });
+export async function resetNotesPreferences(login = process.env.WRAPT_E2E_USER ?? "user@example.com"): Promise<void> {
+  const api = await request.newContext({ baseURL: e2eOrigin, extraHTTPHeaders: { "tailscale-user-login": login } });
   try {
     const response = await api.put("/api/v1/settings/ui", {
       data: {

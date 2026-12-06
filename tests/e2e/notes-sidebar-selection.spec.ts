@@ -6,7 +6,7 @@ const headers = apiIdentityHeaders("user@example.com");
 test.use({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 960 } });
 
 test.beforeEach(async () => {
-  await resetNotesPreferences();
+  await resetNotesPreferences("user@example.com");
 });
 
 for (const collection of [false, true]) {

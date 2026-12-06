@@ -20,7 +20,7 @@ test.use({
 });
 
 test.beforeEach(async () => {
-  await resetNotesPreferences();
+  await resetNotesPreferences("user@example.com");
 });
 
 async function openNotes(page: Page) {
