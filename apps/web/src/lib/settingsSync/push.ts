@@ -5,6 +5,7 @@ export interface PushChange {
   key: UiSettingKey;
   value: unknown;
   serialized: string;
+  baseRevision?: number;
 }
 
 export type PushOutcome =
@@ -30,7 +31,11 @@ export async function pushSettingChanges(
 ): Promise<PushOutcome> {
   const save = (changes: PushChange[]) => apiClient.saveUiSettings({
     clientId,
-    changes: changes.map((change) => ({ key: change.key, value: change.value as never })),
+    changes: changes.map((change) => ({
+      key: change.key,
+      value: change.value as never,
+      ...(change.baseRevision === undefined ? {} : { baseRevision: change.baseRevision }),
+    })),
   });
   try {
     const response = await save(batch);

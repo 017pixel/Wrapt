@@ -5,6 +5,7 @@ import { settingsSocketEventSchema } from "@wrapt/contracts";
 import { useAppPreferences } from "../../stores/appPreferences";
 import { useSidebarPreferences } from "../../stores/sidebarPreferences";
 import { createSettingsSync } from "./engine";
+import { META_STORAGE_KEY } from "./meta";
 
 type FetchCall = { url: string; method: string; body: SaveUiSettingsRequest | null };
 
@@ -86,6 +87,13 @@ beforeEach(() => {
   servers.length = 0;
   fetchCalls = [];
   useAppPreferences.setState({ defaultPage: "dashboard", hermesV2Enabled: false });
+  useSidebarPreferences.setState({
+    collapsedSections: { workspace: false, tools: false, footer: false },
+    hiddenPages: new Set(),
+    explicitlyVisibleDefaultPages: new Set(),
+    navigationOrder: [],
+    navigationReorderEnabled: true,
+  });
   window.localStorage.clear();
   installFetch();
 });
@@ -103,15 +111,56 @@ describe("Einstellungs-Sync", () => {
       revision: 3,
       updatedAt: new Date().toISOString(),
       entries: {
-        appPreferences: { value: { state: { defaultPage: "usage", hermesV2Enabled: true }, version: 2 }, revision: 3, updatedAt: new Date().toISOString() },
+        appPreferences: { value: { state: { defaultPage: "settings", hermesV2Enabled: true }, version: 2 }, revision: 3, updatedAt: new Date().toISOString() },
       },
     });
     const sync = createSettingsSync({ onSharedConfigChanged: () => {} });
     syncs.push(sync);
     sync.start();
     await flush();
-    expect(useAppPreferences.getState().defaultPage).toBe("usage");
+    expect(useAppPreferences.getState().defaultPage).toBe("settings");
     expect(useAppPreferences.getState().hermesV2Enabled).toBe(true);
+  });
+
+  it("verwirft eine ältere lokale Änderung, wenn der Server inzwischen neuer ist", async () => {
+    const serverAt = new Date().toISOString();
+    const serverValue = {
+      state: {
+        collapsedSections: { workspace: false, tools: false, footer: false },
+        hiddenPages: ["files"],
+        explicitlyVisibleDefaultPages: [],
+        navigationOrder: [],
+        navigationReorderEnabled: true,
+      },
+      version: 7,
+    };
+    servers.push({
+      version: 1,
+      revision: 5,
+      updatedAt: serverAt,
+      entries: {
+        sidebarPreferences: { value: serverValue, revision: 5, updatedAt: serverAt },
+      },
+    });
+    useSidebarPreferences.setState({
+      hiddenPages: new Set(["terminal"]),
+      explicitlyVisibleDefaultPages: new Set(),
+    });
+    window.localStorage.setItem("wrapt.sidebar-preferences.v1", JSON.stringify(serverValue));
+    window.localStorage.setItem(META_STORAGE_KEY, JSON.stringify({
+      revisions: { sidebarPreferences: 4 },
+      pending: { sidebarPreferences: Date.now() - 120_000 },
+    }));
+
+    const sync = createSettingsSync({ onSharedConfigChanged: () => {} });
+    syncs.push(sync);
+    sync.start();
+    await flush();
+
+    expect([...useSidebarPreferences.getState().hiddenPages]).toEqual(["files"]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await flush();
+    expect(fetchCalls.filter((call) => call.method === "PUT")).toHaveLength(0);
   });
 
   it("schickt lokale Änderungen gesammelt an den Server", async () => {
@@ -128,6 +177,35 @@ describe("Einstellungs-Sync", () => {
       expect.objectContaining({ key: "appPreferences" }),
     ]));
     expect(put?.body?.changes).toHaveLength(1);
+  });
+
+  it("sendet die zuletzt bekannte Revision als Basis mit", async () => {
+    const serverAt = new Date().toISOString();
+    servers.push({
+      version: 1,
+      revision: 5,
+      updatedAt: serverAt,
+      entries: {
+        appPreferences: {
+          value: { state: { defaultPage: "dashboard", hermesV2Enabled: false }, version: 7 },
+          revision: 5,
+          updatedAt: serverAt,
+        },
+      },
+    });
+    const sync = createSettingsSync({ onSharedConfigChanged: () => {} });
+    syncs.push(sync);
+    sync.start();
+    await flush();
+
+    useAppPreferences.setState({ defaultPage: "settings" });
+    await vi.advanceTimersByTimeAsync(500);
+    await flush();
+
+    const put = fetchCalls.find((call) => call.method === "PUT");
+    expect(put?.body?.changes).toEqual([
+      expect.objectContaining({ key: "appPreferences", baseRevision: 5 }),
+    ]);
   });
 
   it("wendet Änderungen anderer Clients ohne eigenen Push an", async () => {
@@ -191,8 +269,37 @@ describe("Einstellungs-Sync", () => {
     const puts = fetchCalls.filter((call) => call.method === "PUT");
     expect(puts.some((call) => call.body?.changes.length === 1 && call.body.changes[0]?.key === "appPreferences")).toBe(true);
     expect(errors.at(-1)).toContain("sidebarPreferences");
-    const pendingMeta = JSON.parse(window.localStorage.getItem("wrapt.settings-sync.meta.v1") ?? "{}") as { pending?: Record<string, number> };
+    const pendingMeta = JSON.parse(window.localStorage.getItem(META_STORAGE_KEY) ?? "{}") as { pending?: Record<string, number> };
     expect(pendingMeta.pending?.appPreferences).toBeUndefined();
+  });
+
+  it("behält den Zeitpunkt offener Änderungen bei späteren Speichervorgängen", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "PUT") {
+        return new Response(JSON.stringify({ error: { code: "TEMP", message: "offline" } }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify(documentFor()), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    const sync = createSettingsSync({ onSharedConfigChanged: () => {} });
+    syncs.push(sync);
+    sync.start();
+    await flush();
+
+    const firstAt = Date.now();
+    useAppPreferences.getState().setDefaultPage("settings");
+    await flush();
+    await vi.advanceTimersByTimeAsync(1_000);
+    useSidebarPreferences.setState({ hiddenPages: new Set(["files"]) });
+    await flush();
+
+    const meta = JSON.parse(window.localStorage.getItem(META_STORAGE_KEY) ?? "{}") as {
+      pending?: Record<string, number>;
+    };
+    expect(meta.pending?.appPreferences).toBe(firstAt);
+    expect(meta.pending?.sidebarPreferences).toBeGreaterThan(firstAt);
   });
 
   it("lädt bei einem Sync-Ereignis nach einem Verbindungsaufbau neu", async () => {

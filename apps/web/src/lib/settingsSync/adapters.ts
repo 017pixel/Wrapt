@@ -1,9 +1,10 @@
 import type { UiSettingKey, UiSettingValue } from "@wrapt/contracts";
 import { useAppPreferences } from "../../stores/appPreferences";
 import { useDashboardPreferences } from "../../stores/dashboardPreferences";
+import { INTRO_STORAGE_KEY, useIntroPreferences } from "../../stores/introPreferences";
 import { useLayoutStore } from "../../stores/layout";
+import { useNotesPreferences } from "../../stores/notesPreferences";
 import { useSidebarPreferences } from "../../stores/sidebarPreferences";
-import { useUsagePreferences } from "../../stores/usagePreferences";
 import {
   OVERLAY_TRANSPARENCY_STORAGE_KEY,
   normalizeOverlayTransparency,
@@ -87,6 +88,52 @@ function persistedStoreAdapter<T>(
   };
 }
 
+const NOTES_PREFERENCES_STORAGE_KEY = "wrapt.notes-preferences.v1";
+
+/**
+ * Von den Notizen-Einstellungen werden nur die gemeinsamen Ansichtsoptionen
+ * abgeglichen. Breite, eingeklappte Seitenleiste und die zuletzt geöffnete
+ * Notiz bleiben bewusst gerätebezogen.
+ */
+function notesPreferencesAdapter(): SettingsAdapter {
+  const select = (state: ReturnType<typeof useNotesPreferences.getState>) => ({
+    expanded: state.expanded,
+    collapsedSections: state.collapsedSections,
+    sectionOrder: state.sectionOrder,
+    favoriteOrder: state.favoriteOrder,
+  });
+  return {
+    key: "notesPreferences",
+    storageKey: NOTES_PREFERENCES_STORAGE_KEY,
+    read: () => toJsonValue({ state: select(useNotesPreferences.getState()), version: 3 }),
+    apply: (value) => {
+      const envelope = readEnvelope(value);
+      if (!envelope || typeof envelope.state !== "object" || envelope.state === null || Array.isArray(envelope.state)) return;
+      const state = envelope.state as Partial<ReturnType<typeof select>>;
+      const collapsedSections = state.collapsedSections && typeof state.collapsedSections === "object" && !Array.isArray(state.collapsedSections)
+        ? { ...state.collapsedSections, all: false }
+        : undefined;
+      const sectionOrder = Array.isArray(state.sectionOrder)
+        ? ["all", ...state.sectionOrder.filter((id) => id !== "all")]
+        : undefined;
+      useNotesPreferences.setState({
+        ...(state.expanded && typeof state.expanded === "object" && !Array.isArray(state.expanded) ? { expanded: state.expanded } : {}),
+        ...(collapsedSections ? { collapsedSections } : {}),
+        ...(sectionOrder ? { sectionOrder } : {}),
+        ...(Array.isArray(state.favoriteOrder) ? { favoriteOrder: state.favoriteOrder } : {}),
+      });
+    },
+    subscribe: (listener) => useNotesPreferences.subscribe(() => listener()),
+    hasLocalValue: () => {
+      try {
+        return window.localStorage.getItem(NOTES_PREFERENCES_STORAGE_KEY) !== null;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
 function overlayTransparencyAdapter(): SettingsAdapter {
   return {
     key: "overlayTransparency",
@@ -114,8 +161,9 @@ export const settingsAdapters: readonly SettingsAdapter[] = [
   persistedStoreAdapter("appPreferences", "wrapt.app-preferences.v1", useAppPreferences),
   persistedStoreAdapter("sidebarPreferences", "wrapt.sidebar-preferences.v1", useSidebarPreferences),
   persistedStoreAdapter("dashboardPreferences", "wrapt.dashboard-preferences.v1", useDashboardPreferences),
+  notesPreferencesAdapter(),
+  persistedStoreAdapter("introPreferences", INTRO_STORAGE_KEY, useIntroPreferences),
   persistedStoreAdapter("layout", "wrapt.layout.v1", useLayoutStore),
-  persistedStoreAdapter("usagePreferences", "wrapt.usage-preferences.v1", useUsagePreferences),
   overlayTransparencyAdapter(),
 ];
 

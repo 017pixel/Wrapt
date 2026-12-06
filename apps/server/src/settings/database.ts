@@ -66,10 +66,12 @@ export class UiSettingsDatabase {
 
   save(userId: string, request: SaveUiSettingsRequest) {
     // Doppelte Schlüssel im selben Aufruf: der letzte Wert gewinnt.
-    const changes = new Map<UiSettingKey, UiSettingValue>();
-    for (const change of request.changes) changes.set(change.key, change.value);
-    for (const value of changes.values()) {
-      if (byteLength(value) > UI_SETTINGS_LIMITS.maxValueBytes) {
+    const changes = new Map<UiSettingKey, { value: UiSettingValue; baseRevision?: number }>();
+    for (const change of request.changes) {
+      changes.set(change.key, { value: change.value, ...(change.baseRevision === undefined ? {} : { baseRevision: change.baseRevision }) });
+    }
+    for (const change of changes.values()) {
+      if (byteLength(change.value) > UI_SETTINGS_LIMITS.maxValueBytes) {
         throw new AppError(413, "UI_SETTING_TOO_LARGE", "Eine Einstellung ist zu groß für den Server.");
       }
     }
@@ -78,11 +80,17 @@ export class UiSettingsDatabase {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const current = this.read(userId);
+      for (const [key, change] of changes) {
+        const currentEntry = current.entries[key];
+        if (change.baseRevision !== undefined && currentEntry && currentEntry.revision > change.baseRevision) {
+          throw new AppError(409, "UI_SETTING_CONFLICT", "Eine Einstellung wurde inzwischen auf einem anderen Gerät geändert.");
+        }
+      }
       const now = new Date().toISOString();
       const revision = current.revision + 1;
       const entries: Partial<Record<UiSettingKey, UiSettingEntry>> = { ...current.entries };
-      for (const [key, value] of changes) {
-        entries[key] = { value, revision, updatedAt: now };
+      for (const [key, change] of changes) {
+        entries[key] = { value: change.value, revision, updatedAt: now };
       }
       document = uiSettingsDocumentSchema.parse({
         version: 1,

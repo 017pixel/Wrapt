@@ -3,13 +3,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { defaultShortcuts, normalizeShortcuts } from "../../config/shortcuts";
 import { uiSettingsKeys } from "@wrapt/contracts";
 import { useAppPreferences } from "../../stores/appPreferences";
-import { useUsagePreferences } from "../../stores/usagePreferences";
+import { useNotesPreferences } from "../../stores/notesPreferences";
 import { settingsAdapters, settingsAdaptersByKey } from "./adapters";
 
 beforeEach(() => {
   window.localStorage.clear();
   useAppPreferences.setState({ defaultPage: "dashboard", hermesV2Enabled: false, shortcuts: normalizeShortcuts(defaultShortcuts) });
-  useUsagePreferences.setState({ limitsView: "both", density: "compact" });
 });
 
 describe("Einstellungs-Adapter", () => {
@@ -19,9 +18,9 @@ describe("Einstellungs-Adapter", () => {
   });
 
   it("liest Zustand-Stores als versioniertes Serverformat", () => {
-    useAppPreferences.setState({ defaultPage: "usage", hermesV2Enabled: true });
+    useAppPreferences.setState({ defaultPage: "settings", hermesV2Enabled: true });
     expect(settingsAdaptersByKey.get("appPreferences")?.read()).toEqual({
-      state: { defaultPage: "usage", hermesV2Enabled: true, shortcuts: defaultShortcuts },
+      state: { defaultPage: "settings", hermesV2Enabled: true, shortcuts: defaultShortcuts },
       version: 7,
     });
   });
@@ -44,16 +43,46 @@ describe("Einstellungs-Adapter", () => {
     expect(settingsAdaptersByKey.get("appPreferences")?.read()).toMatchObject({ state: { shortcuts }, version: 7 });
   });
 
-  it("gleicht die Darstellungspräferenzen der Nutzung ab", async () => {
-    await settingsAdaptersByKey.get("usagePreferences")?.apply({
-      state: { version: 1, preset: "custom", limitsView: "list", density: "normal" },
-      version: 1,
+  it("gleicht bei Notizen nur die gemeinsamen Ansichtsoptionen ab", async () => {
+    useNotesPreferences.setState({
+      sidebarWidth: 330,
+      sidebarCollapsed: true,
+      lastOpenedNoteId: "note-1",
+      expanded: { "note-1": true },
+      collapsedSections: { trash: true, all: false },
+      sectionOrder: ["all", "favorites", "trash"],
+      favoriteOrder: ["note-1"],
     });
-    expect(useUsagePreferences.getState().limitsView).toBe("list");
-    expect(useUsagePreferences.getState().density).toBe("normal");
+    const adapter = settingsAdaptersByKey.get("notesPreferences");
+    const read = adapter?.read() as {
+      state: Record<string, unknown>;
+      version: number;
+    };
+    expect(read.version).toBe(3);
+    expect(read.state).toEqual({
+      expanded: { "note-1": true },
+      collapsedSections: { trash: true, all: false },
+      sectionOrder: ["all", "favorites", "trash"],
+      favoriteOrder: ["note-1"],
+    });
+
+    await adapter?.apply({
+      state: {
+        expanded: { "note-2": true },
+        collapsedSections: { trash: false, all: false },
+        sectionOrder: ["all"],
+        favoriteOrder: [],
+      },
+      version: 3,
+    });
+    expect(useNotesPreferences.getState().expanded).toEqual({ "note-2": true });
+    expect(useNotesPreferences.getState().sectionOrder).toEqual(["all"]);
+    expect(useNotesPreferences.getState().sidebarWidth).toBe(330);
+    expect(useNotesPreferences.getState().sidebarCollapsed).toBe(true);
+    expect(useNotesPreferences.getState().lastOpenedNoteId).toBe("note-1");
   });
 
-  it("speichert die Transparenz als Zahl und wendet sie sofort an", async () => {
+  it("gleicht die Transparenz als Zahl ab und wendet sie sofort an", async () => {
     await settingsAdaptersByKey.get("overlayTransparency")?.apply(175);
     expect(settingsAdaptersByKey.get("overlayTransparency")?.read()).toBe(175);
     expect(document.documentElement.style.getPropertyValue("--glass-intensity")).toBe("1.75");

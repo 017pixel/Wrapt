@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import Fastify from "fastify";
+import Fastify, { type FastifyError } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import type { WorkbenchIdentityOptions } from "../security/workbench-identity.js";
 import { UiSettingsDatabase } from "./database.js";
@@ -26,6 +26,9 @@ function createDatabase(): UiSettingsDatabase {
 
 async function createApp(database: UiSettingsDatabase) {
   const app = Fastify();
+  app.setErrorHandler((error: FastifyError, _request, reply) => {
+    reply.status(error.statusCode ?? 500).send({ error: { code: error.code ?? "INTERNAL", message: error.message } });
+  });
   await registerUiSettingsRoutes(app, { database, identity });
   apps.push(app);
   return app;
@@ -76,6 +79,34 @@ describe("Einstellungs-Routen", () => {
     });
     const other = await app.inject({ method: "GET", url: "/settings/ui", headers: asB });
     expect(other.json()).toMatchObject({ entries: {} });
+  });
+
+  it("lehnt einen Schreibvorgang mit veralteter Basisrevision mit 409 ab", async () => {
+    const app = await createApp(createDatabase());
+    const first = await app.inject({
+      method: "PUT",
+      url: "/settings/ui",
+      headers: asA,
+      payload: { clientId: "client-a", changes: [{ key: "appPreferences", value: { state: { defaultPage: "files" }, version: 2 } }] },
+    });
+    const baseRevision = (first.json() as { entries: { appPreferences: { revision: number } } }).entries.appPreferences.revision;
+
+    const second = await app.inject({
+      method: "PUT",
+      url: "/settings/ui",
+      headers: asA,
+      payload: { clientId: "client-b", changes: [{ key: "appPreferences", value: { state: { defaultPage: "settings" }, version: 2 }, baseRevision }] },
+    });
+    expect(second.statusCode).toBe(200);
+
+    const stale = await app.inject({
+      method: "PUT",
+      url: "/settings/ui",
+      headers: asA,
+      payload: { clientId: "client-c", changes: [{ key: "appPreferences", value: { state: { defaultPage: "terminal" }, version: 2 }, baseRevision }] },
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toMatchObject({ error: { code: "UI_SETTING_CONFLICT" } });
   });
 
   it("meldet geänderte Schlüssel an verbundene Clients", async () => {

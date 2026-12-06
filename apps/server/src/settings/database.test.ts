@@ -48,6 +48,24 @@ describe("UiSettingsDatabase", () => {
     expect(second.entries.overlayTransparency).toMatchObject({ value: 140, revision: 2 });
   });
 
+  it("weist veraltete Basisrevisionen zurück, statt neuere Werte zu überschreiben", () => {
+    const database = createDatabase();
+    const first = database.save("user@example.com", {
+      clientId: "client-a",
+      changes: [{ key: "appPreferences", value: { state: { defaultPage: "files" }, version: 2 } }],
+    });
+    const baseRevision = first.entries.appPreferences!.revision;
+    database.save("user@example.com", {
+      clientId: "client-b",
+      changes: [{ key: "appPreferences", value: { state: { defaultPage: "settings" }, version: 2 }, baseRevision }],
+    });
+
+    expect(() => database.save("user@example.com", {
+      clientId: "client-c",
+      changes: [{ key: "appPreferences", value: { state: { defaultPage: "terminal" }, version: 2 }, baseRevision }],
+    })).toThrowError(/inzwischen/);
+  });
+
   it("hält Benutzer auseinander und überlebt einen Neustart", () => {
     const directory = mkdtempSync(join(tmpdir(), "wrapt-ui-settings-"));
     directories.push(directory);

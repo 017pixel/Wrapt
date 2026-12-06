@@ -7,9 +7,11 @@ import {
   type UiSettingValue,
 } from "@wrapt/contracts";
 import { apiClient } from "../apiClient";
+import { flushSettingsKeepalive } from "./keepalive";
 import { pushSettingChanges } from "./push.js";
 import { settingsAdaptersByKey, type SettingsAdapter } from "./adapters";
 import { readMeta, serializeSetting, writeMeta } from "./meta";
+import { createSettingsSocket } from "./socket";
 
 const PUSH_DELAY_MS = 400;
 const POLL_INTERVAL_MS = 45_000;
@@ -19,6 +21,7 @@ const RETRY_MAX_MS = 30_000;
 interface PendingChange {
   value: UiSettingValue;
   serialized: string;
+  changedAt: number;
 }
 
 export interface SettingsSyncOptions {
@@ -44,9 +47,6 @@ export function createSettingsSync(options: SettingsSyncOptions) {
 
   let started = false;
   let stopped = false;
-  let socket: WebSocket | null = null;
-  let reconnectTimer: number | null = null;
-  let reconnectDelay = 1_000;
   let pushTimer: number | null = null;
   let syncRetryTimer: number | null = null;
   let retryDelay = RETRY_MIN_MS;
@@ -55,18 +55,21 @@ export function createSettingsSync(options: SettingsSyncOptions) {
   let pushing = false;
   let syncedOnce = false;
   let applyChain: Promise<void> = Promise.resolve();
+  const socket = createSettingsSocket({ onMessage: (raw) => handleSocketMessage(raw) });
 
   for (const key of settingsAdaptersByKey.keys()) {
     const adapter = settingsAdaptersByKey.get(key);
     if (!adapter) continue;
     const serialized = serializeSetting(adapter.read());
     known.set(key, serialized);
-    if (meta.pending[key] !== undefined) pending.set(key, { value: adapter.read(), serialized });
+    if (meta.pending[key] !== undefined) {
+      pending.set(key, { value: adapter.read(), serialized, changedAt: meta.pending[key]! });
+    }
   }
 
   const persistMeta = () => {
     meta.pending = {};
-    for (const key of pending.keys()) meta.pending[key] = Date.now();
+    for (const [key, change] of pending) meta.pending[key] = change.changedAt;
     writeMeta(meta);
   };
 
@@ -75,9 +78,20 @@ export function createSettingsSync(options: SettingsSyncOptions) {
     const serialized = serializeSetting(value);
     if (serialized === known.get(key)) return;
     known.set(key, serialized);
-    pending.set(key, { value, serialized });
+    pending.set(key, { value, serialized, changedAt: Date.now() });
     persistMeta();
     schedulePush(PUSH_DELAY_MS);
+  };
+
+  /**
+   * Ein offener lokaler Stand gewinnt nur, solange er nicht älter als der
+   * Serverstand ist. Sonst hat ein anderes Gerät inzwischen bewusst etwas
+   * geändert, und der alte lokale Rest darf es nicht überschreiben.
+   */
+  const serverEntryIsNewer = (entry: UiSettingEntry, change: PendingChange): boolean => {
+    const serverAt = Date.parse(entry.updatedAt);
+    if (!Number.isFinite(serverAt)) return false;
+    return serverAt > change.changedAt + 1_000;
   };
 
   const applyRemote = (key: UiSettingKey, entry: UiSettingEntry): Promise<void> => {
@@ -99,7 +113,7 @@ export function createSettingsSync(options: SettingsSyncOptions) {
       if (afterApply !== serialized) {
         // Eine lokale Änderung fiel genau in das Anwenden des Serverwerts.
         // Sie bleibt als letzte Nutzeraktion erhalten und wird nachgereicht.
-        pending.set(key, { value: adapter.read(), serialized: afterApply });
+        pending.set(key, { value: adapter.read(), serialized: afterApply, changedAt: Date.now() });
       } else {
         delete meta.pending[key];
       }
@@ -133,14 +147,25 @@ export function createSettingsSync(options: SettingsSyncOptions) {
           // Erster Start nach dem Update: vorhandene lokale Einstellungen
           // einmalig auf den Server heben, damit andere Clients sie erhalten.
           if (adapter.hasLocalValue() && !pending.has(key)) {
-            pending.set(key, { value: adapter.read(), serialized: serializeSetting(adapter.read()) });
+            const value = adapter.read();
+            pending.set(key, { value, serialized: serializeSetting(value), changedAt: Date.now() });
             persistMeta();
           }
           continue;
         }
         const localRevision = meta.revisions[key] ?? -1;
-        const isPending = pending.has(key) || meta.pending[key] !== undefined;
+        const pendingChange = pending.get(key);
+        const isPending = pendingChange !== undefined || meta.pending[key] !== undefined;
         if (isPending) {
+          if (pendingChange && serverEntryIsNewer(entry, pendingChange) && serializeSetting(entry.value) !== serialized) {
+            // Ein anderes Gerät war nach der lokalen Änderung aktiv. Der
+            // Serverstand gewinnt, der alte lokale Rest wird verworfen.
+            pending.delete(key);
+            delete meta.pending[key];
+            known.set(key, serialized);
+            await applyRemote(key, entry);
+            continue;
+          }
           if (serializeSetting(entry.value) === serialized) {
             clearSavedPending(key, serialized);
             meta.revisions[key] = entry.revision;
@@ -153,7 +178,8 @@ export function createSettingsSync(options: SettingsSyncOptions) {
           // Lokal geänderter Wert, dessen Revisionsmarke verloren ging: Der
           // lokale Stand ist die letzte Nutzeraktion und wird nachgereicht.
           if (serializeSetting(entry.value) !== serialized) {
-            pending.set(key, { value: adapter.read(), serialized });
+            const value = adapter.read();
+            pending.set(key, { value, serialized: serializeSetting(value), changedAt: Date.now() });
           }
           continue;
         }
@@ -169,7 +195,7 @@ export function createSettingsSync(options: SettingsSyncOptions) {
       // Ohne offenen WebSocket ist der Poll die einzige Chance, serverweite
       // Config-Änderungen anderer Clients mitzubekommen. Beim allerersten
       // Laden sind die Queries ohnehin frisch.
-      if (syncedOnce && socket?.readyState !== 1) options.onSharedConfigChanged([...sharedConfigSettingKeys]);
+      if (syncedOnce && !socket.isOpen()) options.onSharedConfigChanged([...sharedConfigSettingKeys]);
       syncedOnce = true;
     } catch {
       if (syncRetryTimer === null) {
@@ -200,7 +226,15 @@ export function createSettingsSync(options: SettingsSyncOptions) {
     try {
       const outcome = await pushSettingChanges(
         clientId,
-        batch.map(([key, change]) => ({ key, value: change.value, serialized: change.serialized })),
+        batch.map(([key, change]) => {
+          const baseRevision = meta.revisions[key];
+          return {
+            key,
+            value: change.value,
+            serialized: change.serialized,
+            ...(baseRevision === undefined ? {} : { baseRevision }),
+          };
+        }),
         (key, serialized, revision) => {
           clearSavedPending(key, serialized);
           if (revision !== null) meta.revisions[key] = revision;
@@ -208,6 +242,10 @@ export function createSettingsSync(options: SettingsSyncOptions) {
         dropPending,
       );
       if (outcome.kind === "conflict") {
+        // Ein anderes Gerät war schneller. Erst den Serverstand holen und
+        // dabei veraltete lokale Reste verwerfen; danach mit der neuen
+        // Basisrevision erneut senden.
+        void syncFromServer();
         schedulePush(retryDelay);
         retryDelay = Math.min(RETRY_MAX_MS, retryDelay * 2);
       } else if (outcome.kind === "retryable") {
@@ -225,14 +263,6 @@ export function createSettingsSync(options: SettingsSyncOptions) {
       pushing = false;
       if (pending.size > 0 && pushTimer === null) schedulePush(PUSH_DELAY_MS);
     }
-  };
-
-  const scheduleReconnect = (delay: number): void => {
-    if (stopped || reconnectTimer !== null) return;
-    reconnectTimer = window.setTimeout(() => {
-      reconnectTimer = null;
-      connect();
-    }, delay);
   };
 
   const handleSocketMessage = (raw: string) => {
@@ -255,31 +285,28 @@ export function createSettingsSync(options: SettingsSyncOptions) {
     }
     if (event.data.clientId === clientId) return;
     for (const [key, entry] of Object.entries(event.data.entries)) {
-      if (!entry || pending.has(key as UiSettingKey)) continue;
-      if (entry.revision <= (meta.revisions[key as UiSettingKey] ?? -1)) continue;
-      void applyRemote(key as UiSettingKey, entry);
+      if (!entry) continue;
+      const typedKey = key as UiSettingKey;
+      const pendingChange = pending.get(typedKey);
+      if (pendingChange) {
+        if (!serverEntryIsNewer(entry, pendingChange)) {
+          // Die lokale Änderung ist neuer. Die Serverrevision trotzdem
+          // übernehmen, damit der nächste Push keine veraltete Basis sendet.
+          meta.revisions[typedKey] = entry.revision;
+          persistMeta();
+          continue;
+        }
+        // Der Serverstand ist neuer als die lokale offene Änderung: übernehmen
+        // und den alten lokalen Rest verwerfen.
+        pending.delete(typedKey);
+        delete meta.pending[typedKey];
+        persistMeta();
+      } else if (entry.revision <= (meta.revisions[typedKey] ?? -1)) {
+        continue;
+      }
+      void applyRemote(typedKey, entry);
     }
   };
-
-  function connect(): void {
-    if (stopped) return;
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const nextSocket = new WebSocket(`${protocol}//${window.location.host}/api/v1/settings/ws`);
-    socket = nextSocket;
-    nextSocket.addEventListener("open", () => {
-      reconnectDelay = 1_000;
-    });
-    nextSocket.addEventListener("message", (event) => {
-      if (typeof event.data === "string") handleSocketMessage(event.data);
-    });
-    nextSocket.addEventListener("close", () => {
-      if (socket === nextSocket) socket = null;
-      if (stopped) return;
-      scheduleReconnect(reconnectDelay);
-      reconnectDelay = Math.min(30_000, reconnectDelay * 2);
-    });
-    nextSocket.addEventListener("error", () => nextSocket.close());
-  }
 
   const handleStorage = (event: StorageEvent) => {
     if (stopped || event.key === null) return;
@@ -302,25 +329,7 @@ export function createSettingsSync(options: SettingsSyncOptions) {
     }
   };
 
-  const flushKeepalive = () => {
-    if (pending.size === 0) return;
-    const body = JSON.stringify({
-      clientId,
-      changes: [...pending.entries()].map(([key, change]) => ({ key, value: change.value })),
-    });
-    if (body.length > 60_000 || new TextEncoder().encode(body).length > 60_000) return;
-    try {
-      void fetch("/api/v1/settings/ui", {
-        method: "PUT",
-        keepalive: true,
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body,
-      }).catch(() => undefined);
-    } catch {
-      // Der nächste Start gleicht über die gespeicherte Markierung ab.
-    }
-  };
+  const flushKeepalive = () => flushSettingsKeepalive(clientId, pending);
 
   const handleVisibility = () => {
     if (document.visibilityState === "visible") void syncFromServer();
@@ -343,7 +352,7 @@ export function createSettingsSync(options: SettingsSyncOptions) {
       document.addEventListener("visibilitychange", handleVisibility);
       pollTimer = window.setInterval(() => void syncFromServer(), POLL_INTERVAL_MS);
       void syncFromServer();
-      connect();
+      socket.connect();
     },
     /** Nutzeraktion „Erneut versuchen": Backoff und Blockade zurücksetzen. */
     retry() {
@@ -361,14 +370,11 @@ export function createSettingsSync(options: SettingsSyncOptions) {
       document.removeEventListener("visibilitychange", handleVisibility);
       if (pollTimer !== null) window.clearInterval(pollTimer);
       if (pushTimer !== null) window.clearTimeout(pushTimer);
-      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       if (syncRetryTimer !== null) window.clearTimeout(syncRetryTimer);
       pollTimer = null;
       pushTimer = null;
-      reconnectTimer = null;
       syncRetryTimer = null;
-      socket?.close();
-      socket = null;
+      socket.close();
     },
   };
 }

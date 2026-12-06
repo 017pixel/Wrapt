@@ -12,7 +12,6 @@ const queryKeysByConfig: Record<SharedConfigSettingKey, readonly unknown[][]> = 
   notificationPreferences: [["notifications", "settings"]],
   t3Channel: [["system", "t3-channel"]],
   usageMonitoring: [["system", "usage-monitoring"]],
-  codexResetHistory: [["system", "codex-reset-history"], ["system", "codex-reset-history", "settings"]],
   hermes: [["system", "hermes"]],
 };
 

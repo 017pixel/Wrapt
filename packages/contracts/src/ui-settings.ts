@@ -13,8 +13,9 @@ export const uiSettingsKeys = [
   "appPreferences",
   "sidebarPreferences",
   "dashboardPreferences",
+  "notesPreferences",
+  "introPreferences",
   "layout",
-  "usagePreferences",
   "overlayTransparency",
 ] as const;
 
@@ -52,6 +53,10 @@ export const saveUiSettingsRequestSchema = z.object({
   changes: z.array(z.object({
     key: uiSettingKeySchema,
     value: uiSettingValueSchema,
+    /** Zuletzt bekannte Revision dieses Schlüssels beim schreibenden Client.
+     *  Der Server lehnt den Schreibvorgang mit 409 ab, wenn inzwischen ein
+     *  anderes Gerät denselben Schlüssel geändert hat. */
+    baseRevision: z.number().int().nonnegative().optional(),
   })).min(1).max(uiSettingsKeys.length),
 });
 export type SaveUiSettingsRequest = z.infer<typeof saveUiSettingsRequestSchema>;
@@ -77,7 +82,6 @@ export const sharedConfigSettingKeys = [
   "notificationPreferences",
   "t3Channel",
   "usageMonitoring",
-  "codexResetHistory",
   "hermes",
 ] as const;
 
