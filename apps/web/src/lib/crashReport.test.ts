@@ -6,10 +6,8 @@ import {
   dismissCrash,
   dismissToast,
   formatQueryErrorBreadcrumb,
-  formatStepsReport,
   getCurrentCrash,
   getCurrentToast,
-  getRecentSteps,
   isBenignError,
   redactText,
   reportCrash,
@@ -97,33 +95,6 @@ describe("Verlauf", () => {
     expect(breadcrumbs.at(0)).toContain("Schritt 20");
   });
 
-  it("gibt die letzten 50 Schritte für das manuelle Protokoll zurück", () => {
-    for (let index = 0; index < 60; index += 1) addBreadcrumb(`Aktion ${index}`);
-
-    const steps = getRecentSteps();
-
-    expect(steps).toHaveLength(50);
-    expect(steps.at(-1)).toContain("Aktion 59");
-    expect(steps.at(0)).toContain("Aktion 10");
-  });
-
-  it("formatiert ein kopierbares Schritte-Protokoll mit Arbeitsauftrag", () => {
-    addBreadcrumb("Seitenwechsel: / → /projekte");
-    addBreadcrumb("Klick: <button> Speichern");
-
-    const text = formatStepsReport(getRecentSteps(), {
-      appVersion: "1.6.0",
-      bootId: "boot-123",
-      webBuildId: 456,
-      backendReachable: true,
-    });
-
-    expect(text).toContain("# Schritte-Protokoll — Wrapt");
-    expect(text).toContain("Seitenwechsel: / → /projekte");
-    expect(text).toContain("Auftrag an den KI-Agenten");
-    expect(text).toContain("Antworte auf Deutsch.");
-  });
-
   it("beschreibt Klickziele kurz und ohne Rauschen", () => {
     const button = document.createElement("button");
     button.textContent = "  Speichern   Entwurf  ";
@@ -177,7 +148,9 @@ describe("Schwere-Stufen (Q-002)", () => {
 
     expect(getCurrentCrash()).toBeNull();
     expect(getCurrentToast()?.message).toContain("Hintergrund-500");
-    expect(getRecentSteps().join("\n")).toContain("Abgelehntes Promise");
+
+    reportCrash({ kind: "error", error: new Error("Auslöser") });
+    expect(getCurrentCrash()?.breadcrumbs.join("\n")).toContain("Abgelehntes Promise");
   });
 
   it("meldet abgelehnte Promises auch bei offenem Dialog nur als Toast", () => {

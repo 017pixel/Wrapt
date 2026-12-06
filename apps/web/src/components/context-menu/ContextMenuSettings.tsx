@@ -8,10 +8,8 @@ import {
   type ContextMenuConfigSurface,
 } from "@wrapt/contracts";
 import { Card } from "../Card";
-import { useNavigationRegistry } from "../../extensions/useNavigationRegistry";
 import { apiClient } from "../../lib/apiClient";
 import { wraptQueries } from "../../lib/queryOptions";
-import { rankedToolIds, useToolUsage } from "../../stores/toolUsage";
 
 const surfaceLabels: Record<ContextMenuConfigSurface, string> = {
   "host.context-menu.project": "Sidebar: Projekte",
@@ -22,59 +20,35 @@ const surfaceLabels: Record<ContextMenuConfigSurface, string> = {
   "host.context-menu.agent-session": "Agent-Sitzungen",
   "host.context-menu.tool": "Werkzeuge und Panels",
   "host.context-menu.statusbar": "Statusleiste",
-  "host.context-menu.empty": "Freie Host-Flächen",
   "host.context-menu.extensions": "Plugins und Extensions",
 };
 
 export function ContextMenuSettings() {
   const queryClient = useQueryClient();
-  const navigation = useNavigationRegistry();
-  const usageEntries = useToolUsage((state) => state.entries);
   const query = useQuery(wraptQueries.contextMenu());
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const config = query.data?.contextMenu ?? defaultContextMenuConfig;
-  const tools = navigation.items.filter((item) => item.value.contribution.group !== "account" && item.value.contribution.group !== "system");
-  const autoIds = rankedToolIds(usageEntries, tools.map((item) => item.contributionId));
 
   const save = async (next: ContextMenuConfig) => {
     setSaving(true);
-    setMessage("");
+    setError("");
     try {
       const response = await apiClient.saveContextMenu(next);
       if (response) queryClient.setQueryData<ContextMenuConfigResponse>(wraptQueries.contextMenu().queryKey, response);
-      setMessage("Gespeichert.");
     } catch {
-      setMessage("Die Rechtsklick-Einstellungen konnten nicht gespeichert werden.");
+      setError("Die Rechtsklick-Einstellungen konnten nicht gespeichert werden.");
     } finally {
       setSaving(false);
     }
   };
 
-  const updateManualSlot = (index: number, value: string) => {
-    const slots = [config.quickActions.manual[0] ?? "", config.quickActions.manual[1] ?? "", config.quickActions.manual[2] ?? ""];
-    slots[index] = value;
-    void save({ ...config, quickActions: { mode: "manual", manual: slots.filter((id, slot, values) => id && values.indexOf(id) === slot) } });
-  };
-
-  const toolLabel = (id: string) => tools.find((item) => item.contributionId === id)?.value.contribution.label ?? id;
   return <div className="context-menu-settings">
     <Card title="Rechtsklick-Menüs">
       <button type="button" className="settings-toggle-row" disabled={saving} onClick={() => void save({ ...config, enabled: !config.enabled })}>
         <span><strong>Globale Menüs</strong></span>
         <span className={`settings-toggle-switch ${config.enabled ? "is-on" : ""}`} role="switch" aria-checked={config.enabled}><span className="settings-toggle-thumb" /></span>
       </button>
-    </Card>
-
-    <Card title="Schnellaktionen">
-      <div className="context-menu-mode" role="group" aria-label="Schnellaktionen auswählen">
-        {(["auto", "manual"] as const).map((mode) => <button key={mode} type="button" className={config.quickActions.mode === mode ? "is-active" : ""} disabled={saving} onClick={() => void save({ ...config, quickActions: { ...config.quickActions, mode } })}>{mode === "auto" ? "Automatisch" : "Manuell"}</button>)}
-      </div>
-      {config.quickActions.mode === "auto" ? <div className="context-menu-quick-preview" aria-label="Automatische Top 3">
-        {autoIds.length ? autoIds.map((id, index) => <span key={id}><b>{index + 1}</b>{toolLabel(id)}</span>) : <p>Noch keine Werkzeugnutzung erfasst.</p>}
-      </div> : <div className="context-menu-slot-list">
-        {[0, 1, 2].map((index) => <label key={index}><span>Platz {index + 1}</span><select value={config.quickActions.manual[index] ?? ""} disabled={saving} onChange={(event) => updateManualSlot(index, event.target.value)}><option value="">Nicht belegt</option>{tools.map((item) => <option key={item.contributionId} value={item.contributionId}>{item.value.contribution.label}</option>)}</select></label>)}
-      </div>}
     </Card>
 
     <Card title="Bereiche">
@@ -88,13 +62,6 @@ export function ContextMenuSettings() {
         })}
       </div>
     </Card>
-
-    <Card title="Statusleiste">
-      <div className="context-menu-font-size">
-        <span>Schriftgröße</span>
-        <div><input type="range" min={10} max={20} step={1} value={config.statusBar.fontSizePx} disabled={saving} onChange={(event) => void save({ ...config, statusBar: { ...config.statusBar, fontSizePx: Number(event.target.value) } })} aria-label="Statusleisten-Schriftgröße" /><output>{config.statusBar.fontSizePx}px</output></div>
-      </div>
-    </Card>
-    {message ? <p className="context-menu-settings-message" role="status">{message}</p> : null}
+    {error ? <p className="context-menu-settings-message text-bad" role="alert">{error}</p> : null}
   </div>;
 }

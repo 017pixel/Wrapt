@@ -135,7 +135,6 @@ export function PluginPreview({ draft, compact = false, active = false, onRefres
         } catch (error) { setMessage(error instanceof Error ? error.message : "Command fehlgeschlagen."); }
       }
     }
-    if (item.action === "activate-account") setMessage("Account-Aktionen werden in der aktiven Plugin-Topbar ausgeführt.");
     if (item.action === "refresh-data") {
       if (!onRefresh) setMessage("Daten werden erst im aktivierten Plugin neu geladen.");
       else {

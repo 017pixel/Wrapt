@@ -27,10 +27,10 @@ describe("Context Menu Contributions V1", () => {
     },
   );
 
-  it("enthält freie Flächen, Statusleisten- und Extension-Surfaces", () => {
+  it("enthält Statusleisten- und Extension-Surfaces, aber keine freien Flächen", () => {
     expect(hostContextMenuSurfaces).toContain("host.context-menu.statusbar");
-    expect(hostContextMenuSurfaces).toContain("host.context-menu.empty");
     expect(hostContextMenuSurfaces).toContain("host.context-menu.extensions");
+    expect(hostContextMenuSurfaces as readonly string[]).not.toContain("host.context-menu.empty");
   });
 
   it("erlaubt extensioneigene Surfaces und strikt typisierte Context Expressions", () => {

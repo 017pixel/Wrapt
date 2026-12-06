@@ -3,14 +3,12 @@
 :is(
   .modal-sheet,
   .project-picker-popover,
-  .project-tools-menu > div,
   .tool-actions-popover,
   .panel-device-menu,
   .terminal-action-popover,
   .terminal-session-picker-menu,
   .terminal-confirm,
   .workbench-mobile-menu,
-  .account-login-sheet,
   .crash-sheet,
   .extension-review-panel,
   .uvs-panel,
@@ -31,7 +29,6 @@
 :is(
   .shc,
   .global-context-menu,
-  .account-menu,
   .uf-hide-panel,
   .workspace-switcher-popover,
   .workspace-entry-menu-panel,

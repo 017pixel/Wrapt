@@ -12,7 +12,6 @@ export const contextMenuConfigSurfaces = [
   "host.context-menu.agent-session",
   "host.context-menu.tool",
   "host.context-menu.statusbar",
-  "host.context-menu.empty",
   "host.context-menu.extensions",
 ] as const;
 
@@ -21,12 +20,13 @@ export const contextMenuSurfaceSettingsSchema = z.object({
   enabled: z.boolean().default(true),
 });
 
-export const contextMenuConfigSchema = z.object({
+// Alte lokale Configs können die inzwischen entfernte freie Fläche noch
+// enthalten. Sie wird vor der Validierung verworfen, damit ein Update ohne
+// manuelles Bearbeiten der Config startet.
+const removedContextMenuSurfaces = new Set(["host.context-menu.empty"]);
+
+const contextMenuConfigObjectSchema = z.object({
   enabled: z.boolean().default(true),
-  quickActions: z.object({
-    mode: z.enum(["auto", "manual"]).default("auto"),
-    manual: z.array(z.string().trim().min(1)).max(3).default([]),
-  }).prefault({}),
   surfaces: z.partialRecord(
     contextMenuConfigSurfaceSchema,
     contextMenuSurfaceSettingsSchema,
@@ -36,6 +36,18 @@ export const contextMenuConfigSchema = z.object({
     alwaysShowLimits: z.boolean().default(false),
   }).prefault({}),
 }).prefault({});
+
+export const contextMenuConfigSchema = z.preprocess((value) => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
+  const surfaces = (value as { surfaces?: unknown }).surfaces;
+  if (typeof surfaces !== "object" || surfaces === null || Array.isArray(surfaces)) return value;
+  return {
+    ...value,
+    surfaces: Object.fromEntries(
+      Object.entries(surfaces).filter(([surface]) => !removedContextMenuSurfaces.has(surface)),
+    ),
+  };
+}, contextMenuConfigObjectSchema);
 
 export const contextMenuConfigResponseSchema = z.object({
   contextMenu: contextMenuConfigSchema,

@@ -250,7 +250,7 @@ export function FileManagerPanel({ minimal = false, externalSync = false }: { mi
     }
   }, [currentPath, invalidate]);
 
-  const handleContext = (event: { preventDefault?: () => void; stopPropagation?: () => void; clientX?: number; clientY?: number }, entry: FilesystemEntry) => {
+  const handleContext = (event: { preventDefault?: () => void; stopPropagation?: () => void; clientX?: number; clientY?: number }, entry: FilesystemEntry, origin: "contextmenu" | "trigger" = "contextmenu") => {
     select(entry.path);
     const directory = entry.kind === "directory";
     const prefix = directory ? "directory" : "file";
@@ -261,7 +261,7 @@ export function FileManagerPanel({ minimal = false, externalSync = false }: { mi
       preventDefault: () => event.preventDefault?.(),
       stopPropagation: () => event.stopPropagation?.(),
     }, {
-      surface: directory ? "host.context-menu.directory" : "host.context-menu.file",
+      surface: directory ? "host.context-menu.directory" : "host.context-menu.file", origin,
       title: entry.name,
       actions: [
         { id: hostContextMenuId(`${prefix}.open`), icon: <FolderOpenIcon className="h-4 w-4" />, disabled: directory && !entry.readable, onSelect: () => openEntry(entry) },
@@ -546,7 +546,7 @@ export function FileManagerPanel({ minimal = false, externalSync = false }: { mi
                 {favorites.includes(entry.path) ? <span className="file-manager-row-fav" title="Favorit"><BookmarkIcon className="h-3 w-3 fill-current" /></span> : null}
                 <span className="file-manager-row-size">{isDirectory ? (entry.readable ? "Ordner" : "Nicht lesbar") : formatBytes(entry.sizeBytes)}</span>
                 <span className="file-manager-row-modified">{formatDate(entry.modifiedAt)}</span>
-                <button type="button" className="file-manager-row-more" aria-label={`Aktionen für ${entry.name}`} onClick={(event) => { event.stopPropagation(); handleContext(event, entry); }}><MoreIcon className="h-4 w-4" /></button>
+                <button type="button" className="file-manager-row-more" aria-label={`Aktionen für ${entry.name}`} onClick={(event) => { event.stopPropagation(); handleContext(event, entry, "trigger"); }}><MoreIcon className="h-4 w-4" /></button>
               </div>;
             })}
           </div> : <div className="file-manager-grid" role="listbox" aria-label="Dateien und Ordner" tabIndex={0}>

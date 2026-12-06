@@ -16,22 +16,13 @@ export interface RenderedContextMenuItem {
   run: () => void | Promise<void>;
 }
 
-export interface ContextMenuQuickAction {
-  id: string;
-  label: string;
-  icon?: ReactNode;
-  run: () => void;
-}
-
 export function GlobalContextMenu({
   request,
   items,
-  quickActions,
   onClose,
 }: {
   request: GlobalContextMenuRequest;
   items: readonly RenderedContextMenuItem[];
-  quickActions: readonly ContextMenuQuickAction[];
   onClose: () => void;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -83,12 +74,6 @@ export function GlobalContextMenu({
         onPointerDown={(event) => event.stopPropagation()}
       >
         {request.title ? <header className="global-context-menu-title">{request.title}</header> : null}
-        {quickActions.length > 0 ? <section className="global-context-menu-section" aria-label="Schnellaktionen">
-          <span className="global-context-menu-section-label">Schnellaktionen</span>
-          {quickActions.map((action) => <button key={action.id} type="button" role="menuitem" onClick={() => run(action.run)}>
-            <span className="global-context-menu-icon">{action.icon}</span><span>{action.label}</span>
-          </button>)}
-        </section> : null}
         <section className="global-context-menu-section">
           {items.map((item) => {
             const separator = previousGroup !== "" && previousGroup !== item.group;

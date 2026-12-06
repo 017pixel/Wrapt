@@ -16,7 +16,6 @@ export const hostContextMenuSurfaces = [
   "host.context-menu.agent-session",
   "host.context-menu.tool",
   "host.context-menu.statusbar",
-  "host.context-menu.empty",
   "host.context-menu.extensions",
 ] as const;
 

@@ -25,7 +25,7 @@ function Field({ label, children, help, className = "" }: { label: string; child
 }
 
 const blockTypes: PluginBlock["type"][] = ["heading", "text", "button", "stat", "list", "divider", "input", "select", "checkbox", "tabs", "notice", "progress", "table", "filter", "timer"];
-const functionActions: PluginFunction["action"][] = ["notify", "open-route", "copy-text", "toggle-panel", "open-overlay", "open-bottom-sheet", "set-filter", "save-state", "load-state", "run-command", "activate-account", "refresh-data", "start-timer", "stop-timer", "reset-timer"];
+const functionActions: PluginFunction["action"][] = ["notify", "open-route", "copy-text", "toggle-panel", "open-overlay", "open-bottom-sheet", "set-filter", "save-state", "load-state", "run-command", "refresh-data", "start-timer", "stop-timer", "reset-timer"];
 
 export function PluginMaker() {
   const [search, setSearch] = useSearchParams();

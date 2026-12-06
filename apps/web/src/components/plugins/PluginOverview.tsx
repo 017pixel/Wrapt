@@ -12,7 +12,6 @@ import { pluginLifecycleLabel, pluginLifecycleTone } from "./pluginLifecycle";
 import { pluginHostRoute } from "./pluginSurfaceState";
 import { openGlobalContextMenu } from "../context-menu/contextMenuEvents";
 import { hostContextMenuId } from "../../extensions/hostContextMenus";
-import { useNavigationRegistry } from "../../extensions/useNavigationRegistry";
 
 export type PluginTabId = "allgemein" | "eigene" | "code" | "store" | "installiert";
 
@@ -60,7 +59,7 @@ function draftLabel(status: PluginDraft["activationStatus"]): string {
 
 export function PluginOverview({ activeTab, examples, drafts, catalogEntries, installed, onCreate, onTabChange, onDeleteDraft, onActivateDraft = () => undefined, onDeactivateDraft, onEditInstalled = () => undefined, onToggleInstalled = () => undefined, onUninstallInstalled = () => undefined }: PluginOverviewProps) {
   const navigate = useNavigate();
-  const navigation = useNavigationRegistry();
+
   const tabsRef = useRef<HTMLElement>(null);
   const [deleteTarget, setDeleteTarget] = useState<PluginDraft | null>(null);
   const [deletePending, setDeletePending] = useState(false);
@@ -100,12 +99,9 @@ export function PluginOverview({ activeTab, examples, drafts, catalogEntries, in
     {activeTab === "eigene" ? <section className="plugins-section plugins-tab-section" aria-labelledby="own-plugins-title">
       <header className="plugins-section-heading"><h2 id="own-plugins-title">Eigene Plugins</h2></header>
       {drafts.length > 0 ? <div className="plugins-draft-list">{drafts.map((draft) => {
-        const ownerId = `wrapt.local.${draft.slug}`;
-        const quickActionToolId = navigation.items.find((item) => item.ownerId === ownerId)?.contributionId;
         return <article className="plugins-installed-row plugin-draft-row" key={draft.id} onContextMenu={(event) => openGlobalContextMenu(event, {
           surface: "host.context-menu.extensions",
           title: draft.name,
-          ...(quickActionToolId ? { quickActionToolId } : {}),
           actions: [
             { id: hostContextMenuId("extensions.toggle"), label: draft.activationStatus === "active" ? "Deaktivieren" : "Aktivieren", checked: draft.activationStatus === "active", onSelect: () => draft.activationStatus === "active" ? onDeactivateDraft(draft.id) : onActivateDraft(draft.id) },
             { id: hostContextMenuId("extensions.edit"), icon: <CodeFileIcon className="h-4 w-4" />, onSelect: () => navigate(`/plugins/maker?draft=${encodeURIComponent(draft.id)}&mode=${draft.creationMode}`) },
@@ -131,11 +127,9 @@ export function PluginOverview({ activeTab, examples, drafts, catalogEntries, in
         const source = drafts.find((item) => item.slug === slug) ?? examples.find((item) => item.slug === slug);
         const openPath = source ? pluginHostRoute(source) : `/plugins/view/${encodeURIComponent(slug)}`;
         const runtimeReady = plugin.lifecycle === "active" && plugin.runtimeActive;
-        const quickActionToolId = navigation.items.find((item) => item.ownerId === plugin.id)?.contributionId;
         return <div className="plugins-installed-row" key={plugin.id} onContextMenu={(event) => isPlugin && openGlobalContextMenu(event, {
           surface: "host.context-menu.extensions",
           title: plugin.name,
-          ...(quickActionToolId ? { quickActionToolId } : {}),
           actions: [
             { id: hostContextMenuId("extensions.toggle"), label: plugin.lifecycle === "active" ? "Deaktivieren" : "Aktivieren", checked: plugin.lifecycle === "active", disabled: !["active", "disabled"].includes(plugin.lifecycle), onSelect: () => onToggleInstalled(plugin) },
             { id: hostContextMenuId("extensions.edit"), icon: <CodeFileIcon className="h-4 w-4" />, onSelect: () => onEditInstalled(plugin) },
