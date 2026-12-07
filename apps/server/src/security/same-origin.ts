@@ -1,6 +1,6 @@
 import type { FastifyRequest } from "fastify";
 
-function firstHeader(value: string | string[] | undefined) {
+export function firstHeader(value: string | string[] | undefined): string | undefined {
   return (Array.isArray(value) ? value[0] : value)?.split(",")[0]?.trim();
 }
 

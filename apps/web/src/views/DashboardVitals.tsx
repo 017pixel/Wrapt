@@ -4,9 +4,7 @@ import { Meter, Sparkline, loadTone, type ChartTone } from "../components/charts
 import { formatBytes } from "../lib/format";
 import { PanelError, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
 import { dashboardHistory, dashboardTrend, type DashboardTrend } from "./dashboardHistory";
-import { decimal, percentOf, realDisks } from "./dashboardMetrics";
-
-const MEGABYTE = 1024 ** 2;
+import { decimal, formatByteRate, percentOf, realDisks } from "./dashboardMetrics";
 
 type VitalTone = "normal" | "elevated" | "high" | "missing";
 
@@ -16,13 +14,6 @@ const toneLabels: Record<VitalTone, string> = {
   high: "Hoch",
   missing: "Keine Werte",
 };
-
-/** Sekundenrate mit passender Einheit. Kleine Raten bleiben als KB/s sichtbar. */
-export function formatByteRate(value: number | null | undefined): { value: string; unit: string } | null {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  if (value >= MEGABYTE) return { value: decimal.format(value / MEGABYTE), unit: "MB/s" };
-  return { value: decimal.format(value / 1024), unit: "KB/s" };
-}
 
 function loadLevel(value: number, elevated: number, high: number): VitalTone {
   if (value >= high) return "high";

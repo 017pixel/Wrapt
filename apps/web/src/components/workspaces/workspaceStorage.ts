@@ -2,6 +2,7 @@ import {
   MAX_WORKSPACES,
   parseWorkspaceEntry,
   parseWorkspaceRegistry,
+  validDate,
   type WorkspaceEntry,
 } from "./workspaceModel";
 
@@ -15,14 +16,10 @@ export interface WorkspaceSnapshot {
 
 export const emptyWorkspaceSnapshot = (): WorkspaceSnapshot => ({ entries: [], changedAt: {}, deletedAt: {} });
 
-function validClock(value: unknown): value is string {
-  return typeof value === "string" && Number.isFinite(Date.parse(value));
-}
-
 function parseClocks(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value)
-    .filter(([key, clock]) => key.length < 2048 && validClock(clock))
+    .filter(([key, clock]) => key.length < 2048 && validDate(clock))
     .map(([key, clock]) => [key, new Date(clock as string).toISOString()]));
 }
 

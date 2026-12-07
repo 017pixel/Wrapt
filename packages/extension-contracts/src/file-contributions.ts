@@ -6,6 +6,7 @@ import {
 } from "./contributions.js";
 import { contextExpressionSchema } from "./context-expressions.js";
 import { contributionIdSchema } from "./ids.js";
+import { containsControlCharacter } from "./text-validation.js";
 
 export const FILE_CONTRIBUTIONS_MAX_COUNT = 128;
 export const FILE_MATCH_VALUES_MAX_COUNT = 64;
@@ -14,13 +15,6 @@ export const FILE_PRIORITY_MAX = 100;
 export const FILE_NAME_MAX_LENGTH = 128;
 export const FILE_EXTENSION_MAX_LENGTH = 32;
 export const FILE_MIME_TYPE_MAX_LENGTH = 191;
-
-function containsControlCharacter(value: string): boolean {
-  return Array.from(value).some((character) => {
-    const codePoint = character.codePointAt(0);
-    return codePoint !== undefined && (codePoint <= 0x1f || codePoint === 0x7f);
-  });
-}
 
 export const fileExtensionSchema = z
   .string()

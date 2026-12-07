@@ -1,9 +1,8 @@
 import type { ServerSummary, ServerMetrics, ReadinessResponse, OperationalMetricsResponse } from "@wrapt/contracts";
 import { ServerIcon } from "../components/icons";
 import { formatBytes } from "../lib/format";
-import { decimal, formatDateTime, realDisks } from "./dashboardMetrics";
+import { decimal, formatByteRateLabel, formatDateTime, realDisks } from "./dashboardMetrics";
 import { formatServerUptime, formatTailscaleState } from "./DashboardServerFormatting";
-import { formatByteRate } from "./DashboardVitals";
 import { DashboardStorageList } from "./DashboardStorageList";
 import { Facts, Panel, PanelError, PanelSkeleton, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
 import "./dashboard-loading.css";
@@ -90,11 +89,6 @@ export function deriveSystemState(
   return { tone, label, detail: problems.join(" · ") };
 }
 
-function formatRate(value: number | null | undefined): string {
-  const rate = formatByteRate(value);
-  return rate === null ? "Nicht verfügbar" : `${rate.value} ${rate.unit}`;
-}
-
 function formatCores(cpu: ServerMetrics["cpu"]): string {
   if (!cpu || cpu.cores <= 0) return "Nicht verfügbar";
   return cpu.physicalCores > 0 && cpu.physicalCores !== cpu.cores
@@ -138,7 +132,7 @@ function ServerPerformance({ metrics, pending }: { metrics: ServerMetrics | unde
           <div>
             <dt>Festplatten-I/O</dt>
             <dd>{metrics?.diskIo
-              ? <>Lesen {formatRate(metrics.diskIo.readBytesPerSecond)} · Schreiben {formatRate(metrics.diskIo.writeBytesPerSecond)}</>
+              ? <>Lesen {formatByteRateLabel(metrics.diskIo.readBytesPerSecond)} · Schreiben {formatByteRateLabel(metrics.diskIo.writeBytesPerSecond)}</>
               : "Nicht verfügbar"}</dd>
           </div>
           <div>

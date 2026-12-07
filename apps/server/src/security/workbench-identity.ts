@@ -1,7 +1,7 @@
 import type { FastifyRequest } from "fastify";
 import { isIP } from "node:net";
 import { AppError } from "../utils/errors.js";
-import { isSameOriginRequest } from "./same-origin.js";
+import { firstHeader, isSameOriginRequest } from "./same-origin.js";
 
 export interface WorkbenchIdentityOptions {
   allowedUsers: readonly string[];
@@ -53,10 +53,6 @@ const protectedExactPaths = new Set([
   "/apple-touch-icon.png",
   "/manifest.webmanifest",
 ]);
-
-export function firstHeader(value: string | string[] | undefined): string | undefined {
-  return (Array.isArray(value) ? value[0] : value)?.split(",")[0]?.trim();
-}
 
 export function requestIdentity(request: FastifyRequest): string | undefined {
   const identity = firstHeader(request.headers["tailscale-user-login"])?.toLowerCase();

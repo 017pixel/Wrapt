@@ -5,8 +5,7 @@ import { TrendChartHover } from "../components/TrendChartHover";
 import { ActivityIcon } from "../components/icons";
 import { Panel, PanelError, PanelSkeleton, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
 import { dashboardHistory, type DashboardHistoryPoint } from "./dashboardHistory";
-import { decimal } from "./dashboardMetrics";
-import { formatByteRate } from "./DashboardVitals";
+import { decimal, formatByteRateLabel } from "./dashboardMetrics";
 
 type HistoryTab = "compute" | "network" | "disk" | "temperature";
 
@@ -23,11 +22,6 @@ interface HistoryChartModel {
   bounds?: { min: number; max: number };
   scaleHint?: string;
   emptyHint: string;
-}
-
-function formatRateReadout(value: number | null | undefined): string {
-  const rate = formatByteRate(value);
-  return rate === null ? "Nicht verfügbar" : `${rate.value} ${rate.unit}`;
 }
 
 function computeModel(points: DashboardHistoryPoint[]): HistoryChartModel {
@@ -98,8 +92,8 @@ function rateModel(points: DashboardHistoryPoint[], spec: RateSpec): HistoryChar
       values: primaryValues,
       timestamps: primaryPoints.map((point) => point.timestamp),
       tone: "accent",
-      readout: formatRateReadout(primaryValues.at(-1)),
-      formatValue: formatRateReadout,
+      readout: formatByteRateLabel(primaryValues.at(-1)),
+      formatValue: formatByteRateLabel,
     });
   }
   const secondaryPoints = selected.filter((point) => point[spec.secondary] !== null);
@@ -111,8 +105,8 @@ function rateModel(points: DashboardHistoryPoint[], spec: RateSpec): HistoryChar
       values: secondaryValues,
       timestamps: secondaryPoints.map((point) => point.timestamp),
       tone: "ok",
-      readout: formatRateReadout(secondaryValues.at(-1)),
-      formatValue: formatRateReadout,
+      readout: formatByteRateLabel(secondaryValues.at(-1)),
+      formatValue: formatByteRateLabel,
     });
   }
   if (!series.length) return { series, points: selected, emptyHint: spec.emptyHint };
@@ -121,7 +115,7 @@ function rateModel(points: DashboardHistoryPoint[], spec: RateSpec): HistoryChar
     series,
     points: selected,
     bounds: { min: 0, max: peak > 0 ? peak * 1.1 : 1 },
-    scaleHint: `Spitze ${formatRateReadout(peak)}`,
+    scaleHint: `Spitze ${formatByteRateLabel(peak)}`,
     emptyHint: spec.emptyHint,
   };
 }

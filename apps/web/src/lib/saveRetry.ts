@@ -4,6 +4,12 @@ const BASE_DELAY_MS = 1_000;
 const MAX_DELAY_MS = 30_000;
 const MAX_ATTEMPTS = 5;
 
+/** Startet den nächsten Versuch und meldet, ob und wann er läuft. */
+export function retryMessage(message: string, schedule: () => boolean, nextDelayMs: () => number): string {
+  if (!schedule()) return `${message} Automatische Versuche gestoppt. Bitte „Erneut versuchen" wählen.`;
+  return `${message} Neuer Versuch in ${Math.round(nextDelayMs() / 1_000)} s.`;
+}
+
 /**
  * Kleiner Retry-Controller für Client-Syncs (Terminal-Layout, Dateimanager).
  *

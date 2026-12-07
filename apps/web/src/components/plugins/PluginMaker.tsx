@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { PluginBlock, PluginDraft, PluginDraftContent, PluginFunction } from "@wrapt/contracts";
@@ -10,6 +10,7 @@ import { emptyPluginDraft } from "./pluginDefaults";
 import { PluginAiWizard } from "./PluginAiWizard";
 import { PluginCapabilityPicker } from "./PluginCapabilityPicker";
 import { PluginCodeEditor } from "./PluginCodeEditor";
+import { PluginField as Field } from "./PluginField";
 import { PluginHelpPopover } from "./PluginHelpPopover";
 import { PluginPreview } from "./PluginPreview";
 import { PluginIconPicker } from "./pluginIcons";
@@ -18,10 +19,6 @@ import { registerEditorReloadGuard } from "../../lib/reloadGuard";
 function draftSignature(draft: PluginDraftContent, mode: PluginDraftContent["creationMode"]): string {
   const content = Object.fromEntries(Object.entries(draft).filter(([key]) => !["id", "createdAt", "updatedAt"].includes(key)));
   return JSON.stringify({ ...content, creationMode: mode });
-}
-
-function Field({ label, children, help, className = "" }: { label: string; children: ReactNode; help?: string; className?: string }) {
-  return <label className={`plugin-form-field ${className}`}><span className="plugin-field-label">{label}{help ? <PluginHelpPopover title={label}>{help}</PluginHelpPopover> : null}</span>{children}</label>;
 }
 
 const blockTypes: PluginBlock["type"][] = ["heading", "text", "button", "stat", "list", "divider", "input", "select", "checkbox", "tabs", "notice", "progress", "table", "filter", "timer"];

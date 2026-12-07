@@ -5,7 +5,7 @@ import { ApiClientError, apiClient } from "../../lib/apiClient";
 import { useTerminalWorkspaceStore } from "../../stores/terminalWorkspace";
 import { TerminalToastRegion } from "./TerminalToastRegion";
 import { terminalTransport } from "./transport/TerminalTransport";
-import { useSaveRetry } from "../../lib/saveRetry";
+import { retryMessage, useSaveRetry } from "../../lib/saveRetry";
 
 const SAVE_DELAY_MS = 400;
 const POLL_INTERVAL_MS = 3_000;
@@ -264,10 +264,4 @@ export function TerminalWorkspaceSync() {
   }, []);
 
   return <TerminalToastRegion />;
-}
-
-/** Formuliert die Fehlermeldung passend zum Backoff-Zustand. */
-function retryMessage(message: string, schedule: () => boolean, nextDelayMs: () => number): string {
-  if (!schedule()) return `${message} Automatische Versuche gestoppt. Bitte „Erneut versuchen" wählen.`;
-  return `${message} Neuer Versuch in ${Math.round(nextDelayMs() / 1_000)} s.`;
 }

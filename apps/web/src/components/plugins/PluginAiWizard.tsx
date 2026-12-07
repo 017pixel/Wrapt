@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { PluginDraftContent, PluginSurface, PluginWizardAnswers } from "@wrapt/contracts";
 import { extensionPermissionIds, extensionPermissionRiskById } from "@wrapt/extension-contracts";
 import { CheckIcon, CloseIcon, CopyIcon, SparklesIcon } from "../icons";
 import { buildPluginAgentPrompt } from "./pluginPrompt";
+import { PluginField as Field } from "./PluginField";
 import { PluginHelpPopover } from "./PluginHelpPopover";
 import { PluginPreview } from "./PluginPreview";
 import { PluginIconPicker } from "./pluginIcons";
@@ -50,10 +51,6 @@ const mobileOptions: Array<{ value: PluginWizardAnswers["mobileBehavior"]; label
   { value: "bottom-sheet", label: "Bottom Sheet" },
   { value: "full-screen", label: "Vollbild" },
 ];
-
-function Field({ label, children, help, className = "" }: { label: string; children: ReactNode; help?: string; className?: string }) {
-  return <label className={`plugin-form-field ${className}`}><span className="plugin-field-label">{label}{help ? <PluginHelpPopover title={label}>{help}</PluginHelpPopover> : null}</span>{children}</label>;
-}
 
 function ChoiceCards<T extends string>({ name, value, options, onChange }: { name: string; value: T; options: Array<{ value: T; label: string; description?: string }>; onChange: (value: T) => void }) {
   return <div className="plugin-ai-choice-grid">{options.map((option) => <label className={`plugin-ai-option ${value === option.value ? "is-selected" : ""}`} key={option.value}><input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} /><span><strong>{option.label}</strong>{option.description ? <small>{option.description}</small> : null}</span></label>)}</div>;

@@ -1,4 +1,4 @@
-import { lstat, mkdir, readFile, realpath, rename, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   skillEditorCreateResponseSchema,
@@ -6,6 +6,7 @@ import {
   type SkillEditorCreateResponse,
 } from "@wrapt/contracts";
 import { AppError } from "../utils/errors.js";
+import { skillFilesystemFailure, skillPathExists, unlinkSkillPathIfPresent } from "./skillEditorFiles.js";
 import { withFrontmatterName } from "./skillEditorText.js";
 
 export interface HermesMutationHost {
@@ -14,33 +15,6 @@ export interface HermesMutationHost {
   /** Hermes-Platz für Rückverweise (<heim>/skills); ohne Angabe ohne Verweis. */
   linkBase: string | null;
   assertAllowedTarget(canonical: string): void;
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await lstat(path);
-    return true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    throw error;
-  }
-}
-
-function filesystemFailure(error: unknown): never {
-  const code = (error as NodeJS.ErrnoException).code;
-  if (code === "ENOENT") throw new AppError(404, "SKILLS_PATH_NOT_FOUND", "Diese Datei wurde nicht gefunden.");
-  if (code === "EACCES" || code === "EPERM") throw new AppError(403, "SKILLS_PATH_INACCESSIBLE", "Diese Datei ist nicht lesbar.");
-  throw error;
-}
-
-/** Entfernt einen Verweis; fehlt er bereits, ist das Ziel erreicht. */
-async function unlinkIfPresent(path: string): Promise<void> {
-  try {
-    await unlink(path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-    filesystemFailure(error);
-  }
 }
 
 /**
@@ -66,9 +40,9 @@ export class HermesMutations {
     const physical = join(this.host.hermesSkillsDirectory, input.category, input.name);
     onProgress?.();
     await mkdir(physical, { recursive: true });
-    this.host.assertAllowedTarget(await realpath(physical).catch(filesystemFailure));
+    this.host.assertAllowedTarget(await realpath(physical).catch(skillFilesystemFailure));
     const skillFile = join(physical, "SKILL.md");
-    if (!await exists(skillFile)) {
+    if (!await skillPathExists(skillFile)) {
       const frontmatter = [
         "---",
         `name: ${input.name}`,
@@ -80,15 +54,15 @@ export class HermesMutations {
         "",
       ].join("\n");
       onProgress?.();
-      await writeFile(skillFile, frontmatter, { encoding: "utf8", mode: 0o644 }).catch(filesystemFailure);
+      await writeFile(skillFile, frontmatter, { encoding: "utf8", mode: 0o644 }).catch(skillFilesystemFailure);
     }
     const propagated: string[] = [];
     const link = this.linkPath(input.category, input.name);
     if (link) {
       await mkdir(join(this.host.linkBase!, input.category), { recursive: true });
-      if (!await exists(link)) {
+      if (!await skillPathExists(link)) {
         onProgress?.();
-        await symlink(physical, link, "dir").catch(filesystemFailure);
+        await symlink(physical, link, "dir").catch(skillFilesystemFailure);
       }
       propagated.push(link);
     }
@@ -106,8 +80,8 @@ export class HermesMutations {
     const base = join(this.host.hermesSkillsDirectory, input.category);
     const oldPhysical = join(base, input.name);
     const newPhysical = join(base, input.newName);
-    const oldExists = await exists(oldPhysical);
-    const newExists = await exists(newPhysical);
+    const oldExists = await skillPathExists(oldPhysical);
+    const newExists = await skillPathExists(newPhysical);
     if (oldExists && newExists) {
       throw new AppError(409, "SKILLS_RECOVERY_REQUIRED", "Die Umbenennung ist unklar: alter und neuer Skill-Ordner existieren. Bitte manuell prüfen.");
     }
@@ -116,22 +90,22 @@ export class HermesMutations {
     }
     if (oldExists) {
       onProgress?.();
-      await rename(oldPhysical, newPhysical).catch(filesystemFailure);
+      await rename(oldPhysical, newPhysical).catch(skillFilesystemFailure);
     }
-    this.host.assertAllowedTarget(await realpath(newPhysical).catch(filesystemFailure));
+    this.host.assertAllowedTarget(await realpath(newPhysical).catch(skillFilesystemFailure));
 
     const propagated: string[] = [];
     const previousLink = this.linkPath(input.category, input.name);
-    if (previousLink && await exists(previousLink)) {
+    if (previousLink && await skillPathExists(previousLink)) {
       onProgress?.();
-      await unlinkIfPresent(previousLink);
+      await unlinkSkillPathIfPresent(previousLink);
     }
     const link = this.linkPath(input.category, input.newName);
     if (link) {
       await mkdir(join(this.host.linkBase!, input.category), { recursive: true });
-      if (!await exists(link)) {
+      if (!await skillPathExists(link)) {
         onProgress?.();
-        await symlink(newPhysical, link, "dir").catch(filesystemFailure);
+        await symlink(newPhysical, link, "dir").catch(skillFilesystemFailure);
       }
       propagated.push(link);
     }
@@ -139,7 +113,7 @@ export class HermesMutations {
     const content = await readFile(skillFile, "utf8").catch(() => null);
     if (content !== null) {
       onProgress?.();
-      await writeFile(skillFile, withFrontmatterName(content, input.newName), "utf8").catch(filesystemFailure);
+      await writeFile(skillFile, withFrontmatterName(content, input.newName), "utf8").catch(skillFilesystemFailure);
     }
     onProgress?.();
     return skillEditorCreateResponseSchema.parse({
@@ -154,16 +128,16 @@ export class HermesMutations {
   async ensureHermesSkillRemoved(category: string, name: string, onProgress?: () => void): Promise<void> {
     // Erst den Verweis entfernen (nur den Link, nie das Ziel), dann den echten Ordner.
     const link = this.linkPath(category, name);
-    if (link && await exists(link)) {
+    if (link && await skillPathExists(link)) {
       onProgress?.();
-      await unlinkIfPresent(link);
+      await unlinkSkillPathIfPresent(link);
     }
     const physical = join(this.host.hermesSkillsDirectory, category, name);
-    if (await exists(physical)) {
+    if (await skillPathExists(physical)) {
       const canonical = await realpath(physical).catch(() => null);
       if (canonical) this.host.assertAllowedTarget(canonical);
       onProgress?.();
-      await rm(physical, { recursive: true, force: true }).catch(filesystemFailure);
+      await rm(physical, { recursive: true, force: true }).catch(skillFilesystemFailure);
     }
     onProgress?.();
   }

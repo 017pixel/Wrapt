@@ -5,6 +5,7 @@ import {
   contributionTitleSchema,
 } from "./contributions.js";
 import { contributionIdSchema } from "./ids.js";
+import { boundedTextSchema } from "./text-validation.js";
 
 export const SETTINGS_CONTRIBUTIONS_MAX_COUNT = 64;
 export const SETTING_FIELDS_MAX_COUNT = 128;
@@ -17,22 +18,8 @@ export const SETTING_URL_MAX_LENGTH = 2_048;
 export const SETTING_NUMBER_ABSOLUTE_LIMIT = 1_000_000_000_000_000;
 export const SETTING_DURATION_MAX_MILLISECONDS = 315_576_000_000;
 
-function containsControlCharacter(value: string): boolean {
-  return Array.from(value).some((character) => {
-    const codePoint = character.codePointAt(0);
-    return codePoint !== undefined && (codePoint <= 0x1f || codePoint === 0x7f);
-  });
-}
-
 function normalizedTextSchema(maxLength: number) {
-  return z
-    .string()
-    .min(1)
-    .max(maxLength)
-    .refine(
-      (value) => value === value.trim() && !containsControlCharacter(value),
-      "Der Wert darf keine äußeren Leerzeichen oder Steuerzeichen enthalten.",
-    );
+  return boundedTextSchema(maxLength, "Der Wert");
 }
 
 export const settingScopes = ["server", "user", "project"] as const;

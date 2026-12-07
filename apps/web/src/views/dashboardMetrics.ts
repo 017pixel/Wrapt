@@ -29,3 +29,16 @@ export function realDisks(disks: ServerMetrics["disks"]): ServerMetrics["disks"]
   return relevant.length ? relevant : disks;
 }
 
+const MEGABYTE = 1024 ** 2;
+
+/** Sekundenrate mit passender Einheit. Kleine Raten bleiben als KB/s sichtbar. */
+export function formatByteRate(value: number | null | undefined): { value: string; unit: string } | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  if (value >= MEGABYTE) return { value: decimal.format(value / MEGABYTE), unit: "MB/s" };
+  return { value: decimal.format(value / 1024), unit: "KB/s" };
+}
+
+export function formatByteRateLabel(value: number | null | undefined): string {
+  const rate = formatByteRate(value);
+  return rate === null ? "Nicht verfügbar" : `${rate.value} ${rate.unit}`;
+}

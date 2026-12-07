@@ -1,5 +1,5 @@
 import type { Dirent, Stats } from "node:fs";
-import { chmod, lstat, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, lstat, readFile, readdir, realpath, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { basename, dirname, isAbsolute, join, normalize, resolve } from "node:path";
 import {
@@ -24,7 +24,7 @@ export interface SkillFileAccess {
   maxFileBytes: number;
 }
 
-function filesystemFailure(error: unknown): never {
+export function skillFilesystemFailure(error: unknown): never {
   const code = (error as NodeJS.ErrnoException).code;
   if (code === "ENOENT") throw new AppError(404, "SKILLS_PATH_NOT_FOUND", "Diese Datei wurde nicht gefunden.");
   if (code === "EACCES" || code === "EPERM") throw new AppError(403, "SKILLS_PATH_INACCESSIBLE", "Diese Datei ist nicht lesbar.");
@@ -40,13 +40,23 @@ async function statOrNull(path: string): Promise<Stats | null> {
   }
 }
 
-async function exists(path: string): Promise<boolean> {
+export async function skillPathExists(path: string): Promise<boolean> {
   try {
     await lstat(path);
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
     throw error;
+  }
+}
+
+/** Entfernt einen Verweis. Ein bereits fehlender Verweis gilt als entfernt. */
+export async function unlinkSkillPathIfPresent(path: string): Promise<void> {
+  try {
+    await unlink(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    skillFilesystemFailure(error);
   }
 }
 
@@ -148,14 +158,14 @@ export class SkillFileStore {
     try {
       details = await stat(requested);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT" && await exists(requested)) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT" && await skillPathExists(requested)) {
         throw new AppError(409, "SKILLS_SYMLINK_BROKEN", "Dieser Verweis zeigt ins Leere. Das Ziel wurde verschoben oder gelöscht.");
       }
-      filesystemFailure(error);
+      skillFilesystemFailure(error);
     }
     if (expect === "file" && !details.isFile()) throw new AppError(400, "SKILLS_PATH_NOT_FILE", "Der angegebene Pfad ist keine Datei.");
     if (expect === "directory" && !details.isDirectory()) throw new AppError(400, "SKILLS_PATH_NOT_DIRECTORY", "Der angegebene Pfad ist kein Ordner.");
-    const canonical = await realpath(requested).catch(filesystemFailure);
+    const canonical = await realpath(requested).catch(skillFilesystemFailure);
     // Die Hermes-Regeldatei ist als Einzeldatei konfiguriert; ihr Ziel liegt
     // bewusst außerhalb der Skill-Roots und braucht keine Bereichsprüfung.
     if (!(this.access.hermesAgentsPath && normalize(requested) === normalize(this.access.hermesAgentsPath))) {
@@ -169,7 +179,7 @@ export class SkillFileStore {
     if (details.size > this.access.maxFileBytes) {
       throw new AppError(413, "SKILLS_FILE_TOO_LARGE", "Diese Datei ist zu groß für den Editor.", { limitBytes: this.access.maxFileBytes });
     }
-    const buffer = await readFile(canonical).catch(filesystemFailure);
+    const buffer = await readFile(canonical).catch(skillFilesystemFailure);
     let content: string;
     try {
       content = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
@@ -188,11 +198,11 @@ export class SkillFileStore {
 
   /** Aktueller Revisionstoken einer Datei (frisch gelesen). */
   private async revisionAt(canonical: string): Promise<{ token: string; modifiedAt: string }> {
-    const details = await stat(canonical).catch(filesystemFailure);
+    const details = await stat(canonical).catch(skillFilesystemFailure);
     if (details.size > this.access.maxFileBytes) {
       throw new AppError(413, "SKILLS_FILE_TOO_LARGE", "Diese Datei ist zu groß für den Editor.", { limitBytes: this.access.maxFileBytes });
     }
-    const buffer = await readFile(canonical).catch(filesystemFailure);
+    const buffer = await readFile(canonical).catch(skillFilesystemFailure);
     return { token: revisionTokenOf(details, buffer), modifiedAt: details.mtime.toISOString() };
   }
 
@@ -210,7 +220,7 @@ export class SkillFileStore {
     if (contentBytes > this.access.maxFileBytes) {
       throw new AppError(413, "SKILLS_FILE_TOO_LARGE", "Der Inhalt überschreitet das Größenlimit.", { limitBytes: this.access.maxFileBytes, sizeBytes: contentBytes });
     }
-    const currentBuffer = await readFile(canonical).catch(filesystemFailure);
+    const currentBuffer = await readFile(canonical).catch(skillFilesystemFailure);
     const current = { token: revisionTokenOf(details, currentBuffer), modifiedAt: details.mtime.toISOString() };
     if (input.expectedRevision !== undefined && input.expectedRevision !== null && input.expectedRevision !== current.token) {
       throw new AppError(409, "SKILLS_CONFLICT", "Diese Datei wurde zwischenzeitlich außerhalb der Workbench geändert.", { serverModifiedAt: current.modifiedAt, revisionToken: current.token });
@@ -235,7 +245,7 @@ export class SkillFileStore {
     } catch (error) {
       await rm(temporary, { force: true }).catch(() => undefined);
       if (error instanceof AppError) throw error;
-      filesystemFailure(error);
+      skillFilesystemFailure(error);
     }
     return this.readFile({ path: requested });
   }

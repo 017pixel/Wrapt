@@ -1,4 +1,4 @@
-import { lstat, mkdir, readFile, realpath, rename, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   skillEditorCreateResponseSchema,
@@ -6,6 +6,7 @@ import {
   type SkillEditorCreateResponse,
 } from "@wrapt/contracts";
 import { AppError } from "../utils/errors.js";
+import { skillFilesystemFailure, skillPathExists, unlinkSkillPathIfPresent } from "./skillEditorFiles.js";
 import { hasReadmeRow, readmeWithRenamedRow, readmeWithRow, readmeWithoutRow, withFrontmatterName } from "./skillEditorText.js";
 
 export interface SkillMutationHost {
@@ -18,33 +19,6 @@ export interface SkillMutationHost {
 }
 
 interface ReadmeResult { updated: boolean; notice: string | null; }
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await lstat(path);
-    return true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    throw error;
-  }
-}
-
-function filesystemFailure(error: unknown): never {
-  const code = (error as NodeJS.ErrnoException).code;
-  if (code === "ENOENT") throw new AppError(404, "SKILLS_PATH_NOT_FOUND", "Diese Datei wurde nicht gefunden.");
-  if (code === "EACCES" || code === "EPERM") throw new AppError(403, "SKILLS_PATH_INACCESSIBLE", "Diese Datei ist nicht lesbar.");
-  throw error;
-}
-
-/** Entfernt einen Verweis; fehlt er bereits, ist das Ziel erreicht. */
-async function unlinkIfPresent(path: string): Promise<void> {
-  try {
-    await unlink(path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-    filesystemFailure(error);
-  }
-}
 
 /**
  * Idempotente Dateisystem-Schritte der Skill-Lebenszyklen. Jede Funktion darf
@@ -107,7 +81,7 @@ export class SkillMutations {
     onProgress?.();
     await mkdirp(physical);
     const skillFile = join(physical, "SKILL.md");
-    if (!await exists(skillFile)) {
+    if (!await skillPathExists(skillFile)) {
       const frontmatter = [
         "---",
         `name: ${input.name}`,
@@ -119,22 +93,22 @@ export class SkillMutations {
         "",
       ].join("\n");
       onProgress?.();
-      await writeFile(skillFile, frontmatter, { encoding: "utf8", mode: 0o644 }).catch(filesystemFailure);
+      await writeFile(skillFile, frontmatter, { encoding: "utf8", mode: 0o644 }).catch(skillFilesystemFailure);
     }
     if (physical !== linkPath) {
       await mkdirp(this.host.skillsDirectory);
-      if (!await exists(linkPath)) {
+      if (!await skillPathExists(linkPath)) {
         onProgress?.();
-        await symlink(physical, linkPath, "dir").catch(filesystemFailure);
+        await symlink(physical, linkPath, "dir").catch(skillFilesystemFailure);
       }
     }
     const propagated: string[] = [];
     for (const directory of this.host.propagateDirectories) {
       await mkdirp(directory);
       const target = join(directory, input.name);
-      if (!await exists(target)) {
+      if (!await skillPathExists(target)) {
         onProgress?.();
-        await symlink(linkPath, target, "dir").catch(filesystemFailure);
+        await symlink(linkPath, target, "dir").catch(skillFilesystemFailure);
       }
       propagated.push(target);
     }
@@ -156,8 +130,8 @@ export class SkillMutations {
     const physicalBase = await this.host.physicalBase();
     const oldPhysical = join(physicalBase, input.name);
     const newPhysical = join(physicalBase, input.newName);
-    const oldExists = await exists(oldPhysical);
-    const newExists = await exists(newPhysical);
+    const oldExists = await skillPathExists(oldPhysical);
+    const newExists = await skillPathExists(newPhysical);
     if (oldExists && newExists) {
       throw new AppError(409, "SKILLS_RECOVERY_REQUIRED", "Die Umbenennung ist unklar: alter und neuer Skill-Ordner existieren. Bitte manuell prüfen.");
     }
@@ -166,31 +140,31 @@ export class SkillMutations {
     }
     if (oldExists) {
       onProgress?.();
-      await rename(oldPhysical, newPhysical).catch(filesystemFailure);
+      await rename(oldPhysical, newPhysical).catch(skillFilesystemFailure);
     }
-    this.host.assertAllowedTarget(await realpath(newPhysical).catch(filesystemFailure));
+    this.host.assertAllowedTarget(await realpath(newPhysical).catch(skillFilesystemFailure));
 
     if (oldPhysical !== linkPath) {
-      if (await exists(linkPath)) {
+      if (await skillPathExists(linkPath)) {
         onProgress?.();
-        await unlinkIfPresent(linkPath);
+        await unlinkSkillPathIfPresent(linkPath);
       }
-      if (!await exists(newLinkPath)) {
+      if (!await skillPathExists(newLinkPath)) {
         onProgress?.();
-        await symlink(newPhysical, newLinkPath, "dir").catch(filesystemFailure);
+        await symlink(newPhysical, newLinkPath, "dir").catch(skillFilesystemFailure);
       }
     }
     const propagated: string[] = [];
     for (const directory of this.host.propagateDirectories) {
       const previous = join(directory, input.name);
-      if (await exists(previous)) {
+      if (await skillPathExists(previous)) {
         onProgress?.();
-        await unlinkIfPresent(previous);
+        await unlinkSkillPathIfPresent(previous);
       }
       const target = join(directory, input.newName);
-      if (!await exists(target)) {
+      if (!await skillPathExists(target)) {
         onProgress?.();
-        await symlink(newLinkPath, target, "dir").catch(filesystemFailure);
+        await symlink(newLinkPath, target, "dir").catch(skillFilesystemFailure);
       }
       propagated.push(target);
     }
@@ -198,7 +172,7 @@ export class SkillMutations {
     const content = await readFile(skillFile, "utf8").catch(() => null);
     if (content !== null) {
       onProgress?.();
-      await writeFile(skillFile, withFrontmatterName(content, input.newName), "utf8").catch(filesystemFailure);
+      await writeFile(skillFile, withFrontmatterName(content, input.newName), "utf8").catch(skillFilesystemFailure);
     }
     onProgress?.();
     const readme = await this.ensureReadmeRenamed(input.name, input.newName);
@@ -217,28 +191,28 @@ export class SkillMutations {
     // Erst die Verweise entfernen (nur den Link, nie das Ziel), dann den echten Ordner.
     for (const directory of this.host.propagateDirectories) {
       const target = join(directory, name);
-      if (await exists(target)) {
+      if (await skillPathExists(target)) {
         onProgress?.();
-        await unlinkIfPresent(target);
+        await unlinkSkillPathIfPresent(target);
       }
     }
     let physical: string | null = null;
-    if (await exists(linkPath)) {
+    if (await skillPathExists(linkPath)) {
       physical = await realpath(linkPath).catch(() => null);
-      const isLink = (await lstat(linkPath).catch(filesystemFailure)).isSymbolicLink();
+      const isLink = (await lstat(linkPath).catch(skillFilesystemFailure)).isSymbolicLink();
       if (isLink) {
         onProgress?.();
-        await unlinkIfPresent(linkPath);
+        await unlinkSkillPathIfPresent(linkPath);
       }
     }
     if (!physical) {
       const candidate = this.host.physicalPath(name);
-      if (await exists(candidate)) physical = await realpath(candidate).catch(() => null);
+      if (await skillPathExists(candidate)) physical = await realpath(candidate).catch(() => null);
     }
     if (physical) {
       this.host.assertAllowedTarget(physical);
       onProgress?.();
-      await rm(physical, { recursive: true, force: true }).catch(filesystemFailure);
+      await rm(physical, { recursive: true, force: true }).catch(skillFilesystemFailure);
     }
     onProgress?.();
     await this.ensureReadmeRemoved(name);

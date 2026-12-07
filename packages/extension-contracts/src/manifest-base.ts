@@ -47,6 +47,7 @@ import { settingsContributionsSchema } from "./settings-contributions.js";
 import { statusBarContributionsSchema } from "./status-bar.js";
 import { terminalContributionsSchema } from "./terminal-contributions.js";
 import { themeContributionsSchema } from "./theme-contributions.js";
+import { boundedTextSchema } from "./text-validation.js";
 import { topbarContributionsSchema } from "./topbar.js";
 
 export * from "./package-paths.js";
@@ -62,24 +63,6 @@ export const EXTENSION_SCHEMA_REFERENCE_MAX_LENGTH = 512;
 
 const slugPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
-function containsControlCharacter(value: string): boolean {
-  return Array.from(value).some((character) => {
-    const codePoint = character.codePointAt(0);
-    return codePoint !== undefined && (codePoint <= 0x1f || codePoint === 0x7f);
-  });
-}
-
-function boundedTextSchema(maxLength: number, fieldName: string) {
-  return z
-    .string()
-    .min(1)
-    .max(maxLength)
-    .refine(
-      (value) => value === value.trim() && !containsControlCharacter(value),
-      `${fieldName} darf keine äußeren Leerzeichen oder Steuerzeichen enthalten.`,
-    );
-}
-
 function slugSchema(maxLength: number, fieldName: string) {
   return z
     .string()
@@ -88,14 +71,10 @@ function slugSchema(maxLength: number, fieldName: string) {
     .regex(slugPattern, `${fieldName} muss ein kleingeschriebener Slug sein.`);
 }
 
-export const extensionSchemaReferenceSchema = z
-  .string()
-  .min(1)
-  .max(EXTENSION_SCHEMA_REFERENCE_MAX_LENGTH)
-  .refine(
-    (value) => value === value.trim() && !containsControlCharacter(value),
-    "Die Schema-Referenz darf keine äußeren Leerzeichen oder Steuerzeichen enthalten.",
-  );
+export const extensionSchemaReferenceSchema = boundedTextSchema(
+  EXTENSION_SCHEMA_REFERENCE_MAX_LENGTH,
+  "Die Schema-Referenz",
+);
 
 export const extensionNameSchema = boundedTextSchema(
   EXTENSION_NAME_MAX_LENGTH,

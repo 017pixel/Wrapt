@@ -5,11 +5,11 @@ import { CloseIcon } from "./icons";
 import { useNavigationRegistry } from "../extensions/useNavigationRegistry";
 import type { OwnedNavigationItem } from "../extensions/navigationRegistry";
 import { prefetchRouteTarget } from "../lib/routePrefetch";
-import { isPageVisibleIn, useSidebarPreferences, type PageRouteId } from "../stores/sidebarPreferences";
+import { useSidebarPreferences, type PageRouteId } from "../stores/sidebarPreferences";
 import { openGlobalContextMenu } from "./context-menu/contextMenuEvents";
 import { hostContextMenuId } from "../extensions/hostContextMenus";
 import { useSidebarNavigationReorder } from "./sidebar/useSidebarNavigationReorder";
-import { orderNavigation } from "./sidebar/navigationOrdering";
+import { isNavigationItemVisible, orderNavigation } from "./sidebar/navigationOrdering";
 import { WorkspaceSwitcher } from "./workspaces/WorkspaceSwitcher";
 import { useWorkspaceRegistry } from "./workspaces/workspaceRegistryStore";
 import { visibleWorkspaceEntries } from "./workspaces/workspaceVisibility";
@@ -19,13 +19,6 @@ const navigationGroupKickers: ReadonlyArray<{ group: "workspace" | "tools" | "ac
   { group: "tools", kicker: "Werkzeuge" },
   { group: "account", kicker: "Account und System" },
 ];
-
-function isNavigationItemVisible(item: OwnedNavigationItem, hiddenPages: ReadonlySet<string>): boolean {
-  const visibilityKey = item.value.runtime.legacyVisibilityKey;
-  return visibilityKey === undefined
-    ? item.value.contribution.visibleByDefault
-    : isPageVisibleIn(hiddenPages, visibilityKey as PageRouteId);
-}
 
 interface MobileNavProps {
   open: boolean;

@@ -1,12 +1,11 @@
 import { useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useNavigationRegistry } from "../extensions/useNavigationRegistry";
-import type { OwnedNavigationItem } from "../extensions/navigationRegistry";
-import { isPageVisibleIn, useSidebarPreferences, type SidebarSectionKey, type PageRouteId } from "../stores/sidebarPreferences";
+import { useSidebarPreferences, type SidebarSectionKey } from "../stores/sidebarPreferences";
 import { WorkspaceSwitcher } from "./workspaces/WorkspaceSwitcher";
 import { useShortcutState } from "./shortcuts/shortcutState";
 import { SidebarNavLink } from "./sidebar/SidebarNavLink";
-import { orderNavigation } from "./sidebar/navigationOrdering";
+import { isNavigationItemVisible, orderNavigation } from "./sidebar/navigationOrdering";
 import { useSidebarResize } from "./sidebar/useSidebarResize";
 import {
   SIDEBAR_COLLAPSED_WIDTH,
@@ -16,13 +15,6 @@ import {
   type SidebarLayoutState,
 } from "../lib/sidebarSizing";
 import "./sidebar/sidebar-layout.css";
-
-function isNavigationItemVisible(item: OwnedNavigationItem, hiddenPages: ReadonlySet<string>): boolean {
-  const visibilityKey = item.value.runtime.legacyVisibilityKey;
-  return visibilityKey === undefined
-    ? item.value.contribution.visibleByDefault
-    : isPageVisibleIn(hiddenPages, visibilityKey as PageRouteId);
-}
 
 function SectionHeader({ label, sectionKey }: { label: string; sectionKey: SidebarSectionKey }) {
   const toggle = useSidebarPreferences((s) => s.toggleSection);

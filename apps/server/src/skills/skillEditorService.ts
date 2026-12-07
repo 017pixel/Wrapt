@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { lstat, readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   skillEditorStatusResponseSchema,
@@ -17,7 +17,7 @@ import {
 import { execa } from "execa";
 import { SkillGitRepository } from "./skillGitRepository.js";
 import { SkillEditorJobStore, type SkillEditorJobOperation } from "./skillEditorJobs.js";
-import { SkillFileStore } from "./skillEditorFiles.js";
+import { SkillFileStore, skillPathExists } from "./skillEditorFiles.js";
 import { SkillMutations } from "./skillEditorMutations.js";
 import { HermesMutations } from "./hermesSkillMutations.js";
 import { assertHermesName, findHermesSkill, hermesLinkBaseFor, hermesNameTaken, listHermesSkills, listRuleEntries } from "./hermesSkills.js";
@@ -47,16 +47,6 @@ export interface SkillEditorOptions {
   maxFileBytes: number;
   /** SQLite-Datei für das Recovery-Journal der Skill-Operationen. */
   jobDatabasePath: string;
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await lstat(path);
-    return true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    throw error;
-  }
 }
 
 export {
@@ -226,13 +216,13 @@ export class SkillEditorService {
   private async physicalBase(): Promise<string> {
     const repository = this.options.repositoryDirectory;
     // Ohne vorhandenes `skills/` im Repo entsteht der Ordner lokal — das Repo bleibt unberührt.
-    if (repository && await exists(join(repository, "skills"))) return join(repository, "skills");
+    if (repository && await skillPathExists(join(repository, "skills"))) return join(repository, "skills");
     return this.skillsDirectory;
   }
 
   private async assertNameFree(name: string): Promise<void> {
     for (const path of [this.physicalPath(name), ...this.linkTargets(name)]) {
-      if (await exists(path)) {
+      if (await skillPathExists(path)) {
         throw new AppError(409, "SKILLS_NAME_TAKEN", `Ein Skill mit dem Namen „${name}" existiert bereits.`);
       }
     }
@@ -254,7 +244,7 @@ export class SkillEditorService {
     if (!this.pendingJob(key)) {
       await this.assertNameFree(input.newName);
       const linkPath = join(this.skillsDirectory, input.name);
-      if (!await exists(linkPath)) throw new AppError(404, "SKILLS_NOT_FOUND", "Dieser Skill wurde nicht gefunden.");
+      if (!await skillPathExists(linkPath)) throw new AppError(404, "SKILLS_NOT_FOUND", "Dieser Skill wurde nicht gefunden.");
     }
     return this.runJob(key, "rename", { name: input.name, newName: input.newName }, (onProgress) => this.mutations.ensureSkillRenamed(input, onProgress));
   }
@@ -264,7 +254,7 @@ export class SkillEditorService {
     const key = jobKey("delete", input.name, null);
     if (!this.pendingJob(key)) {
       const linkPath = join(this.skillsDirectory, input.name);
-      if (!await exists(linkPath)) throw new AppError(404, "SKILLS_NOT_FOUND", "Dieser Skill wurde nicht gefunden.");
+      if (!await skillPathExists(linkPath)) throw new AppError(404, "SKILLS_NOT_FOUND", "Dieser Skill wurde nicht gefunden.");
     }
     await this.runJob(key, "delete", { name: input.name }, (onProgress) => this.mutations.ensureSkillRemoved(input.name, onProgress));
   }

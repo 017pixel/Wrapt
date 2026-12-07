@@ -49,7 +49,7 @@ function validName(value: unknown): value is string {
   return ![...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
 }
 
-function validDate(value: unknown): value is string {
+export function validDate(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { ApiClientError, apiClient } from "../../lib/apiClient";
 import { fileManagerStateSchema, type FileManagerState } from "@wrapt/contracts";
 import { FILE_MANAGER_STORAGE_KEY, useFileManagerStore } from "../../stores/fileManager";
-import { useSaveRetry } from "../../lib/saveRetry";
+import { retryMessage, useSaveRetry } from "../../lib/saveRetry";
 import { useRouteActivity } from "../../lib/routeActivity";
 
 const SAVE_DELAY_MS = 500;
@@ -143,10 +143,4 @@ export function FileManagerSync() {
   }, [hydrated, routeActive]);
 
   return null;
-}
-
-/** Formuliert die Fehlermeldung passend zum Backoff-Zustand. */
-function retryMessage(message: string, schedule: () => boolean, nextDelayMs: () => number): string {
-  if (!schedule()) return `${message} Automatische Versuche gestoppt. Bitte „Erneut versuchen" wählen.`;
-  return `${message} Neuer Versuch in ${Math.round(nextDelayMs() / 1_000)} s.`;
 }
