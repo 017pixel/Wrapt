@@ -1,4 +1,4 @@
-import type { HermesV2Event, HermesV2ServerMessage, HermesV2Snapshot } from "@wrapt/contracts/hermes-v2";
+import type { HermesV2ServerMessage, HermesV2Snapshot } from "@wrapt/contracts/hermes-v2";
 import type { WorkbenchIdentityOptions } from "../../security/workbench-identity.js";
 import type { HermesV2Policy } from "./policy.js";
 import type { OrganizationService, OrganizationOptions } from "./organization/service.js";
@@ -70,4 +70,3 @@ export interface UpstreamRequest {
 }
 export type ConnectionState = "connecting" | "online" | "reconnecting" | "offline" | "incompatible";
 export type GatewayFrame = { kind: "event"; event: UpstreamEvent } | { kind: "request"; request: UpstreamRequest };
-export type EventSink = (event: HermesV2Event) => void;

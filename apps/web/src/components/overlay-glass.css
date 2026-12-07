@@ -2,7 +2,6 @@
    bleiben bei den Komponenten; alle verwenden dieselben Glas-Tokens. */
 :is(
   .modal-sheet,
-  .project-picker-popover,
   .tool-actions-popover,
   .panel-device-menu,
   .terminal-action-popover,
@@ -78,8 +77,6 @@
 }
 
 /* Eingaben bleiben Teil derselben Ebene, statt opake Kästen darüberzulegen. */
-.project-picker-search,
-.project-picker-path-form input,
 .workspace-editor-form input {
   background: var(--glass-inset);
 }

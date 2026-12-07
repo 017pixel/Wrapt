@@ -23,9 +23,6 @@ export interface WorkNote {
   result: string | null;
 }
 
-const emptyNote: WorkNote = { busy: false, result: null };
-export const noWorkNote = emptyNote;
-
 function metaRow(items: (string | null)[]): string | null {
   const parts = items.filter((item): item is string => item !== null);
   return parts.length ? parts.join(" · ") : null;

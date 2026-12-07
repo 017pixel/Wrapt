@@ -25,7 +25,6 @@ function loadWraptConfig() {
 export default defineConfig(({mode}) => {
   const environment = loadEnv(mode, "../..", "");
   const wb = loadWraptConfig();
-  const rootPackage = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf8")) as { version: string };
   const appNamePlugin = {
     name: "wrapt-app-name",
     transformIndexHtml(html: string) {
@@ -40,7 +39,6 @@ export default defineConfig(({mode}) => {
   const base = "/wrapt/";
   return ({
   base,
-  define: { __WRAPT_APP_VERSION__: JSON.stringify(rootPackage.version) },
   plugins: [react(), tailwindcss(), appNamePlugin],
   server: {
     host: "0.0.0.0",
@@ -115,7 +113,6 @@ export default defineConfig(({mode}) => {
         lines: 42,
         "src/components/plugins/PluginOverview.tsx": { statements: 55, branches: 50, functions: 40, lines: 58 },
         "src/extensions/pluginRuntime.ts": { statements: 80, branches: 70, functions: 75, lines: 85 },
-        "src/views/DashboardMobileSummary.tsx": { statements: 75, branches: 50, functions: 75, lines: 80 },
       },
     },
   },

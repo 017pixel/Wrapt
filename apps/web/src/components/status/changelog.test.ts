@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import changelogSource from "../../../../../CHANGELOG.md?raw";
+import { version } from "../../../../../package.json";
 import { CHANGELOG_ENTRY_LIMIT, changelogEntriesForVersion, formatChangelogDate, parseChangelog, parseChangelogInline } from "./changelog";
 
 const FIXTURE = `# Changelog
@@ -54,7 +55,7 @@ describe("parseChangelog", () => {
     // Die Hover-Card steht an der Versionsanzeige: Der oberste Eintrag muss
     // die Version aus package.json sein, sonst zeigen Leiste und Card
     // unterschiedliche Stände.
-    expect(entries[0]!.version, "CHANGELOG.md muss die aktuelle Produktversion enthalten").toBe(__WRAPT_APP_VERSION__);
+    expect(entries[0]!.version, "CHANGELOG.md muss die aktuelle Produktversion enthalten").toBe(version);
   });
 });
 

@@ -79,13 +79,6 @@ export function queryMessage(error: unknown, fallback: string): string {
   return queryErrorGuide(error, fallback).ursache;
 }
 
-export function statusTone(state: string): "default" | "ok" | "warn" | "bad" {
-  if (state === "active" || state === "running" || state === "ready") return "ok";
-  if (state === "checking" || state === "starting" || state === "degraded" || state === "interrupted") return "warn";
-  if (state === "error" || state === "exited" || state === "closed" || state === "failed") return "bad";
-  return "default";
-}
-
 export function formatDashboardPath(path: string): string {
   const parts = path.split("/").filter(Boolean);
   return parts.length > 3 ? `…/${parts.slice(-2).join("/")}` : path;

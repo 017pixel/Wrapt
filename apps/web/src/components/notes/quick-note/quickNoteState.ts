@@ -27,5 +27,3 @@ export const useQuickNote = create<QuickNoteState>()(persist((set) => ({
   setNoteId: (noteId) => set({ noteId }),
   setRect: (rect) => set({ rect }),
 }), { name: "wrapt.quick-note", version: 1, partialize: ({ noteId, rect }) => ({ noteId, rect }) }));
-
-export function openQuickNote() { window.dispatchEvent(new Event(QUICK_NOTE_EVENT, { cancelable: true })); }

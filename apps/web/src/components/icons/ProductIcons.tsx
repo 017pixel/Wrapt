@@ -33,20 +33,8 @@ export function DashboardIcon(props: ProductIconProps) {
   return <IconShell {...props}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="4" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></IconShell>;
 }
 
-export function WorkbenchIcon(props: ProductIconProps) {
-  return <IconShell {...props}><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M7 8.5 9.5 11 7 13.5M12 13.5h5M9 21h6M12 17v4"/></IconShell>;
-}
-
-export function ProjekteIcon(props: ProductIconProps) {
-  return <IconShell {...props}><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="m9 11-2 2 2 2M15 11l2 2-2 2M13 10l-2 6"/></IconShell>;
-}
-
 export function TerminalIcon(props: ProductIconProps) {
   return <IconShell {...props}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></IconShell>;
-}
-
-export function GalerieIcon(props: ProductIconProps) {
-  return <IconShell {...props}><rect x="4" y="5" width="16" height="15" rx="2"/><path d="m6.5 17 3.5-4 2.5 2.5 2.5-3 2.5 4.5M8.5 9.5h.01"/><path d="M7 5V3h13a1 1 0 0 1 1 1v13h-1"/></IconShell>;
 }
 
 export function FinderIcon(props: ProductIconProps) {
@@ -82,18 +70,6 @@ export function HermesIcon(props: ProductIconProps) {
 
 export function CodeServerIcon(props: ProductIconProps) {
   return <IconShell {...props}><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></IconShell>;
-}
-
-export function OpenCodeIcon(props: ProductIconProps) {
-  return <IconShell {...props}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m9 9-3 3 3 3M15 9l3 3-3 3M13 7l-2 10"/></IconShell>;
-}
-
-export function CodexIcon(props: ProductIconProps) {
-  return <IconShell {...props}><path d="M12 3a4 4 0 0 1 4 4 4 4 0 0 1 4 4 4 4 0 0 1-4 4 4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1-4-4 4 4 0 0 1 4-4 4 4 0 0 1 4-4Z"/><path d="M8 7l8 8M16 7l-8 8"/></IconShell>;
-}
-
-export function ClaudeCodeIcon(props: ProductIconProps) {
-  return <IconShell {...props}><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/><circle cx="12" cy="12" r="3"/></IconShell>;
 }
 
 export function ExtensionsIcon(props: ProductIconProps) {

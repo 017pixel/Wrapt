@@ -50,9 +50,6 @@
   .dash-disk-summary > span,
   .dash-disk-list .dash-disk-path,
   .dash-recent-project-list strong,
-  .dash-mobile-summary-server,
-  .dash-mobile-summary-main div > span,
-  .dash-mobile-summary-meta,
   .meter
 ) { overflow: clip; }
 .page-scroll.dash-scroll { overflow-x: hidden; scrollbar-width: none; }

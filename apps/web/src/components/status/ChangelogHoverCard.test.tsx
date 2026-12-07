@@ -3,15 +3,16 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChangelogHoverCard } from "./ChangelogHoverCard";
 
-// Der Rendering-Test hängt von festem Testinhalt ab, nicht davon, ob die
-// jeweils neuesten echten Releases gerade einen Inline-Code enthalten.
+const { fixtureVersion } = vi.hoisted(() => ({ fixtureVersion: "2.4.0" }));
+
+// Der Rendering-Test verwendet einen festen Changelog-Eintrag mit Inline-Code.
 vi.mock("../../../../../CHANGELOG.md?raw", () => ({
-  default: "## [" + __WRAPT_APP_VERSION__ + "] - 2026-10-14\n\n### Verändert\n- Öffnet `src/main.tsx` im Editor.\n",
+  default: "## [" + fixtureVersion + "] - 2026-10-14\n\n### Verändert\n- Öffnet `src/main.tsx` im Editor.\n",
 }));
 
 afterEach(cleanup);
 
-function renderCard(version: string | null = __WRAPT_APP_VERSION__) {
+function renderCard(version: string | null = fixtureVersion) {
   const anchor = document.createElement("button");
   document.body.append(anchor);
   render(
@@ -31,7 +32,7 @@ describe("ChangelogHoverCard", () => {
     const card = renderCard();
     expect(card.getAttribute("aria-label")).toBe("Changelog");
     expect(card.textContent).toContain("Changelog");
-    expect(card.textContent).toContain(__WRAPT_APP_VERSION__);
+    expect(card.textContent).toContain(fixtureVersion);
   });
 
   it("rendert Stichpunkte mit Code-Stellen als Code-Element", () => {

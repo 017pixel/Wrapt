@@ -136,22 +136,9 @@
 .notes-group-action:hover { background: var(--color-ink-700); color: var(--color-text); }
 .notes-group-action svg { width: 13px; height: 13px; }
 
-.notes-group-more {
-  display: block;
-  width: 100%;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  padding: 4px var(--space-2);
-  color: var(--color-faint);
-  font-size: var(--text-sm);
-  text-align: left;
-}
-
-.notes-group-more:hover { background: var(--color-ink-800); color: var(--color-text); }
 .notes-group-empty { padding: 4px var(--space-2); color: var(--color-faint); font-size: var(--text-sm); }
 
-/* --- Kompakte Zeilen (Zuletzt, Favoriten, Papierkorb) --------------------- */
+/* --- Kompakte Zeilen (Favoriten, Papierkorb) --------------------- */
 
 .notes-sidebar-row {
   display: flex;

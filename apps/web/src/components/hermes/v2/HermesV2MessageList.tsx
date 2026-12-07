@@ -6,11 +6,6 @@ import { groupToolBlocks, withRunningTool } from "./tool-group";
 import { useHermesV2ReadObserver } from "./useHermesV2ReadObserver";
 import type { HermesV2ReadView } from "./sidebar-types";
 
-/** Optionale Belegprojektion der Chat-Nachrichten (nur lesen, nie erzeugen). */
-export type MessageWithEvidence = ChatSessionView["messages"][number] & {
-  readEvidence?: string | null;
-};
-
 /** Wiederverwendete Zeile: dieselbe Nachricht, dasselbe Element. */
 type CachedRow = { message: ChatMessageView; element: ReactElement };
 

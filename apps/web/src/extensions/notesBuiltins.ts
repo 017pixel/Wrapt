@@ -118,11 +118,6 @@ const notesNavigation: readonly NavigationRegistration[] = Object.freeze([
   }),
 ]);
 
-/** Preference-Alias, damit „Notes“ als Standardseite funktioniert. */
-export const notesPagePreferenceAliases = Object.freeze({
-  notizen: "wrapt.notes.page.main",
-});
-
 export function registerNotesBuiltins(ownerId: ExtensionId = NOTES_OWNER_ID): void {
   pageRouteRegistry.replaceOwner(ownerId, notesBatch);
   navigationRegistry.replaceOwner(ownerId, notesNavigation);

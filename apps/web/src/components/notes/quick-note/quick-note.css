@@ -1,7 +1,4 @@
-.quick-note-trigger { display: grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid transparent; border-radius: var(--radius); color: var(--color-muted); }
-.quick-note-trigger svg { width: 18px; height: 18px; }
-.quick-note-trigger:hover { background: var(--color-ink-700); color: var(--color-text); }
-.quick-note-trigger:focus-visible, .quick-note-window button:focus-visible, .quick-note-titlebar span:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.quick-note-window button:focus-visible, .quick-note-titlebar span:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .quick-note-layer { position: fixed; z-index: 85; inset: 0; pointer-events: none; }
 .quick-note-window { pointer-events: auto; background: var(--color-ink-850); border: 1px solid var(--color-line); border-radius: var(--radius); box-shadow: var(--shadow-raised); }
 .quick-note-content { display: flex; flex-direction: column; height: 100%; min-height: 0; }

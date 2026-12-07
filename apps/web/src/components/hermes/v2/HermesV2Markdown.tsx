@@ -78,25 +78,6 @@ purify.addHook("afterSanitizeAttributes", (node) => {
   }
 });
 
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (character) =>
-    character === "&"
-      ? "&amp;"
-      : character === "<"
-        ? "&lt;"
-        : character === ">"
-          ? "&gt;"
-          : character === '"'
-            ? "&quot;"
-            : "&#39;",
-  );
-}
-
-/** Terminal- und Tool-Flächen bleiben reiner Text, niemals Markdown. */
-export function renderPlainText(text: string): string {
-  return escapeHtml(text);
-}
-
 export function renderMarkdown(text: string): string {
   const parsed = marked.parse(text, { async: false }) as string;
   return purify.sanitize(parsed, {

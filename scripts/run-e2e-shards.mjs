@@ -25,10 +25,6 @@ process.stdout.on("error", (error) => {
   throw error;
 });
 const shardPortSpacing = 500;
-const ignoredSpecs = new Set([
-  // Diese beiden Harness-Specs laufen ausschließlich über ihre eigenen
-  // Konfigurationen und gehören nicht in den Standarddurchlauf.
-]);
 const weightMultipliers = new Map([
   // Die Einstellungs-Kreuzwirkungen besuchen pro Test alle Hauptseiten und
   // kosten deutlich mehr als ein einzelner UI-Test.
@@ -116,7 +112,6 @@ async function collectSpecs() {
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.endsWith(".spec.ts")) continue;
       const file = `${directory}/${entry.name}`;
-      if (ignoredSpecs.has(file)) continue;
       const source = await readFile(join(repositoryRoot, file), "utf8");
       const testCount = (source.match(/^\s*test(?:\.(?:skip|fixme|fail|slow|only))?\s*\(/gm) ?? []).length;
       const weight = Math.max(1, testCount) * (weightMultipliers.get(file) ?? 1);

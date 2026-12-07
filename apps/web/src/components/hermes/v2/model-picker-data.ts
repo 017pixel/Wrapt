@@ -135,19 +135,6 @@ export function toggleModelFavorite(
     : [...keys, key];
 }
 
-export const modelsMatch = (
-  entry: ModelEntry,
-  group: ModelGroup,
-  query: string,
-): boolean => {
-  if (!query) return true;
-  const q = query.trim().toLocaleLowerCase();
-  if (!q) return true;
-  return `${entry.model.id} ${entry.model.label} ${group.provider.label}`
-    .toLocaleLowerCase()
-    .includes(q);
-};
-
 export interface GroupedModelEntries {
   groups: ModelGroup[];
   rendered: number;

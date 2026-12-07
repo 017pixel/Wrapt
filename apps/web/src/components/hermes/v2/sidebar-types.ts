@@ -162,5 +162,3 @@ export interface HermesV2Sidebar extends HermesV2SidebarActions {
   pinMembershipComplete: boolean;
   readView: HermesV2ReadView;
 }
-/** Alle Promise<void>-UI-Aktionen zeigen Fehler im Viewmodel und resolven. */
-export type UseHermesV2Sidebar = (options: HermesV2SidebarOptions) => HermesV2Sidebar;
