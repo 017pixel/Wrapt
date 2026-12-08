@@ -6,6 +6,8 @@ import {
   notificationPreferencesSchema,
   operationalMetricsSchema,
   panelTypeSchema,
+  serverMetricsSchema,
+  serverMetricHistorySampleSchema,
   skillEditorCreateRequestSchema,
   skillEditorGitCommitRequestSchema,
   skillEditorGitPreviewResponseSchema,
@@ -71,6 +73,46 @@ describe("öffentliche API-Verträge", () => {
     expect(hermesClientMessageSchema.parse({ v: 1, type: "ping" })).toMatchObject({ type: "ping" });
   });
 
+
+  it("akzeptiert alte Servermetriken und die neuen Engpassfelder", () => {
+    const base = {
+      cpuPercent: 5,
+      memory: { usedBytes: 1, totalBytes: 4, availableBytes: 3 },
+      disks: [],
+      loadAverage: [1, 1, 1] as [number, number, number],
+      temperatureCelsius: null,
+      lastUpdated: new Date().toISOString(),
+    };
+    expect(serverMetricsSchema.parse(base).blocked).toBeUndefined();
+
+    const current = serverMetricsSchema.parse({
+      ...base,
+      cpuBreakdown: { userPercent: 3, systemPercent: 2, iowaitPercent: 40, stealPercent: 0, idlePercent: 55 },
+      pressure: {
+        cpu: { some: { avg10: 1, avg60: 1, avg300: 1 }, full: null },
+        io: { some: { avg10: 80, avg60: 40, avg300: 20 }, full: { avg10: 30, avg60: 20, avg300: 10 } },
+        memory: { some: { avg10: 10, avg60: 5, avg300: 2 }, full: { avg10: 5, avg60: 2, avg300: 1 } },
+      },
+      swap: { usedBytes: 2, totalBytes: 8 },
+      tmpfs: { usedBytes: 1, totalBytes: 7 },
+      blocked: { count: 3, running: 2, threads: 100, top: [{ name: "Chromium", group: "Chromium", count: 2 }] },
+      topProcesses: [{ pid: 1, name: "node", cpuPercent: 1, memoryBytes: 2, state: "D", group: "Node" }],
+    });
+    expect(current.cpuBreakdown?.iowaitPercent).toBe(40);
+    expect(current.blocked?.count).toBe(3);
+    expect(current.topProcesses[0]?.state).toBe("D");
+
+    expect(serverMetricHistorySampleSchema.parse({
+      timestamp: new Date().toISOString(),
+      cpuPercent: 5,
+      memoryPercent: 40,
+      iowaitPercent: 30,
+      loadPerCore: 2,
+      blockedCount: 4,
+      pressureIoSomeAvg10: 60,
+      pressureMemoryFullAvg10: 10,
+    }).blockedCount).toBe(4);
+  });
 
   it("verwirft entfernte Preview-Paneltypen und unvollständige Metriken", () => {
     expect(panelTypeSchema.safeParse("preview").success).toBe(false);

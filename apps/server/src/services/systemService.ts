@@ -1,12 +1,11 @@
 import { hostname, loadavg } from "node:os";
-import { readFile } from "node:fs/promises";
 import {
   serverMetricsSchema,
   serverSummarySchema,
+  type ServerBlockedMetrics,
   type ServerDiskIoMetrics,
   type ServerMetricHistorySample,
   type ServerMetrics,
-  type ServerNetworkMetrics,
   type ServerSummary,
   type ServerTopProcess,
 } from "@wrapt/contracts";
@@ -14,6 +13,14 @@ import systeminformation, { type Systeminformation } from "systeminformation";
 import { readTailscaleStatus } from "../system/tailscale.js";
 import { createAsyncCache } from "../utils/cache.js";
 import { settings } from "../config/settings.js";
+import { appendHistorySample, deriveHistorySampling } from "./systemHistory.js";
+import { loadNetworkMetrics } from "./systemNetworkMetrics.js";
+import {
+  readLinuxCpuUsage,
+  readLoadDetail,
+  readPressureMetrics,
+  readTmpfsMetrics,
+} from "./systemProcMetrics.js";
 
 async function loadSummary(): Promise<ServerSummary> {
   const [osInfo, tailscale] = await Promise.all([systeminformation.osInfo(), readTailscaleStatus()]);
@@ -35,9 +42,6 @@ async function loadSummary(): Promise<ServerSummary> {
 const TEMPERATURE_CACHE_MILLISECONDS = 30_000;
 const CPU_IDENTITY_CACHE_MILLISECONDS = 5 * 60_000;
 const PROCESS_CACHE_MILLISECONDS = 10_000;
-/** Obergrenze des Verlaufs; die tatsächliche Punktzahl folgt aus dashboard.historyMilliseconds. */
-const MAXIMUM_HISTORY_SAMPLES = 720;
-
 function clampPercent(value: number | null | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
 }
@@ -95,138 +99,91 @@ const cpuIdentityCache = createAsyncCache<CpuIdentity>(CPU_IDENTITY_CACHE_MILLIS
   };
 });
 
+type ProcessStateCode = NonNullable<ServerTopProcess["state"]>;
+
+/** Bekannte Werkzeuge, damit ein Stau nach Aufgabe statt nach PID lesbar wird. */
+const PROCESS_GROUPS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
+  { label: "Chromium", pattern: /chrom(?:e|ium)|playwright/i },
+  { label: "Convex", pattern: /convex/i },
+  { label: "Vite", pattern: /vite/i },
+  { label: "esbuild", pattern: /esbuild/i },
+  { label: "TypeScript", pattern: /(?:^|[/\s])tsc(?:\s|$)|typescript/i },
+  { label: "Node", pattern: /node/i },
+];
+
+/** systeminformation liefert Wörter (sleeping, blocked, …), kein rohes Kürzel. */
+function normalizeProcessState(state: string | undefined): ProcessStateCode {
+  const normalized = state?.trim().toLowerCase();
+  if (normalized === "running" || normalized === "r") return "R";
+  if (normalized === "sleeping" || normalized === "s") return "S";
+  if (normalized === "blocked" || normalized === "waiting" || normalized === "paging"
+    || normalized === "d" || normalized === "w") return "D";
+  if (normalized === "zombie" || normalized === "z") return "Z";
+  if (normalized === "stopped" || normalized === "t") return "T";
+  if (normalized === "idle" || normalized === "i") return "I";
+  return "other";
+}
+
+function detectProcessGroup(name: string, command: string | undefined): string | null {
+  const haystack = `${name} ${command ?? ""}`;
+  return PROCESS_GROUPS.find((group) => group.pattern.test(haystack))?.label ?? null;
+}
+
 function selectTopProcesses(list: readonly Systeminformation.ProcessesProcessData[]): ServerTopProcess[] {
   return list
     .filter((entry) => Number.isFinite(entry.pid) && entry.pid > 0)
     .map((entry) => {
       const memoryKilobytes = nonNegativeNumber(entry.memRss) ?? 0;
+      const name = entry.name?.trim() || `PID ${Math.trunc(entry.pid)}`;
       return {
         pid: Math.trunc(entry.pid),
-        name: entry.name?.trim() || `PID ${Math.trunc(entry.pid)}`,
+        name,
         cpuPercent: nonNegativeNumber(entry.cpu) ?? 0,
         memoryBytes: memoryKilobytes * 1024,
+        state: normalizeProcessState(entry.state),
+        group: detectProcessGroup(name, entry.command),
       };
     })
     .sort((left, right) => right.cpuPercent - left.cpuPercent || right.memoryBytes - left.memoryBytes)
     .slice(0, 5);
 }
 
-/** Die Prozessliste ist teuer (100+ ms) und reicht für das Dashboard kurz zwischengespeichert. */
-const processCache = createAsyncCache<ServerTopProcess[]>(PROCESS_CACHE_MILLISECONDS, async () => {
-  try {
-    const processes = await systeminformation.processes();
-    return selectTopProcesses(processes.list ?? []);
-  } catch {
-    return [];
+interface BlockedSummary {
+  count: number;
+  top: ServerBlockedMetrics["top"];
+}
+
+/** Zählt D-State-Prozesse und fasst sie nach Werkzeuggruppe zusammen. */
+function summarizeBlocked(list: readonly Systeminformation.ProcessesProcessData[]): BlockedSummary {
+  const blocked = list.filter((entry) => normalizeProcessState(entry.state) === "D");
+  const groups = new Map<string, BlockedSummary["top"][number]>();
+  for (const entry of blocked) {
+    const name = entry.name?.trim() || `PID ${Math.trunc(entry.pid)}`;
+    const group = detectProcessGroup(name, entry.command);
+    const label = group ?? name;
+    const key = label.toLowerCase();
+    const current = groups.get(key);
+    if (current) current.count += 1;
+    else groups.set(key, { name: label, group, count: 1 });
   }
-});
-
-interface NetworkCounters {
-  at: number;
-  interfaces: Map<string, { received: number; transmitted: number }>;
-}
-
-interface NetworkCounterSample {
-  name: string;
-  received: number;
-  transmitted: number;
-  receivedRate: number | null;
-  transmittedRate: number | null;
-}
-
-let previousNetworkCounters: NetworkCounters | null = null;
-
-function isRelevantNetworkName(name: string): boolean {
-  const normalized = name.trim().toLowerCase();
-  return normalized.length > 0 && normalized !== "lo" && !normalized.startsWith("lo:")
-    && !normalized.startsWith("docker") && !normalized.startsWith("br-")
-    && !normalized.startsWith("veth") && !normalized.startsWith("virbr")
-    && !normalized.startsWith("tailscale");
-}
-
-function relevantNetworkInterfaces(stats: readonly Systeminformation.NetworkStatsData[]): Systeminformation.NetworkStatsData[] {
-  return stats.filter((entry) => typeof entry.iface === "string" && isRelevantNetworkName(entry.iface));
-}
-
-function counterRate(current: number, previous: number | undefined, elapsedSeconds: number): number | null {
-  if (previous === undefined || elapsedSeconds <= 0 || current < previous) return null;
-  return (current - previous) / elapsedSeconds;
-}
-
-function networkMetricsFromCounters(samples: readonly NetworkCounterSample[]): ServerNetworkMetrics {
-  const at = Date.now();
-  const elapsedSeconds = previousNetworkCounters ? (at - previousNetworkCounters.at) / 1_000 : 0;
-  const counters: NetworkCounters = { at, interfaces: new Map() };
-  const interfaces = samples.map((sample) => {
-    const previous = previousNetworkCounters?.interfaces.get(sample.name);
-    counters.interfaces.set(sample.name, { received: sample.received, transmitted: sample.transmitted });
-    return {
-      name: sample.name,
-      receivedBytesPerSecond: sample.receivedRate ?? counterRate(sample.received, previous?.received, elapsedSeconds),
-      transmittedBytesPerSecond: sample.transmittedRate ?? counterRate(sample.transmitted, previous?.transmitted, elapsedSeconds),
-    };
-  });
-  previousNetworkCounters = counters;
   return {
-    receivedBytesPerSecond: interfaces.reduce<number | null>(
-      (total, entry) => entry.receivedBytesPerSecond === null ? total : (total ?? 0) + entry.receivedBytesPerSecond,
-      null,
-    ),
-    transmittedBytesPerSecond: interfaces.reduce<number | null>(
-      (total, entry) => entry.transmittedBytesPerSecond === null ? total : (total ?? 0) + entry.transmittedBytesPerSecond,
-      null,
-    ),
-    interfaces,
+    count: blocked.length,
+    top: [...groups.values()]
+      .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
+      .slice(0, 3),
   };
 }
 
-/** Linux-Kernelzähler als robuster Fallback, besonders innerhalb von systemd. */
-async function readLinuxNetworkCounters(): Promise<NetworkCounterSample[]> {
-  const content = await readFile("/proc/net/dev", "utf8");
-  return content.trim().split("\n").slice(2).flatMap((line): NetworkCounterSample[] => {
-    const separator = line.indexOf(":");
-    if (separator < 0) return [];
-    const name = line.slice(0, separator).trim();
-    if (!isRelevantNetworkName(name)) return [];
-    const fields = line.slice(separator + 1).trim().split(/\s+/);
-    const received = Number(fields[0]);
-    const transmitted = Number(fields[8]);
-    if (!Number.isFinite(received) || !Number.isFinite(transmitted) || received < 0 || transmitted < 0) return [];
-    return [{ name, received, transmitted, receivedRate: null, transmittedRate: null }];
-  });
-}
-
-async function loadNetworkMetrics(): Promise<ServerNetworkMetrics> {
+/** Die Prozessliste ist teuer (100+ ms) und reicht für das Dashboard kurz zwischengespeichert. */
+const processCache = createAsyncCache<{ top: ServerTopProcess[]; blocked: BlockedSummary } | null>(PROCESS_CACHE_MILLISECONDS, async () => {
   try {
-    const stats = relevantNetworkInterfaces(await systeminformation.networkStats());
-    if (stats.length) {
-      const samples = stats.flatMap((entry): NetworkCounterSample[] => {
-        const received = nonNegativeNumber(entry.rx_bytes);
-        const transmitted = nonNegativeNumber(entry.tx_bytes);
-        if (received === null || transmitted === null) return [];
-        return [{
-          name: entry.iface.trim(),
-          received,
-          transmitted,
-          receivedRate: nonNegativeNumber(entry.rx_sec),
-          transmittedRate: nonNegativeNumber(entry.tx_sec),
-        }];
-      });
-      if (samples.length) return networkMetricsFromCounters(samples);
-    }
+    const processes = await systeminformation.processes();
+    const list = processes.list ?? [];
+    return { top: selectTopProcesses(list), blocked: summarizeBlocked(list) };
   } catch {
-    // Der Kernel-Fallback unten übernimmt auch Sandbox- und Berechtigungsfehler.
+    return null;
   }
-  if (process.platform === "linux") {
-    try {
-      const samples = await readLinuxNetworkCounters();
-      if (samples.length) return networkMetricsFromCounters(samples);
-    } catch {
-      // Ohne lesbare Zähler bleiben die Werte neutral nicht verfügbar.
-    }
-  }
-  return { receivedBytesPerSecond: null, transmittedBytesPerSecond: null, interfaces: [] };
-}
+});
 
 async function loadDiskIo(): Promise<ServerDiskIoMetrics> {
   try {
@@ -241,7 +198,20 @@ async function loadDiskIo(): Promise<ServerDiskIoMetrics> {
 }
 
 async function loadMetrics(): Promise<ServerMetrics> {
-  const [load, memory, fileSystems, temperature, cpuIdentity, network, diskIo, topProcesses] = await Promise.all([
+  const [
+    load,
+    memory,
+    fileSystems,
+    temperature,
+    cpuIdentity,
+    network,
+    diskIo,
+    processSnapshot,
+    procCpu,
+    pressure,
+    loadDetail,
+    tmpfs,
+  ] = await Promise.all([
     systeminformation.currentLoad(),
     systeminformation.mem(),
     diskCache.get(),
@@ -250,6 +220,10 @@ async function loadMetrics(): Promise<ServerMetrics> {
     loadNetworkMetrics(),
     loadDiskIo(),
     processCache.get(),
+    readLinuxCpuUsage(),
+    readPressureMetrics(),
+    readLoadDetail(),
+    readTmpfsMetrics(),
   ]);
   const systemLoadAverage = loadavg();
 
@@ -275,9 +249,20 @@ async function loadMetrics(): Promise<ServerMetrics> {
         coreTemperatures,
       }
     : null;
+  const swapTotal = nonNegativeNumber(memory.swaptotal);
+  const swapUsed = nonNegativeNumber(memory.swapused);
+  const blocked = processSnapshot
+    ? {
+        ...processSnapshot.blocked,
+        running: loadDetail?.running ?? null,
+        threads: loadDetail?.threads ?? null,
+      }
+    : null;
 
   return serverMetricsSchema.parse({
-    cpuPercent: clampPercent(load.currentLoad),
+    // /proc/stat trennt iowait und steal von der Rechenzeit. Nur ohne diese
+    // Quelle bleibt die alte systeminformation-Schätzung als Fallback.
+    cpuPercent: clampPercent(procCpu?.cpuPercent ?? load.currentLoad),
     memory: {
       usedBytes: memory.active,
       totalBytes: memory.total,
@@ -287,9 +272,16 @@ async function loadMetrics(): Promise<ServerMetrics> {
     loadAverage: [systemLoadAverage[0] ?? 0, systemLoadAverage[1] ?? 0, systemLoadAverage[2] ?? 0],
     temperatureCelsius: validTemperature(temperature.main),
     ...(cpu ? { cpu } : {}),
+    ...(procCpu ? { cpuBreakdown: procCpu.breakdown } : {}),
+    ...(pressure ? { pressure } : {}),
+    ...(swapTotal !== null && swapTotal > 0 && swapUsed !== null
+      ? { swap: { usedBytes: Math.min(swapTotal, swapUsed), totalBytes: swapTotal } }
+      : {}),
+    ...(tmpfs ? { tmpfs } : {}),
+    ...(blocked ? { blocked } : {}),
     network,
     diskIo,
-    topProcesses,
+    topProcesses: processSnapshot?.top ?? [],
     lastUpdated: new Date().toISOString(),
   });
 }
@@ -297,20 +289,6 @@ async function loadMetrics(): Promise<ServerMetrics> {
 const summaryCache = createAsyncCache(settings.summaryCacheMilliseconds, loadSummary);
 const metricsCache = createAsyncCache(settings.metricsCacheMilliseconds, loadMetrics);
 const historyMilliseconds = settings.dashboard.historyMilliseconds;
-
-/**
- * Der Verlauf verteilt höchstens 720 Punkte auf das konfigurierte Fenster.
- * Bei kurzen Abfragen und langen Fenstern wird deshalb seltener samples als
- * abgefragt, damit die Achse nicht auf eine Stunde gestaucht wird.
- */
-export function deriveHistorySampling(windowMilliseconds: number, cacheMilliseconds: number) {
-  const window = Math.max(cacheMilliseconds, windowMilliseconds);
-  const sampleMilliseconds = Math.max(cacheMilliseconds, Math.ceil(window / MAXIMUM_HISTORY_SAMPLES));
-  return {
-    sampleMilliseconds,
-    maximumSamples: Math.max(2, Math.min(MAXIMUM_HISTORY_SAMPLES, Math.floor(window / sampleMilliseconds))),
-  };
-}
 
 const historySampling = deriveHistorySampling(historyMilliseconds, settings.metricsCacheMilliseconds);
 const historySampleMilliseconds = historySampling.sampleMilliseconds;
@@ -323,6 +301,8 @@ function rememberMetrics(metrics: ServerMetrics): void {
   const diskUsedPercent = relevantDisks.length
     ? Math.max(...relevantDisks.map((disk) => disk.usedPercent))
     : null;
+  const cores = metrics.cpu?.cores ?? 0;
+  const loadPerCore = cores > 0 ? metrics.loadAverage[0] / cores : null;
   const sample: ServerMetricHistorySample = {
     timestamp: metrics.lastUpdated,
     cpuPercent: metrics.cpuPercent,
@@ -336,12 +316,21 @@ function rememberMetrics(metrics: ServerMetrics): void {
     temperatureCelsius: metrics.temperatureCelsius,
     diskUsedPercent,
     loadAverage: metrics.loadAverage,
+    ...(loadPerCore !== null ? { loadPerCore } : {}),
+    ...(metrics.cpuBreakdown ? { iowaitPercent: metrics.cpuBreakdown.iowaitPercent } : {}),
+    ...(metrics.blocked ? { blockedCount: metrics.blocked.count } : {}),
+    ...(metrics.pressure ? {
+      pressureIoSomeAvg10: metrics.pressure.io?.some.avg10 ?? null,
+      pressureMemoryFullAvg10: metrics.pressure.memory?.full?.avg10 ?? null,
+    } : {}),
   };
-  if (metricsHistory.at(-1)?.timestamp === sample.timestamp) return;
-  const cutoff = Date.now() - historyMilliseconds;
-  metricsHistory = [...metricsHistory, sample]
-    .filter((entry) => Date.parse(entry.timestamp) >= cutoff)
-    .slice(-maximumHistorySamples);
+  metricsHistory = appendHistorySample(
+    metricsHistory,
+    sample,
+    Date.now(),
+    historyMilliseconds,
+    maximumHistorySamples,
+  );
 }
 
 async function collectMetricsHistory(): Promise<void> {
@@ -352,6 +341,10 @@ async function collectMetricsHistory(): Promise<void> {
     // Takt versucht die Messung erneut.
   }
 }
+
+
+
+
 
 export const systemService = {
   getSummary: () => summaryCache.get(),

@@ -184,11 +184,73 @@ export const serverDiskIoMetricsSchema = z.object({
   writeBytesPerSecond: z.number().nonnegative().nullable(),
 });
 
+// Aufteilung der CPU-Zeit aus /proc/stat. `cpuPercent` zählt nur Rechenzeit;
+// iowait und steal stehen getrennt daneben, damit ein I/O-Stau nicht als
+// volle CPU-Auslastung erscheint.
+export const serverCpuBreakdownSchema = z.object({
+  userPercent: z.number().min(0).max(100),
+  systemPercent: z.number().min(0).max(100),
+  iowaitPercent: z.number().min(0).max(100),
+  stealPercent: z.number().min(0).max(100),
+  idlePercent: z.number().min(0).max(100),
+});
+
+export const serverPressureSampleSchema = z.object({
+  avg10: z.number().min(0).max(100),
+  avg60: z.number().min(0).max(100),
+  avg300: z.number().min(0).max(100),
+});
+
+// PSI fehlt auf alten Kerneln und in manchen Containern. Jeder Zweig bleibt
+// deshalb einzeln null und wird vom Client defensiv behandelt.
+export const serverPressureMetricsSchema = z.object({
+  cpu: z.object({
+    some: serverPressureSampleSchema,
+    full: serverPressureSampleSchema.nullable(),
+  }).nullable(),
+  io: z.object({
+    some: serverPressureSampleSchema,
+    full: serverPressureSampleSchema.nullable(),
+  }).nullable(),
+  memory: z.object({
+    some: serverPressureSampleSchema,
+    full: serverPressureSampleSchema.nullable(),
+  }).nullable(),
+});
+
+export const serverSwapMetricsSchema = z.object({
+  usedBytes: z.number().nonnegative(),
+  totalBytes: z.number().nonnegative(),
+});
+
+export const serverTmpfsMetricsSchema = z.object({
+  usedBytes: z.number().nonnegative(),
+  totalBytes: z.number().nonnegative(),
+});
+
+export const serverBlockedProcessSchema = z.object({
+  name: z.string().min(1),
+  group: z.string().nullable(),
+  count: z.number().int().positive(),
+});
+
+export const serverBlockedMetricsSchema = z.object({
+  // Prozesse im D-State (uninterruptible wait), nicht im R-State.
+  count: z.number().int().nonnegative(),
+  running: z.number().int().nonnegative().nullable(),
+  threads: z.number().int().nonnegative().nullable(),
+  top: z.array(serverBlockedProcessSchema).max(5).default([]),
+});
+
 export const serverTopProcessSchema = z.object({
   pid: z.number().int().positive(),
   name: z.string().min(1),
   cpuPercent: z.number().nonnegative(),
   memoryBytes: z.number().nonnegative(),
+  // Zustandskürzel aus /proc/<pid>/stat: R, S, D, Z, T, I oder other.
+  state: z.enum(["R", "S", "D", "Z", "T", "I", "other"]).optional(),
+  // Grobe Werkzeuggruppe, z. B. Chromium, Convex, Vite oder esbuild.
+  group: z.string().nullable().optional(),
 });
 
 export const serverMetricHistorySampleSchema = z.object({
@@ -202,6 +264,11 @@ export const serverMetricHistorySampleSchema = z.object({
   temperatureCelsius: z.number().nullable().optional(),
   diskUsedPercent: z.number().min(0).max(100).nullable().optional(),
   loadAverage: z.tuple([z.number(), z.number(), z.number()]).optional(),
+  loadPerCore: z.number().nonnegative().optional(),
+  iowaitPercent: z.number().min(0).max(100).optional(),
+  blockedCount: z.number().int().nonnegative().optional(),
+  pressureIoSomeAvg10: z.number().min(0).max(100).nullable().optional(),
+  pressureMemoryFullAvg10: z.number().min(0).max(100).nullable().optional(),
 });
 
 export const serverMetricsSchema = z.object({
@@ -224,6 +291,11 @@ export const serverMetricsSchema = z.object({
   temperatureCelsius: z.number().nullable(),
   // Optionale Erweiterungen; fehlen sie, stammt die Antwort von einem älteren Server.
   cpu: serverCpuMetricsSchema.optional(),
+  cpuBreakdown: serverCpuBreakdownSchema.optional(),
+  pressure: serverPressureMetricsSchema.optional(),
+  swap: serverSwapMetricsSchema.optional(),
+  tmpfs: serverTmpfsMetricsSchema.optional(),
+  blocked: serverBlockedMetricsSchema.optional(),
   network: serverNetworkMetricsSchema.optional(),
   diskIo: serverDiskIoMetricsSchema.optional(),
   topProcesses: z.array(serverTopProcessSchema).max(5).default([]),
@@ -282,6 +354,20 @@ export type ServerNetworkInterfaceMetrics = z.infer<typeof serverNetworkInterfac
 export type ServerNetworkMetrics = z.infer<typeof serverNetworkMetricsSchema>;
 
 export type ServerDiskIoMetrics = z.infer<typeof serverDiskIoMetricsSchema>;
+
+export type ServerCpuBreakdown = z.infer<typeof serverCpuBreakdownSchema>;
+
+export type ServerPressureSample = z.infer<typeof serverPressureSampleSchema>;
+
+export type ServerPressureMetrics = z.infer<typeof serverPressureMetricsSchema>;
+
+export type ServerSwapMetrics = z.infer<typeof serverSwapMetricsSchema>;
+
+export type ServerTmpfsMetrics = z.infer<typeof serverTmpfsMetricsSchema>;
+
+export type ServerBlockedMetrics = z.infer<typeof serverBlockedMetricsSchema>;
+
+export type ServerBlockedProcess = z.infer<typeof serverBlockedProcessSchema>;
 
 export type ServerTopProcess = z.infer<typeof serverTopProcessSchema>;
 
