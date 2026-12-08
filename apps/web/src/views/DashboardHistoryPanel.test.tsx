@@ -78,7 +78,7 @@ describe("DashboardHistoryPanel", () => {
     render(<DashboardHistoryPanel metrics={query(serverMetrics())} stale={false} />);
 
     expect(screen.getByText("Messverlauf")).toBeTruthy();
-    expect(screen.getByText("CPU")).toBeTruthy();
+    expect(screen.getByText("CPU-Last")).toBeTruthy();
     expect(screen.getByText("Arbeitsspeicher")).toBeTruthy();
 
     const labels = document.querySelectorAll(".chart-axis span");
@@ -122,6 +122,28 @@ describe("DashboardHistoryPanel", () => {
     const positions = [...document.querySelectorAll(".chart-svg circle")]
       .map((circle) => Number(circle.getAttribute("cx")));
     expect(positions).toEqual([0, 500, 0, 1000]);
+  });
+
+  it("zeigt I/O-Wartezeit und den Stau-Verlauf mit dem ausschlaggebenden Wert", () => {
+    const history = HISTORY.map((sample, index) => ({
+      ...sample,
+      iowaitPercent: [12, 30, 48][index],
+      loadPerCore: [0.5, 1.5, 3.6][index],
+      blockedCount: [0, 2, 8][index],
+      pressureIoSomeAvg10: [5, 40, 95][index],
+      pressureMemoryFullAvg10: [1, 10, 32][index],
+    }));
+    render(<DashboardHistoryPanel metrics={query(serverMetrics({ history }))} stale={false} />);
+
+    expect(screen.getByText("Warten (I/O)")).toBeTruthy();
+    expect(screen.getByText("48,0 %")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Last & Stau" }));
+    expect(screen.getByText("Load je Kern")).toBeTruthy();
+    expect(screen.getByText("Blockiert")).toBeTruthy();
+    expect(screen.getByText("8 blockiert")).toBeTruthy();
+    expect(screen.getByText("I/O-Druck")).toBeTruthy();
+    expect(screen.getByText("Speicherdruck")).toBeTruthy();
   });
 
   it("zeigt veraltete Daten nur zentral und nicht noch einmal im Panel", () => {

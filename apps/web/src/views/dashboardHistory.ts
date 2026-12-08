@@ -6,6 +6,11 @@ export interface DashboardHistoryPoint {
   memoryPercent: number;
   diskUsedPercent: number | null;
   loadAverage: [number, number, number] | null;
+  loadPerCore: number | null;
+  iowaitPercent: number | null;
+  blockedCount: number | null;
+  pressureIoSome: number | null;
+  pressureMemoryFull: number | null;
   temperatureCelsius: number | null;
   received: number | null;
   transmitted: number | null;
@@ -33,6 +38,11 @@ export function parseDashboardHistory(history: readonly ServerMetricHistorySampl
         memoryPercent: sample.memoryPercent,
         diskUsedPercent: finiteOrNull(sample.diskUsedPercent),
         loadAverage: loadAverage(sample.loadAverage),
+        loadPerCore: finiteOrNull(sample.loadPerCore),
+        iowaitPercent: finiteOrNull(sample.iowaitPercent),
+        blockedCount: finiteOrNull(sample.blockedCount),
+        pressureIoSome: finiteOrNull(sample.pressureIoSomeAvg10),
+        pressureMemoryFull: finiteOrNull(sample.pressureMemoryFullAvg10),
         temperatureCelsius: finiteOrNull(sample.temperatureCelsius),
         received: finiteOrNull(sample.networkReceivedBytesPerSecond),
         transmitted: finiteOrNull(sample.networkTransmittedBytesPerSecond),

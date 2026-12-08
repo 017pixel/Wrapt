@@ -33,6 +33,13 @@ function serverMetrics(overrides: Partial<ServerMetrics> = {}): ServerMetrics {
     }],
     loadAverage: [1.2, 0.8, 0.5],
     temperatureCelsius: 45.5,
+    cpu: {
+      brand: "Test CPU",
+      cores: 6,
+      physicalCores: 6,
+      coreLoadPercent: [],
+      coreTemperatures: [],
+    },
     network: {
       receivedBytesPerSecond: 1024 ** 2,
       transmittedBytesPerSecond: 512 * 1024,
@@ -105,5 +112,51 @@ describe("VitalsBand", () => {
     const network = screen.getByRole("article", { name: "Netzwerk" });
     expect(network.textContent).toContain("Nicht verfügbar");
     expect(network.textContent).not.toContain("0,0MB/s");
+  });
+
+  it("trennt CPU-Last von I/O-Wartezeit und zeigt blockierte Prozesse", () => {
+    render(<VitalsBand
+      metrics={query(serverMetrics({
+        cpuPercent: 12.3,
+        cpuBreakdown: {
+          userPercent: 8,
+          systemPercent: 4.3,
+          iowaitPercent: 45.6,
+          stealPercent: 0,
+          idlePercent: 54.4,
+        },
+        loadAverage: [21.4, 20, 19],
+        swap: { usedBytes: 2.3 * 1024 ** 3, totalBytes: 8 * 1024 ** 3 },
+        blocked: {
+          count: 8,
+          running: 3,
+          threads: 1_112,
+          top: [
+            { name: "Chromium", group: "Chromium", count: 5 },
+            { name: "Convex", group: "Convex", count: 3 },
+          ],
+        },
+        pressure: {
+          cpu: { some: { avg10: 2, avg60: 1, avg300: 1 }, full: null },
+          io: { some: { avg10: 95.8, avg60: 60, avg300: 30 }, full: null },
+          memory: { some: { avg10: 40, avg60: 20, avg300: 10 }, full: { avg10: 32, avg60: 16, avg300: 8 } },
+        },
+      }))}
+      showMetrics
+      metricsStale={false}
+    />);
+
+    const cpu = screen.getByRole("article", { name: "CPU" });
+    expect(cpu.textContent).toContain("davon Warten (I/O)");
+    expect(within(cpu).getByText("45,6 %")).toBeTruthy();
+
+    const stall = screen.getByLabelText("Blockiert");
+    expect(stall.textContent).toContain("8");
+    expect(stall.textContent).toContain("Chromium × 5");
+    expect(stall.textContent).toContain("Convex × 3");
+    expect(stall.textContent).toContain("95,8 %");
+
+    const load = screen.getByRole("article", { name: "Systemlast" });
+    expect(load.textContent).toContain("21,4 / 6 = 3,6");
   });
 });

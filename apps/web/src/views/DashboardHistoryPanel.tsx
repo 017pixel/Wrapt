@@ -7,10 +7,11 @@ import { Panel, PanelError, PanelSkeleton, queryMessage, type DashboardQuery as 
 import { dashboardHistory, type DashboardHistoryPoint } from "./dashboardHistory";
 import { decimal, formatByteRateLabel } from "./dashboardMetrics";
 
-type HistoryTab = "compute" | "network" | "disk" | "temperature";
+type HistoryTab = "compute" | "stall" | "network" | "disk" | "temperature";
 
 const HISTORY_TABS: { id: HistoryTab; label: string }[] = [
   { id: "compute", label: "CPU / RAM" },
+  { id: "stall", label: "Last & Stau" },
   { id: "network", label: "Netzwerk" },
   { id: "disk", label: "Disk-I/O" },
   { id: "temperature", label: "Temperatur" },
@@ -26,31 +27,92 @@ interface HistoryChartModel {
 
 function computeModel(points: DashboardHistoryPoint[]): HistoryChartModel {
   const last = points.at(-1);
+  const series: ChartSeries[] = [
+    {
+      id: "cpu",
+      label: "CPU-Last",
+      values: points.map((point) => point.cpuPercent),
+      timestamps: points.map((point) => point.timestamp),
+      tone: "accent",
+      readout: last ? `${decimal.format(last.cpuPercent)} %` : "",
+      formatValue: (value) => `${decimal.format(value)} %`,
+    },
+    {
+      id: "memory",
+      label: "Arbeitsspeicher",
+      values: points.map((point) => point.memoryPercent),
+      timestamps: points.map((point) => point.timestamp),
+      tone: "ok",
+      readout: last ? `${decimal.format(last.memoryPercent)} %` : "",
+      formatValue: (value) => `${decimal.format(value)} %`,
+    },
+  ];
+  const waitPoints = points.filter((point) => point.iowaitPercent !== null);
+  const waitLast = waitPoints.at(-1)?.iowaitPercent ?? null;
+  if (waitPoints.length) {
+    series.push({
+      id: "iowait",
+      label: "Warten (I/O)",
+      values: waitPoints.map((point) => point.iowaitPercent as number),
+      timestamps: waitPoints.map((point) => point.timestamp),
+      tone: "warn",
+      readout: waitLast === null ? "" : `${decimal.format(waitLast)} %`,
+      formatValue: (value) => `${decimal.format(value)} %`,
+    });
+  }
   return {
     points,
-    series: [
-      {
-        id: "cpu",
-        label: "CPU",
-        values: points.map((point) => point.cpuPercent),
-        timestamps: points.map((point) => point.timestamp),
-        tone: "accent",
-        readout: last ? `${decimal.format(last.cpuPercent)} %` : "",
-        formatValue: (value) => `${decimal.format(value)} %`,
-      },
-      {
-        id: "memory",
-        label: "Arbeitsspeicher",
-        values: points.map((point) => point.memoryPercent),
-        timestamps: points.map((point) => point.timestamp),
-        tone: "ok",
-        readout: last ? `${decimal.format(last.memoryPercent)} %` : "",
-        formatValue: (value) => `${decimal.format(value)} %`,
-      },
-    ],
+    series,
     bounds: { min: 0, max: 100 },
     scaleHint: "0–100 %",
-    emptyHint: "Keine CPU- oder Speicherwerte vorhanden",
+    emptyHint: "Keine CPU-, Speicher- oder Wartewerte vorhanden",
+  };
+}
+
+/** Load je Kern, blockierte Prozesse und PSI teilen sich eine dynamische Skala. */
+function stallModel(points: DashboardHistoryPoint[]): HistoryChartModel {
+  const selected = points.filter((point) =>
+    point.loadPerCore !== null
+    || point.blockedCount !== null
+    || point.pressureIoSome !== null
+    || point.pressureMemoryFull !== null);
+  const series: ChartSeries[] = [];
+  const addSeries = (
+    key: "loadPerCore" | "blockedCount" | "pressureIoSome" | "pressureMemoryFull",
+    id: string,
+    label: string,
+    tone: ChartSeries["tone"],
+    formatValue: (value: number) => string,
+    readout: (value: number) => string,
+  ) => {
+    const sampled = selected.filter((point) => point[key] !== null);
+    const values = sampled.map((point) => point[key] as number);
+    const last = values.at(-1);
+    if (!values.length || last === undefined) return;
+    series.push({
+      id,
+      label,
+      values,
+      timestamps: sampled.map((point) => point.timestamp),
+      tone,
+      readout: readout(last),
+      formatValue,
+    });
+  };
+  addSeries("loadPerCore", "load", "Load je Kern", "accent",
+    (value) => `${decimal.format(value)} / Kern`, (value) => `${decimal.format(value)} / Kern`);
+  addSeries("blockedCount", "blocked", "Blockiert", "bad",
+    (value) => `${Math.round(value)} Prozesse`, (value) => `${Math.round(value)} blockiert`);
+  addSeries("pressureIoSome", "pressureIo", "I/O-Druck", "warn",
+    (value) => `${decimal.format(value)} %`, (value) => `${decimal.format(value)} %`);
+  addSeries("pressureMemoryFull", "pressureMemory", "Speicherdruck", "bad",
+    (value) => `${decimal.format(value)} %`, (value) => `${decimal.format(value)} %`);
+  const peak = Math.max(0, ...series.flatMap((item) => [...item.values]));
+  return {
+    points: selected,
+    series,
+    bounds: { min: 0, max: peak > 0 ? peak * 1.1 : 1 },
+    emptyHint: "Noch keine Last- oder Stauwerte gespeichert",
   };
 }
 
@@ -143,6 +205,7 @@ function temperatureModel(points: DashboardHistoryPoint[]): HistoryChartModel {
 
 function buildModel(points: DashboardHistoryPoint[], tab: HistoryTab): HistoryChartModel {
   if (tab === "compute") return computeModel(points);
+  if (tab === "stall") return stallModel(points);
   if (tab === "temperature") return temperatureModel(points);
   return rateModel(points, RATE_SPECS[tab]);
 }

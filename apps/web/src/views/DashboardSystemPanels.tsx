@@ -2,6 +2,7 @@ import type { ServerSummary, ServerMetrics, ReadinessResponse, OperationalMetric
 import { ServerIcon } from "../components/icons";
 import { formatBytes } from "../lib/format";
 import { decimal, formatByteRateLabel, formatDateTime, realDisks } from "./dashboardMetrics";
+import { assessMetrics } from "./dashboardBottleneck";
 import { formatServerUptime, formatTailscaleState } from "./DashboardServerFormatting";
 import { DashboardStorageList } from "./DashboardStorageList";
 import { Facts, Panel, PanelError, PanelSkeleton, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
@@ -51,17 +52,12 @@ export function deriveSystemState(
     const count = diagnostics.degradedReasons.length;
     problems.push(`${count} ${count === 1 ? "Betriebshinweis" : "Betriebshinweise"}`);
   }
-  if (metrics) {
-    const memory = metrics.memory.totalBytes > 0
-      ? (metrics.memory.usedBytes / metrics.memory.totalBytes) * 100
-      : 0;
-    const disk = Math.max(0, ...realDisks(metrics.disks).map((entry) => entry.usedPercent));
-    if (metrics.cpuPercent >= 90) { tone = "bad"; problems.push("CPU dauerhaft am Limit"); }
-    else if (metrics.cpuPercent >= 75) { tone = tone === "ok" ? "warn" : tone; problems.push("hohe CPU-Last"); }
-    if (memory >= 92) { tone = "bad"; problems.push("Arbeitsspeicher nahezu voll"); }
-    else if (memory >= 80) { tone = tone === "ok" ? "warn" : tone; problems.push("Arbeitsspeicher wird knapp"); }
-    if (disk >= 92) { tone = "bad"; problems.push("Datenträger nahezu voll"); }
-    else if (disk >= 82) { tone = tone === "ok" ? "warn" : tone; problems.push("Datenträger füllt sich"); }
+  const assessment = metrics ? assessMetrics(metrics) : null;
+  if (assessment?.bottleneck) {
+    // Der Engpass steht vorn, damit die Meldung sofort sagt, was limitiert.
+    problems.unshift(assessment.bottleneck.detail);
+    if (assessment.tone === "bad") tone = "bad";
+    else if (assessment.tone === "warn" && tone === "ok") tone = "warn";
   }
 
   const operationalProblems = problems.length;
@@ -76,14 +72,15 @@ export function deriveSystemState(
   }
 
   const criticalUnavailable = unavailable.filter((source) => source !== "Diagnose");
+  const metricLabel = assessment?.bottleneck && assessment.tone === tone ? assessment.bottleneck.label : null;
   const label = criticalUnavailable.length
     ? "Daten nicht verfügbar"
     : tone === "bad"
-      ? "Störung"
+      ? metricLabel ?? "Störung"
       : unavailable.length
         ? "Diagnose nicht verfügbar"
         : tone === "warn"
-          ? operationalProblems > 0 ? "Eingeschränkt" : "Daten veraltet"
+          ? operationalProblems > 0 ? metricLabel ?? "Eingeschränkt" : "Daten veraltet"
           : options.pending ? "Wird geprüft" : "Betriebsbereit";
 
   return { tone, label, detail: problems.join(" · ") };
@@ -94,6 +91,18 @@ function formatCores(cpu: ServerMetrics["cpu"]): string {
   return cpu.physicalCores > 0 && cpu.physicalCores !== cpu.cores
     ? `${cpu.cores} (${cpu.physicalCores} physisch)`
     : String(cpu.cores);
+}
+
+function stateLabel(state: ServerMetrics["topProcesses"][number]["state"]): string {
+  switch (state) {
+    case "R": return "R – rechnet";
+    case "S": return "S – schläft";
+    case "D": return "D – wartet ununterbrechbar auf I/O";
+    case "Z": return "Z – Zombie";
+    case "T": return "T – angehalten";
+    case "I": return "I – untätig";
+    default: return "Zustand nicht verfügbar";
+  }
 }
 
 function TemperatureList({ metrics }: { metrics: ServerMetrics | undefined }) {
@@ -136,6 +145,18 @@ function ServerPerformance({ metrics, pending }: { metrics: ServerMetrics | unde
               : "Nicht verfügbar"}</dd>
           </div>
           <div>
+            <dt>Swap</dt>
+            <dd>{metrics?.swap
+              ? `${formatBytes(metrics.swap.usedBytes)} von ${formatBytes(metrics.swap.totalBytes)}`
+              : "Nicht verfügbar"}</dd>
+          </div>
+          <div>
+            <dt>tmpfs im RAM</dt>
+            <dd>{metrics?.tmpfs
+              ? `${formatBytes(metrics.tmpfs.usedBytes)} belegt`
+              : "Nicht verfügbar"}</dd>
+          </div>
+          <div>
             <dt>Kerntemperaturen</dt>
             <dd><TemperatureList metrics={metrics} /></dd>
           </div>
@@ -160,18 +181,27 @@ function ServerTopProcesses({ metrics, pending }: { metrics: ServerMetrics | und
           <thead>
             <tr>
               <th scope="col">Prozess</th>
-              <th scope="col">PID</th>
-              <th scope="col">CPU</th>
-              <th scope="col">RAM</th>
+              <th scope="col" className="dash-process-state-cell">Zustand</th>
+              <th scope="col" className="dash-process-pid">PID</th>
+              <th scope="col" className="dash-process-cpu">CPU</th>
+              <th scope="col" className="dash-process-ram">RAM</th>
             </tr>
           </thead>
           <tbody>
             {processes.map((entry) => (
               <tr key={entry.pid}>
-                <td title={entry.name}>{entry.name}</td>
-                <td className="font-mono">{entry.pid}</td>
-                <td className="font-mono">{decimal.format(entry.cpuPercent)} %</td>
-                <td className="font-mono">{formatBytes(entry.memoryBytes)}</td>
+                <td title={entry.name}>
+                  <span className="dash-process-name">{entry.name}</span>
+                  {entry.group ? <small className="dash-process-group">{entry.group}</small> : null}
+                </td>
+                <td className="dash-process-state-cell">
+                  <span className="dash-process-state" data-state={entry.state ?? "other"} title={stateLabel(entry.state)}>
+                    {entry.state ?? "—"}
+                  </span>
+                </td>
+                <td className="dash-process-pid font-mono">{entry.pid}</td>
+                <td className="dash-process-cpu font-mono">{decimal.format(entry.cpuPercent)} %</td>
+                <td className="dash-process-ram font-mono">{formatBytes(entry.memoryBytes)}</td>
               </tr>
             ))}
           </tbody>

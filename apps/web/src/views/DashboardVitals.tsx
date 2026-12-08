@@ -5,6 +5,7 @@ import { formatBytes } from "../lib/format";
 import { PanelError, queryMessage, type DashboardQuery as Query } from "./DashboardPanels";
 import { dashboardHistory, dashboardTrend, type DashboardTrend } from "./dashboardHistory";
 import { decimal, formatByteRate, percentOf, realDisks } from "./dashboardMetrics";
+import { cpuWaitPercent } from "./dashboardBottleneck";
 
 type VitalTone = "normal" | "elevated" | "high" | "missing";
 
@@ -39,6 +40,7 @@ function Vital({
   value,
   unit,
   display,
+  detail,
   caption,
   tone = "normal",
   trend,
@@ -50,6 +52,7 @@ function Vital({
   value: string;
   unit?: string | undefined;
   display?: ReactNode | undefined;
+  detail?: ReactNode | undefined;
   caption: string;
   tone?: VitalTone | undefined;
   trend: DashboardTrend | null;
@@ -68,10 +71,41 @@ function Vital({
           <><span className="dash-vital-placeholder dash-skeleton-line" aria-hidden /><span className="sr-only">{label} wird geladen</span></>
         ) : display ?? <>{value}{unit ? <span className="dash-vital-unit">{unit}</span> : null}</>}
       </div>
+      {!pending && detail ? <div className="dash-vital-detail">{detail}</div> : null}
       <p className="dash-vital-caption">{pending ? <span className="dash-skeleton-line" aria-hidden /> : caption}</p>
       <Trend trend={pending ? null : trend} directionLabel={directionLabel} />
       {band ? <div className="dash-vital-band">{band}</div> : null}
     </article>
+  );
+}
+
+function StallStrip({ metrics }: { metrics: ServerMetrics | undefined }) {
+  const blocked = metrics?.blocked;
+  if (!metrics || !blocked) return null;
+  const waiters = blocked.top.length
+    ? blocked.top.map((entry) => entry.count > 1 ? `${entry.name} × ${entry.count}` : entry.name).join(" · ")
+    : "Keine Prozesse im Wartezustand";
+  const swap = metrics.swap;
+  const pressureIo = metrics.pressure?.io?.some.avg10 ?? null;
+  const tone = blocked.count >= 6 ? "high" : blocked.count >= 3 ? "elevated" : "normal";
+
+  return (
+    <div className="dash-stall" data-tone={tone} role="group" aria-label="Blockiert">
+      <div className="dash-stall-count">
+        <span>Blockiert</span>
+        <strong>{blocked.count}</strong>
+        <small>D-State</small>
+      </div>
+      <div className="dash-stall-waiters">
+        <span>Top-Wartende</span>
+        <p>{waiters}</p>
+      </div>
+      <dl className="dash-stall-facts">
+        <div><dt>Lauffähig</dt><dd>{blocked.running ?? "—"}</dd></div>
+        <div><dt>Swap</dt><dd>{swap ? formatBytes(swap.usedBytes) : "—"}</dd></div>
+        <div><dt>I/O-Druck</dt><dd>{pressureIo === null ? "—" : `${decimal.format(pressureIo)} %`}</dd></div>
+      </dl>
+    </div>
   );
 }
 
@@ -121,11 +155,22 @@ export function VitalsBand({
   const transmitted = data?.network?.transmittedBytesPerSecond ?? null;
   const networkAvailable = received !== null || transmitted !== null;
   const networkTotal = networkAvailable ? (received ?? 0) + (transmitted ?? 0) : null;
-  const coreCount = data?.cpu?.cores || 1;
+  const coreCount = data?.cpu?.cores ?? 0;
   const load = data?.loadAverage[0] ?? 0;
+  const loadPerCore = coreCount > 0 ? load / coreCount : null;
+  const wait = cpuWaitPercent(data);
+  const pressureIo = data?.pressure?.io?.some.avg10 ?? null;
+  const memoryCaption = data
+    ? [
+        `${formatBytes(data.memory.usedBytes)} von ${formatBytes(data.memory.totalBytes)}`,
+        data.swap && data.swap.usedBytes > 0 ? `Swap ${formatBytes(data.swap.usedBytes)}` : null,
+        data.tmpfs && data.tmpfs.usedBytes > 0 ? `tmpfs ${formatBytes(data.tmpfs.usedBytes)}` : null,
+      ].filter((part): part is string => part !== null).join(" · ")
+    : unavailable ? "Nicht verfügbar" : "";
   const percentPoints = (value: number) => `${decimal.format(value)} Prozentpunkte`;
 
   return (
+    <>
     <section className="dash-vitals" aria-label="Systemkennzahlen">
       {showError && metrics.isError ? (
         <PanelError message={queryMessage(metrics.error, "Systemwerte nicht verfügbar")} error={metrics.error} onRetry={() => void metrics.refetch()} />
@@ -135,7 +180,15 @@ export function VitalsBand({
         label="CPU"
         value={data ? decimal.format(data.cpuPercent) : "—"}
         unit={data ? "%" : undefined}
-        caption={unavailable ? "Nicht verfügbar" : "Aktuelle Auslastung"}
+        detail={data ? (
+          <dl className="dash-vital-detail-list">
+            <div><dt>davon Warten (I/O)</dt><dd>{wait === null ? "Nicht verfügbar" : `${decimal.format(wait)} %`}</dd></div>
+            {pressureIo === null || (pressureIo < 5 && Math.abs(pressureIo - (wait ?? 0)) < 5) ? null : (
+              <div><dt>I/O-Druck (PSI)</dt><dd>{`${decimal.format(pressureIo)} %`}</dd></div>
+            )}
+          </dl>
+        ) : undefined}
+        caption={unavailable ? "Nicht verfügbar" : "Rechenlast ohne I/O-Wartezeit"}
         tone={data ? loadLevel(data.cpuPercent, 75, 90) : "missing"}
         trend={dashboardTrend(history.map((point) => point.cpuPercent), percentPoints)}
         directionLabel="CPU"
@@ -146,7 +199,7 @@ export function VitalsBand({
         label="Arbeitsspeicher"
         value={data ? memoryPercent.toFixed(0) : "—"}
         unit={data ? "%" : undefined}
-        caption={data ? `${formatBytes(data.memory.usedBytes)} von ${formatBytes(data.memory.totalBytes)}` : unavailable ? "Nicht verfügbar" : ""}
+        caption={memoryCaption}
         tone={data ? loadLevel(memoryPercent, 80, 92) : "missing"}
         trend={dashboardTrend(history.map((point) => point.memoryPercent), percentPoints)}
         directionLabel="Arbeitsspeicher"
@@ -197,8 +250,11 @@ export function VitalsBand({
       <Vital
         label="Systemlast"
         value=""
+        detail={data ? (
+          <><span>Last je Kern</span><strong>{`${decimal.format(load)} / ${coreCount || "—"} = ${loadPerCore === null ? "—" : decimal.format(loadPerCore)}`}</strong></>
+        ) : undefined}
         caption={data ? "Durchschnittliche Last" : unavailable ? "Nicht verfügbar" : ""}
-        tone={data ? loadLevel(load / coreCount, 1, 2) : "missing"}
+        tone={data ? loadPerCore === null ? "missing" : loadLevel(loadPerCore, 1, 2) : "missing"}
         trend={dashboardTrend(history.map((point) => point.loadAverage?.[0] ?? null), (value) => decimal.format(value))}
         directionLabel="Systemlast"
         pending={pending}
@@ -215,13 +271,15 @@ export function VitalsBand({
         band={data ? (
           <div className="dash-load-bars" aria-label="Systemlast der letzten 1, 5 und 15 Minuten">
             {data.loadAverage.map((value, index) => (
-              <span key={index} title={`${index === 0 ? 1 : index === 1 ? 5 : 15} Minuten: ${decimal.format(value)}`}>
-                <i style={{ width: `${Math.min(100, (value / coreCount) * 50)}%` }} />
+              <span key={index} title={`${index === 0 ? 1 : index === 1 ? 5 : 15} Minuten: ${decimal.format(value)}${coreCount > 0 ? ` (${decimal.format(value / coreCount)} pro Kern)` : ""}`}>
+                <i style={{ width: `${coreCount > 0 ? Math.min(100, (value / coreCount) * 50) : 0}%` }} />
               </span>
             ))}
           </div>
         ) : undefined}
       />
     </section>
+    <StallStrip metrics={data} />
+    </>
   );
 }

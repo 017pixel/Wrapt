@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ServerMetrics, ServerSummary } from "@wrapt/contracts";
 import type { DashboardQuery } from "./DashboardPanels";
-import { ServerDiagnosticsPanel } from "./DashboardSystemPanels";
+import { deriveSystemState, ServerDiagnosticsPanel } from "./DashboardSystemPanels";
 
 function query<T>(data: T | undefined, overrides: Partial<DashboardQuery<T>> = {}): DashboardQuery<T> {
   return {
@@ -68,6 +68,62 @@ afterEach(() => {
   cleanup();
 });
 
+describe("Systemzustand", () => {
+  it("meldet bei I/O-Stau keinen CPU-Alarm", () => {
+    const state = deriveSystemState(summary, undefined, false, {
+      ...metrics,
+      cpuPercent: 0.4,
+      loadAverage: [21.36, 20, 19],
+      cpu: {
+        brand: "Test CPU 9000",
+        cores: 6,
+        physicalCores: 6,
+        coreLoadPercent: [],
+        coreTemperatures: [],
+      },
+      cpuBreakdown: {
+        userPercent: 0.2,
+        systemPercent: 0.2,
+        iowaitPercent: 0.4,
+        stealPercent: 0,
+        idlePercent: 99.2,
+      },
+      pressure: {
+        cpu: { some: { avg10: 2, avg60: 1, avg300: 1 }, full: null },
+        io: { some: { avg10: 95.78, avg60: 60, avg300: 30 }, full: { avg10: 60, avg60: 30, avg300: 10 } },
+        memory: { some: { avg10: 40, avg60: 20, avg300: 10 }, full: { avg10: 32, avg60: 16, avg300: 8 } },
+      },
+      swap: { usedBytes: 2.3 * 1024 ** 3, totalBytes: 8 * 1024 ** 3 },
+      blocked: {
+        count: 8,
+        running: 3,
+        threads: 1_112,
+        top: [{ name: "Chromium", group: "Chromium", count: 5 }],
+      },
+    }, undefined);
+
+    expect(state.tone).toBe("bad");
+    expect(state.label).toBe("I/O-/Speicherstau");
+    expect(state.detail).toContain("8 Prozesse warten");
+    expect(state.detail).not.toContain("CPU dauerhaft");
+  });
+
+  it("meldet echte Rechenlast als CPU-Sättigung", () => {
+    const state = deriveSystemState(summary, undefined, false, {
+      ...metrics,
+      cpuPercent: 96,
+    }, undefined);
+
+    expect(state.tone).toBe("bad");
+    expect(state.label).toBe("CPU-Sättigung");
+  });
+
+  it("bleibt bei normalen Werten betriebsbereit", () => {
+    const state = deriveSystemState(summary, undefined, false, metrics, undefined);
+    expect(state).toEqual({ tone: "ok", label: "Betriebsbereit", detail: "" });
+  });
+});
+
 describe("ServerDiagnosticsPanel", () => {
   it("zeigt CPU-Modell, Kerne, Festplatten-I/O und Kerntemperaturen", () => {
     render(<ServerDiagnosticsPanel
@@ -103,6 +159,6 @@ describe("ServerDiagnosticsPanel", () => {
     expect(screen.getByRole("cell", { name: "node" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "123" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "12,3 %" })).toBeTruthy();
-    expect(screen.getByRole("cell", { name: "1.0 GB" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "1,0 GB" })).toBeTruthy();
   });
 });
