@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0] - 2026-12-09
+
+### Erstellt
+- Neue Betriebsseite „Serverdaten“ beschreibt den unabhängigen, ausschließlich lesenden Hostdienst mit Konfiguration, API-Vertrag, Sicherheit und Fehlersuche.
+
+### Verändert
+- Startseite der Dokumentation und Landingpage verweisen auf die beiden Betriebsarten von Wrapt.
+
 ## [0.1.9] - 2026-10-04
 
 ### Verändert

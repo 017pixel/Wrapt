@@ -32,6 +32,33 @@ function which(binary, fallback) {
   }
 }
 
+// Port des Serverdaten-Dienstes: lokale Config vor Beispiel, sonst 4010.
+// Die Angabe landet nur in der Unit-Beschreibung; die App selbst liest bind.port.
+function loadServerDataPort() {
+  for (const name of ["server-data.local.json", "server-data.example.json"]) {
+    let raw;
+    try {
+      raw = readFileSync(join(configDir, name), "utf8");
+    } catch (error) {
+      if (error.code === "ENOENT") continue;
+      console.warn(`${name} ist nicht lesbar — Port 4010 wird für die Unit-Beschreibung verwendet.`);
+      return 4010;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      // Die optionale Serverdaten-Config darf die Basisinstallation nicht
+      // blockieren; der Dienst selbst meldet den Fehler beim Start klar.
+      console.warn(`${name} ist kein gültiges JSON — Port 4010 wird für die Unit-Beschreibung verwendet.`);
+      return 4010;
+    }
+    const port = parsed?.bind?.port;
+    if (Number.isInteger(port) && port >= 1 && port <= 65535) return port;
+  }
+  return 4010;
+}
+
 const config = loadConfig();
 const user = process.env.SUDO_USER || userInfo().username;
 const uid = userInfo().uid;
@@ -54,6 +81,7 @@ if (configuredTerminalSocket && !isAbsolute(configuredTerminalSocket)) {
   throw new Error(`terminal.socketPath muss absolut sein: ${configuredTerminalSocket}`);
 }
 const terminalSocket = configuredTerminalSocket || `/run/user/${uid}/wrapt/tmux.sock`;
+const serverDataPort = loadServerDataPort();
 
 const tokens = {
   __USER__: user,
@@ -75,7 +103,9 @@ const tokens = {
   __OPENCODE_WEB_BIN_DIR__: dirname(opencodeWebBinary),
   __OPENCODE_WEB_HOST__: config.opencodeWeb?.host || "127.0.0.1",
   __OPENCODE_WEB_PORT__: String(config.opencodeWeb?.port || 3774),
+  __NODE_BIN__: nodeBinary,
   __NODE_BIN_DIR__: dirname(nodeBinary),
+  __SERVER_DATA_PORT__: String(serverDataPort),
   __PROJECTS_ROOT__: config.paths?.projectsRoot || `${home}/projects`,
   __HERMES_HOST__: hermesHost,
   __HERMES_PORT__: String(hermesPort),

@@ -136,6 +136,23 @@ Previews laufen über den Skill `wrapt-previews`. Die Workbench startet keine De
 - Logs mit `journalctl --user -u code-server.service -n 100 --no-pager` prüfen.
 - `deploy/systemd/install.sh` wartet nach dem Start auf den Health-Endpunkt; ein einmaliger unmittelbarer Curl direkt nach `systemctl start` kann zu früh sein.
 
+## Serverdaten-Dienst
+
+- `XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user status wrapt-server-data.service` und
+  `journalctl --user -u wrapt-server-data.service -n 100 --no-pager` prüfen.
+- HTTP 401: `Authorization: Bearer <token>` mit genau einem Leerzeichen, Token aus
+  `config/server-data.env` und `auth.tokenEnv` prüfen. Den Token nie in Logs oder Chat ausgeben.
+- HTTP 403 mit `CORS_ORIGIN_FORBIDDEN`: Die Origin der aufrufenden Web-App muss exakt in
+  `cors.allowedOrigins` stehen; Wildcards gibt es nicht.
+- HTTP 429: `rateLimit.max` und `windowSeconds` prüfen; `/healthz` ist ausgenommen.
+- `degraded` oder leere Werte: `warnings` lesen und die konfigurierten `storage.mounts` sowie die
+  Diensteinträge prüfen. Eine fehlende Temperatur allein ist kein Ausfall.
+- Port 4010 belegt: `ss -ltn` prüfen, fremde Prozesse nicht beenden; Port in der lokalen
+  Serverdaten-Config ändern.
+- Tailscale: `tailscale serve status` prüfen und nur die eigene Regel ändern. Kein Funnel, kein
+  `tailscale serve reset`.
+- Details: [server-data.md](server-data.md).
+
 ## Hermes Agent
 
 ### Dashboard nicht erreichbar

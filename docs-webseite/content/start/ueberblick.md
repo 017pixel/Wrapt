@@ -12,6 +12,8 @@ Wrapt ist eine Workbench für Entwicklung im Browser. Sie läuft auf einem eigen
 
 Wrapt ist die gemeinsame Oberfläche für Werkzeuge, die sonst getrennt laufen. T3 Code, Hermes Agent, OpenCode Web und code-server behalten ihre eigenen Prozesse und Konten; Wrapt übernimmt Projektwahl, Zugriffsschutz und die Verbindung zwischen Browser und Server. Der Arbeitsstand liegt auf dem Server, deshalb kannst du an einem anderen Gerät weitermachen.
 
+Neben der Workbench läuft der unabhängige Serverdaten-Dienst. Er liest ausschließlich Hostwerte wie CPU, Arbeitsspeicher, Speicher und Dienststatus und stellt sie autorisierten Clients als JSON bereit. Beide Betriebsarten laufen parallel und brauchen einander nicht; Details stehen unter [Serverdaten](../betrieb/serverdaten.md).
+
 Wie die Teile zusammenspielen, steht unter [Architektur](../projekt/architektur.md); was Wrapt selbst macht und was die Werkzeuge übernehmen, unter [Über Wrapt](../projekt/ueber-wrapt.md).
 
 ![Wrapt-Dashboard mit Systemstatus und den zuletzt genutzten Projekten](../assets/01-dashboard.png)

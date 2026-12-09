@@ -46,6 +46,7 @@ jobs:
       # Deployment-/Retention-Prüfungen. Die reine Testsuite läuft nur noch
       # einmal mit Coverage statt zusätzlich ohne.
       - run: pnpm build
+      - run: pnpm test:server-data
       - run: pnpm test:coverage
       - run: pnpm test:launcher
       - run: pnpm test:docs

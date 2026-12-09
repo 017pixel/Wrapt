@@ -87,12 +87,13 @@ Sichtbar sind nur erfundene Daten (`demo-server`, `demo@example.com`). Ohne
   nutzbar.
 - Gleiche-Seiten-Sprunglinks scrollen weich und halten den Sticky-Header frei.
   Bei `prefers-reduced-motion: reduce` wird sofort gesprungen.
-- Auf schmalen Geräten bleibt die Hauptnavigation einzeilig und horizontal
-  scrollbar.
+- Auf schmalen Geräten bricht die Hauptnavigation in weitere Zeilen um, statt
+  Links abzuschneiden.
 - Diese Vorschau startet und stoppt keine Wrapt-Dienste. Laufende
   Preview-Sessions und Dev-Server bleiben unberührt.
-- Der Versionsmarker `docs-revision.txt` muss bei jeder Doku-Änderung auf dieselbe
-  Version wie der neueste Eintrag in `docs-webseite/CHANGELOG.md` gesetzt werden.
-  So startet der vorhandene GitHub-Pages-Trigger auch bei reinen Doku-Änderungen.
+- Der Versionsmarker `docs-revision.txt` muss bei jeder Doku-Änderung auf die
+  App-Version des neuesten Eintrags in der Repository-`CHANGELOG.md` gesetzt
+  werden. So startet der vorhandene GitHub-Pages-Trigger auch bei reinen
+  Doku-Änderungen.
 - Veröffentlicht wird ausschließlich `dist/`. Der GitHub-Actions-Workflow liegt
   außerhalb dieses Ordners unter `.github/workflows/`.

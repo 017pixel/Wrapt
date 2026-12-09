@@ -30,6 +30,8 @@ README, die Agenten-Anleitung in `SETUP.md`, Installation und Konfiguration.
 - [Einstellungen](settings.md)
 - [Terminal](terminal.md)
 - [Lokale Previews](previews.md)
+- [Serverdaten-Dienst](server-data.md)
+- [Serverdaten-API](server-data-api.md)
 - [Einbettungstest](embedding-test.md)
 - [Web-Push-Abnahme](web-push-acceptance.md)
 - [Screenshot-Regeln](screenshots/README.md)

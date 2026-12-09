@@ -60,8 +60,10 @@ command -v codexbar || true
 command -v hermes || true
 systemctl --user is-active wrapt.service 2>/dev/null || true
 systemctl --user is-active wrapt-terminal-supervisor.service 2>/dev/null || true
+systemctl --user is-active wrapt-server-data.service 2>/dev/null || true
 curl -fsS --max-time 3 http://127.0.0.1:3010/api/v1/health 2>/dev/null || true
-ss -ltn 2>/dev/null | grep -E ':(3010|8080|3773|9119)[[:space:]]' || true
+curl -fsS --max-time 3 http://127.0.0.1:4010/healthz 2>/dev/null || true
+ss -ltn 2>/dev/null | grep -E ':(3010|4010|8080|3773|9119)[[:space:]]' || true
 ```
 
 Prüfe außerdem, ob das Repository und lokale Dateien bereits existieren. Gib deren Inhalt nicht
@@ -72,6 +74,8 @@ test -d ~/Wrapt && echo "~/Wrapt vorhanden"
 test -f ~/Wrapt/config/wrapt.local.json && echo "config vorhanden"
 test -f ~/Wrapt/.env && echo ".env vorhanden"
 test -f ~/Wrapt/config/workbench.local.json && echo "alte Config vorhanden"
+test -f ~/Wrapt/config/server-data.local.json && echo "Serverdaten-Config vorhanden"
+test -f ~/Wrapt/config/server-data.env && echo "Serverdaten-Token vorhanden"
 ```
 
 Wenn `config/wrapt.local.json` existiert, prüfe nur die Gültigkeit:
@@ -101,19 +105,25 @@ unklaren Punkte ab.
 | Neustart jetzt? | vor jedem Dienstneustart | keine |
 | CodexBar einrichten? | nur wenn gewünscht und Binary vorhanden | keine; benötigt `sudo` |
 | Hermes anbinden? | nur wenn Hermes bereits installiert ist | `command -v hermes`, Checkout prüfen |
+| Serverdaten-Dienst einrichten? | nach der Basisinstallation, wenn ein anderer Client die Daten braucht | keine; ohne Bedarf überspringen |
+| Serverdaten über Tailnet erreichbar? | nur bei eingerichtetem Dienst und Remote-Bedarf | Tailscale-Status; sonst Loopback |
 
 Frage nicht nach Secrets. Wenn der Mensch sie dir nennt, trage sie nur an der vorgesehenen Stelle
 ein und gib sie nie zurück.
 
 ## Konfiguration
 
-Wrapt hat zwei lokale, gitignorierte Dateien:
+Wrapt selbst hat zwei lokale, gitignorierte Dateien:
 
 - `config/wrapt.local.json` enthält alle persönlichen Werte: Branding, Systembenutzer, Pfade,
   Tailscale, Sicherheit und optionale Integrationen. Die vollständige Feldreferenz steht in
   [docs/configuration.md](docs/configuration.md).
 - `.env` enthält nur Secrets und neutrale Runtime-Werte. `HOST=127.0.0.1` bleibt in Produktion
   unverändert. Persönliche Pfade und Identitäten gehören nicht hierher.
+
+Der optionale Serverdaten-Dienst hat eigene Dateien: `config/server-data.local.json` und
+`config/server-data.env`. Sie bleiben getrennt von der Wrapt-Config und der `.env`; Details in
+[docs/server-data.md](docs/server-data.md).
 
 Lege fehlende Dateien aus den Vorlagen an. Überschreibe vorhandene Dateien nicht:
 
@@ -232,6 +242,30 @@ jedem Neustart. Den Kanal `stable` oder `nightly` stellst du in `t3.channel` ein
 beim nächsten Neustart wirksam. Vor einem Wechsel von Nightly zurück auf Stable sicherst du
 `~/.t3/userdata/state.sqlite`.
 
+### Serverdaten-Dienst
+
+Der Dienst ist unabhängig von `wrapt.service` und liefert ausschließlich lesend Host-, CPU-,
+RAM-, Speicher- und Dienstwerte über Port 4010. Richte ihn nur ein, wenn ein anderer Client die
+Daten braucht. Vollständige Referenz: [docs/server-data.md](docs/server-data.md).
+
+Lege Konfiguration und Token an (Standardname; das Installationsskript liest `auth.tokenEnv`), ohne den Token auszugeben:
+
+```bash
+[ -f config/server-data.local.json ] || \
+  cp config/server-data.example.json config/server-data.local.json
+[ -f config/server-data.env ] || \
+  (umask 077; printf 'WRAPT_SERVER_DATA_TOKEN=%s\n' "$(openssl rand -hex 32)" > config/server-data.env)
+```
+
+Passe `serverId`, `displayName` und `services` an. Für Dauerbetrieb die User-Unit mit dem Skript
+installieren; frage vorher. Es legt Config und Token bei Bedarf selbst an und gibt keine
+Tokenwerte aus:
+
+```bash
+bash scripts/install-server-data-unit.sh
+curl -fsS http://127.0.0.1:4010/healthz
+```
+
 ### code-server
 
 Wenn `code-server` im `PATH` liegt, installiert der systemd-Lauf `code-server.service` und legt
@@ -302,6 +336,17 @@ curl -f http://127.0.0.1:3010/wrapt/
 systemctl --user status wrapt.service wrapt-terminal-supervisor.service
 ```
 
+Ist der Serverdaten-Dienst eingerichtet, prüfe Health und autorisierten Status ohne Tokenausgabe:
+
+```bash
+curl -fsS http://127.0.0.1:4010/healthz
+systemctl --user is-active wrapt-server-data.service
+TOKEN_ENV="$(node -p 'require("./config/server-data.local.json").auth?.tokenEnv ?? "WRAPT_SERVER_DATA_TOKEN"')"
+set -a; . config/server-data.env; set +a
+curl -fsS -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $(printenv "$TOKEN_ENV")" http://127.0.0.1:4010/api/v1/status
+unset "$TOKEN_ENV" TOKEN_ENV
+```
+
 Öffne die Oberfläche, prüfe, dass das Dashboard Daten zeigt und die Statusleiste Limits
 einblendet, und öffne ein Terminal unter einer erlaubten Root. Bei Tailscale bittest du den Menschen, die konfigurierte
 URL von einem anderen Gerät zu öffnen; von außen kannst du das nicht selbst verifizieren.
@@ -318,6 +363,7 @@ Melde am Ende kurz und ohne Secrets:
 - lokale URL beziehungsweise Tailscale-URL,
 - Status von `wrapt.service` und `wrapt-terminal-supervisor.service`,
 - welche optionalen Dienste aktiv, aus oder nicht eingerichtet sind,
+- Serverdaten-Dienst: aktiv, aus oder nicht eingerichtet; Port 4010, ohne Token,
 - welche Config-Schlüssel du geändert hast, ohne Werte auszugeben,
 - offene Punkte und notwendige nächste Schritte.
 
@@ -343,6 +389,8 @@ spätere Änderungen verweisen [docs/configuration.md](docs/configuration.md),
 | Terminal-Supervisor fehlt | `bash scripts/install-terminal-supervisor-unit.sh` nach Zustimmung ausführen, tmux-Pfad und Socket prüfen |
 | T3 Code läuft nicht | Erst nach bestätigtem Backend-Neustart erwarten; sonst `bash scripts/sync-t3-channel.sh` und Port 3773 prüfen |
 | code-server fehlt | Ist optional; ohne Binary überspringen und als offenen Punkt melden |
+| Serverdaten-Dienst startet nicht oder meldet 401 | Journal und Config-JSON prüfen, Tokenformat und `auth.tokenEnv` prüfen; Token nie ausgeben, Port 4010 auf Fremdbelegung prüfen |
+| Serverdaten `degraded` oder Tailscale-URL stumm | `warnings` und `storage.mounts` prüfen; `tailscale serve status` prüfen, keinen Funnel einrichten |
 | Tailscale Serve schlägt fehl | `tailscale status` prüfen, `sudo` nur nach Zustimmung; keinen Funnel als Ersatz einrichten |
 | Hermes-Skript schlägt fehl | Hermes nicht selbst installieren; Fehler und letzte Logzeilen melden |
 | `WARN` in der Verifikation | Ursache erklären und entscheiden, ob sie für den Betrieb relevant ist |

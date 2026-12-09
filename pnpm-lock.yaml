@@ -131,6 +131,37 @@ importers:
         specifier: 5.0.5
         version: 5.0.5(@types/node@26.6.2)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.0)(vite@8.3.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  apps/server-data:
+    dependencies:
+      '@fastify/rate-limit':
+        specifier: 11.2.0
+        version: 11.2.0
+      dotenv:
+        specifier: 18.0.0
+        version: 18.0.0
+      fastify:
+        specifier: 5.12.7
+        version: 5.12.7
+      systeminformation:
+        specifier: 5.33.26
+        version: 5.33.26
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.2
+        version: 26.6.2
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@26.6.2)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.0)(vite@8.3.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   apps/web:
     dependencies:
       '@fontsource-variable/dm-sans':

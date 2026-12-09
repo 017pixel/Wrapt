@@ -110,6 +110,10 @@
         "heroImage": "hero-konfigurieren.webp"
       },
       {
+        "id": "betrieb/serverdaten",
+        "source": "betrieb/serverdaten.md"
+      },
+      {
         "id": "betrieb/zugriff-sicherheit",
         "source": "betrieb/zugriff-sicherheit.md",
         "heroImage": "hero-zugriff-sicherheit.webp"

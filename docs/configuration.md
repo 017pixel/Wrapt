@@ -333,6 +333,15 @@ gleich behandelt. `preview.config.json` wird nicht mehr gelesen.
 
 Interne Healthcheck-URLs werden nie an den Browser gesendet. Öffentliche URLs dürfen nicht localhost sein. Beim Dienst `t3-code` folgt die offizielle Hosted-App automatisch dem Kanal: `https://app.t3.codes` für Stable und `https://nightly.app.t3.codes` für Nightly. Eigene T3-URLs bleiben unverändert. Manuell gekoppelte Hosted-App-Umgebungen sind browserlokal; für geräteübergreifende Einträge muss der Server über T3 Connect verknüpft und der Browser dort angemeldet sein. Der eingebettete `/t3`-Proxy puffert den WebSocket getrennt von den übrigen Brücken: `t3.websocketPendingBytes` (Standard 4 MB) und `t3.websocketBufferedBytes` (Standard 16 MB) begrenzen den Rückstau, damit der Orchestrierungs-Sync nach einem Reconnect die Verbindung nicht kappt.
 
+## Serverdaten-Dienst
+
+Der optionale Serverdaten-Dienst liest weder `config/wrapt.local.json` noch die Wrapt-`.env`. Er
+hat eigene, gitignorierte Dateien: `config/server-data.local.json` (Vorlage
+`config/server-data.example.json`) und `config/server-data.env` (Vorlage
+`config/server-data.env.example`). Der Token steht ausschließlich in der Env-Datei; die JSON-Config
+enthält nur den Namen der Variable. Standardbind ist `127.0.0.1:4010`. Felder, Tailscale-Zugriff
+und Betrieb stehen in [server-data.md](server-data.md).
+
 ## Commands
 
 `config/commands.example.json` ist eine reine Kopierreferenz. Das Backend liefert Text aus, führt ihn aber niemals aus. Es existiert absichtlich kein POST-Endpunkt und kein allgemeiner Command-Runner.
