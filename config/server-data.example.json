@@ -1,0 +1,18 @@
+{
+  "serverId": "demo-server-a",
+  "displayName": "Demo-Server A",
+  "bind": { "host": "127.0.0.1", "port": 4010 },
+  "auth": { "tokenEnv": "WRAPT_SERVER_DATA_TOKEN" },
+  "cors": { "allowedOrigins": [] },
+  "refresh": {
+    "metricsSeconds": 2,
+    "servicesSeconds": 10,
+    "staleAfterSeconds": 30
+  },
+  "storage": { "mounts": ["/"] },
+  "services": [
+    { "id": "wrapt", "name": "Wrapt", "type": "systemd", "unit": "wrapt.service", "scope": "user" },
+    { "id": "t3-code", "name": "T3 Code", "type": "http", "url": "http://127.0.0.1:3773/" }
+  ],
+  "rateLimit": { "max": 240, "windowSeconds": 60 }
+}

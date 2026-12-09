@@ -1,0 +1,30 @@
+{
+  "name": "@wrapt/server-data",
+  "version": "5.2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "wrapt-server-data": "./dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "11.2.0",
+    "dotenv": "18.0.0",
+    "fastify": "5.12.7",
+    "systeminformation": "5.33.26",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

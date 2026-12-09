@@ -1,0 +1,49 @@
+[Unit]
+Description=Wrapt Serverdaten-Dienst (nur lesend, Port __SERVER_DATA_PORT__)
+After=network-online.target
+Wants=network-online.target
+# Ein Fehlstart soll den Dienst nicht dauerhaft aufgeben; er wird ohnehin von
+# Restart=always neu gestartet und soll nach Korrekturen wieder anlaufen.
+StartLimitIntervalSec=0
+StartLimitBurst=0
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO_ROOT__
+Environment=NODE_ENV=production
+# %h ist das Home des ausführenden Benutzers. So funktioniert die Unit auch
+# ohne Wrapt-Config auf einem reinen Datenendpunkt-Server.
+Environment=HOME=%h
+Environment=XDG_RUNTIME_DIR=/run/user/__UID__
+Environment=PATH=__NODE_BIN_DIR__:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Das Bearer-Token kommt ausschließlich aus dieser Datei. Das Minuszeichen hält
+# den Start auch ohne Datei möglich, damit die App selbst mit klarer Meldung
+# abbricht statt systemd mit einem undurchsichtigen Fehler.
+EnvironmentFile=-__REPO_ROOT__/config/server-data.env
+Environment=WRAPT_SERVER_DATA_CONFIG=__REPO_ROOT__/config/server-data.local.json
+ExecStart=__NODE_BIN__ __REPO_ROOT__/apps/server-data/dist/index.js
+Restart=always
+RestartSec=5s
+TimeoutStopSec=15s
+KillSignal=SIGTERM
+UMask=0077
+
+# Der Dienst liest nur Hostwerte und fragt lokale Dienste ab. Er schreibt
+# nichts, braucht keine Geräte und keine privilegierten Kernel-Schnittstellen.
+# ProtectHome=read-only ist ausreichend: Config und node_modules liegen im
+# Repository unter /home, werden aber nur gelesen.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ProtectKernelTunables=true
+# ProtectKernelModules ist auf diesem Host in User-Units nicht verfügbar
+# (systemd beendet den Dienst sonst mit Status 218/CAPABILITIES).
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Bewusst nicht MemoryDenyWriteExecute: Das bricht V8/JIT und damit Node.
+
+[Install]
+WantedBy=default.target
