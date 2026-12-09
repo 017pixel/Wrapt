@@ -4,7 +4,7 @@
 
 **Companion-App zu T3 Code.**
 
-Version 5.0.0 · MIT · Node.js 22+ · pnpm 10 · [Changelog](CHANGELOG.md)
+Version 5.2.0 · MIT · Node.js 22+ · pnpm 10 · [Changelog](CHANGELOG.md)
 
 Hi, ich bin Benjamin. Wrapt ist mein privater Arbeitsplatz im Browser. Ich habe ihn gebaut,
 weil ich Projekte, Terminals und Coding-Agenten an einem Ort haben wollte, ohne meinen Rechner
@@ -73,6 +73,21 @@ nächsten Neustart wirksam. T3 Codes Daten liegen in `~/.t3/userdata/state.sqlit
 Wechsel von Nightly zurück auf Stable sicherst du die Datei.
 
 Danke an Theo und das [T3-Team](https://github.com/pingdotgg/t3code) für dieses großartige Stück Software.
+
+## Serverdaten für andere Clients
+
+Wrapt kann zusätzlich einen kleinen, ausschließlich lesenden HTTP-Dienst starten. Er liefert
+Hostdaten, CPU, RAM, Speicher und den Zustand ausgewählter Dienste als JSON. Der Dienst hängt
+nicht vom Wrapt-Frontend oder Hauptbackend ab und läuft wahlweise daneben oder allein.
+
+- **Vollständige Umgebung:** Wrapt mit Oberfläche, Backend und Serverdaten-Dienst auf einem Server.
+- **Nur Datenendpunkt:** ausschließlich der Serverdaten-Dienst, etwa für ein eigenes Dashboard,
+  ein Statusdisplay oder einen zweiten Server, der beide Instanzen einsammelt.
+
+Der Zugriff ist per Bearer-Token geschützt und bleibt standardmäßig auf Loopback beschränkt.
+Für andere Geräte im Tailnet kommt Tailscale Serve ohne Funnel dazu. Einrichtung, API und Betrieb
+stehen in [docs/server-data.md](docs/server-data.md). Ein T3-Custom-Frontend ist nur ein möglicher
+Client; seine Implementierung gehört nicht zu diesem Repository.
 
 ## Ein Blick hinein
 

@@ -8,6 +8,7 @@
 .prose h3 { margin: 28px 0 10px; font-size: 18px; font-weight: 600; line-height: 1.35; }
 .prose h4 { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
 .prose p { margin: 14px 0; color: var(--color-muted); }
+.prose p, .prose li, .prose td, .prose th { overflow-wrap: anywhere; }
 .prose strong { color: var(--color-text); font-weight: 600; }
 .prose a { color: var(--color-accent); text-decoration-color: var(--color-accent-line); text-underline-offset: 3px; }
 .prose a:hover { text-decoration-color: currentColor; }

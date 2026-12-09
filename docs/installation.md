@@ -274,6 +274,12 @@ Ist `code-server` beim systemd-Installationslauf im `PATH`, wird
 `config/code-server.yaml.example` erzeugt. Der Dienst bindet an `127.0.0.1:8080`
 und wird nur über den geschützten Wrapt-Pfad `/editor/` erreicht.
 
+### Serverdaten-Dienst
+
+Der optionale Serverdaten-Dienst läuft unabhängig von `wrapt.service` auf `127.0.0.1:4010` und
+liefert ausschließlich lesend Host-, CPU-, RAM-, Speicher- und Dienstwerte. Konfiguration, Token,
+systemd-Unit und API stehen in [server-data.md](server-data.md).
+
 ### Hermes Agent
 
 Eine bestehende Hermes-Installation lässt sich anbinden mit:

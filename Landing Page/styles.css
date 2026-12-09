@@ -343,6 +343,8 @@ a { color: inherit; }
 }
 
 @media (max-width: 700px) {
+  .topbar { position: static; flex-wrap: wrap; }
+  .nav { flex: 1 1 100%; flex-wrap: wrap; overflow-x: visible; }
   .shots .shot--mobile { max-width: calc(50% - 6.8px); }
   .stage__mobile { width: 23%; right: 2%; bottom: -5%; }
   .stage__caption { text-align: left; margin-top: 18.7px; }

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Wrapt: Workbench für Coding-Agenten</title>
-  <meta name="description" content="Wrapt bündelt T3 Code, Hermes Agent, Terminals, Previews und Plugins auf dem eigenen Server und macht die Arbeit von mehreren Geräten aus zugänglich." />
+  <meta name="description" content="Wrapt bündelt T3 Code, Hermes Agent, Terminals, Previews und Plugins auf dem eigenen Server. Dazu kommt ein unabhängiger Serverdaten-Dienst für Hostwerte." />
   <meta name="theme-color" content="#0a0a0a" />
   <link rel="icon" href="./doku/assets/wrapt-icon.png" type="image/png" />
   <link rel="preload" href="./assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="de_DE" />
   <meta property="og:site_name" content="Wrapt" />
   <meta property="og:title" content="Wrapt: Workbench für Coding-Agenten" />
-  <meta property="og:description" content="T3 Code, Hermes Agent, Terminals, Previews und Plugins auf dem eigenen Server, erreichbar von mehreren Geräten." />
+  <meta property="og:description" content="T3 Code, Hermes Agent, Terminals, Previews und Plugins auf dem eigenen Server, erreichbar von mehreren Geräten. Dazu ein ausschließlich lesender Serverdaten-Dienst." />
   <meta property="og:url" content="https://017pixel.github.io/Wrapt/" />
 </head>
 <body>
@@ -28,6 +28,7 @@
     <nav class="nav" aria-label="Hauptnavigation">
       <a href="#werkzeuge">Werkzeuge</a>
       <a href="#previews">Previews</a>
+      <a href="#serverdaten">Serverdaten</a>
       <a href="#notizen">Notizen</a>
       <a href="#dokumentation">Dokumentation</a>
       <a href="https://github.com/017pixel/Wrapt">GitHub</a>
@@ -97,6 +98,17 @@
       <figure class="shot">
         <img src="./assets/wrapt-dashboard.png" alt="Wrapt-Dashboard mit Serverressourcen, Projekten und laufenden Diensten." width="1440" height="900" loading="lazy" decoding="async" />
       </figure>
+    </section>
+
+    <section class="section section--text" id="serverdaten" tabindex="-1">
+      <div class="section__head">
+        <h2>Serverdaten</h2>
+      </div>
+      <div class="section__body">
+        <p>Wrapt läuft in zwei Betriebsarten. Die Workbench ist die vollständige Umgebung aus Oberfläche und Backend: Projekte, Terminals, Agenten, Notizen und Einstellungen. Daneben steht ein unabhängiger Serverdaten-Dienst, der ausschließlich Hostwerte liest: Prozessorlast, Arbeitsspeicher, Speicherbelegung und den Zustand ausgewählter Dienste.</p>
+        <p>Der Serverdaten-Dienst hängt nicht am Wrapt-Backend und kennt keine Schreibzugriffe. Autorisierte Clients holen die Werte als JSON über eine schmale HTTP-Schnittstelle. Beide Betriebsarten laufen parallel auf demselben Server; der Dienst funktioniert auch ohne Workbench.</p>
+        <p><a class="hero__jump" href="./doku/#/betrieb/serverdaten">Serverdaten in der Dokumentation</a></p>
+      </div>
     </section>
 
     <section class="section" id="themes" tabindex="-1">

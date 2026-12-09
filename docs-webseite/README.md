@@ -24,4 +24,4 @@ Der Doku-Build erzeugt zusätzlich maschinenlesbare Markdown-Endpunkte unter `di
 
 ## GitHub Pages
 
-Die Pages-Aktion veröffentlicht `Landing Page/dist/` und nimmt die Doku unter `doku/` mit. Der Workflow startet bei Änderungen an `Landing Page/**`; deshalb muss `Landing Page/docs-revision.txt` bei einer Doku-Änderung auf dieselbe Version wie der neueste Eintrag in `CHANGELOG.md` gesetzt werden. So löst auch eine reine Doku-Änderung denselben Pages-Build aus.
+Die Pages-Aktion veröffentlicht `Landing Page/dist/` und nimmt die Doku unter `doku/` mit. Der Workflow startet bei Änderungen an `Landing Page/**`; deshalb muss `Landing Page/docs-revision.txt` bei einer Doku-Änderung auf die App-Version des neuesten Eintrags in der Repository-`CHANGELOG.md` gesetzt werden. So löst auch eine reine Doku-Änderung denselben Pages-Build aus.
