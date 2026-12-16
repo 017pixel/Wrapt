@@ -210,6 +210,9 @@ a { color: inherit; }
 .section__body { margin-top: clamp(17px, 2.55vw, 23.8px); }
 .section__body p { max-width: 64ch; font-size: 14.45px; line-height: 1.72; opacity: .88; }
 .section__body p + p { margin-top: 15.3px; }
+#serverdaten:focus { outline: none; }
+.server-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.server-actions .hero__jump { margin-top: 0; }
 
 .note {
   margin-top: clamp(23.8px, 3.4vw, 34px);
