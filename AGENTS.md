@@ -6,6 +6,12 @@ Claude Code liest zusätzlich `CLAUDE.md`, die auf diese Datei verweist.
 
 Der Ton dieses Projekts ist deutsch — Commit-Messages, Kommentare und UI-Texte auf Deutsch.
 
+## T3 Code mit eigener Oberfläche
+
+Du nutzt bereits T3 Code? Mit dem [T3 Custom Frontend](https://github.com/017pixel/t3-custom-frontend) siehst du CPU, RAM und Dienste direkt neben deinen Chats. T3 Code übernimmt das Backend. Die Oberfläche startest du einmal, die Wrapt-Daten-API auf jedem überwachten Server. Wrapt-Web und das Workbench-Backend kannst du weglassen.
+
+Bei API-Aufträgen nur scripts/install-api-only.sh gemäß SETUP.md verwenden.
+
 ## Was ist das Projekt?
 
 Selbst gehostete Remote-Development-Workbench (privater Arbeitsplatz im Browser). Der Server

@@ -2,6 +2,11 @@
 
 Alle relevanten Änderungen werden in kurzen Stichpunkten dokumentiert.
 
+## [Unveröffentlicht]
+
+### Ergänzt
+- API-Installation für T3 Custom Frontend und Anleitung für Coding-Agenten.
+
 ## [5.2.0] - 2026-12-09
 
 ### Erstellt

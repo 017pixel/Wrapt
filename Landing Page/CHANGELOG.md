@@ -2,6 +2,11 @@
 
 Die Landingpage folgt der Produktversion von Wrapt.
 
+## [Unveröffentlicht]
+
+### Ergänzt
+- API-Installation für T3 Custom Frontend und Anleitung für Coding-Agenten.
+
 ## [2.22.1] - 2026-10-25
 
 ### Verändert

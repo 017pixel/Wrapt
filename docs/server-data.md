@@ -5,6 +5,18 @@ Er liefert autorisierten Clients Hostidentität, CPU, Arbeitsspeicher, Speicherb
 Zustand ausgewählter Dienste als JSON. Er ist weder Teil des Wrapt-Frontends noch des
 Wrapt-Hauptbackends: keine Datenbank, keine Schreibzugriffe, keine Fernsteuerung.
 
+## T3 Code mit eigener Oberfläche
+
+Du nutzt bereits T3 Code? Mit dem [T3 Custom Frontend](https://github.com/017pixel/t3-custom-frontend) siehst du CPU, RAM und Dienste direkt neben deinen Chats. T3 Code übernimmt das Backend. Die Oberfläche startest du einmal, die Wrapt-Daten-API auf jedem überwachten Server. Wrapt-Web und das Workbench-Backend kannst du weglassen.
+
+Auf jedem Datenhost im Wrapt-Checkout unter Linux mit systemd, Node.js 22+, pnpm 10 und curl nach Freigabe ausführen.
+
+```bash
+./scripts/install-api-only.sh
+```
+
+Das Skript baut das Datenpaket und richtet die User-Unit wrapt-server-data.service ein. Es prüft die Bereitschaft und gibt keine Tokens aus. Bestehende Workbench-Dienste laufen weiter. Lokal ist der Status unter http://127.0.0.1:4010/api/v1/status erreichbar. Für entfernte Hosts den Dienst nur per privatem HTTPS erreichbar machen. Übertrage das Token aus config/server-data.env geschützt in die servers.env des Frontend-Hosts. Folge dort der verlinkten Frontend-Anleitung und prüfe jeden Host unter **Server**.
+
 ## Überblick
 
 | Variante | Enthalten | Typischer Einsatz |
